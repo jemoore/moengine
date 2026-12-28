@@ -5,6 +5,7 @@ moengine_add_module(
   src/asset_pipeline.cc
   src/image.cc
   src/importer.cc
+  src/mesh_builder.cc
   src/texture_builder.cc
   src/texture_importer.cc
   TESTS
@@ -13,6 +14,7 @@ moengine_add_module(
   tests/image_files.cc
   tests/image_test.cc
   tests/importer_test.cc
+  tests/mesh_builder_test.cc
   tests/texture_builder_test.cc
   tests/texture_importer_test.cc
   DEPENDS
@@ -20,6 +22,7 @@ moengine_add_module(
   moengine::core
   moengine::reflect
   PRIVATE_DEPENDS
+  mikktspace
   stb)
 
 if(MOENGINE_BUILD_TESTS)
