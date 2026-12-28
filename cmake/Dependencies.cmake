@@ -41,6 +41,7 @@ endfunction()
 moengine_declare_dependency(glm)
 moengine_declare_dependency(nlohmann_json)
 set(JSON_BuildTests OFF CACHE INTERNAL "")
+moengine_declare_dependency(entt)
 
 moengine_declare_dependency(glfw)
 set(GLFW_BUILD_DOCS OFF CACHE INTERNAL "")
@@ -56,7 +57,7 @@ set(NVRHI_WITH_DX12 OFF CACHE INTERNAL "")
 
 moengine_declare_dependency(slang)
 
-FetchContent_MakeAvailable(glm nlohmann_json glfw vulkan_headers nvrhi slang)
+FetchContent_MakeAvailable(glm nlohmann_json entt glfw vulkan_headers nvrhi slang)
 
 # NVRHI does not declare that its Vulkan part uses the common part. Linkers that
 # depend on the order of libraries need to know.

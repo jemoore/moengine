@@ -117,20 +117,29 @@ Rules:
 class Scene {
  public:
   Entity Create(std::string_view name, Entity parent = kNullEntity);
-  void Destroy(Entity entity);         // Queued while systems are running.
+  void Destroy(Entity entity);
+  void QueueDestroy(Entity entity);    // While systems are running.
   bool IsAlive(Entity entity) const;
   StatusOr<Entity> FindById(EntityId id) const;
-  template <typename T> T& Add(Entity entity, T value = {});
-  template <typename T> T* TryGet(Entity entity);
-  template <typename... Ts> auto View();
+  Status SetParent(Entity entity, Entity parent, Keep keep = Keep::kLocal);
+  const Mat4& WorldMatrix(Entity entity) const;
+
+  template <typename T> const T* TryGet(Entity entity) const;
+  template <typename T> void Set(Entity entity, T value);
+  template <typename T, typename F> void Edit(Entity entity, F&& edit);
+  template <typename... Ts, typename F> void ForEach(F&& visit) const;
+
+  // The same for types known only at run time, with JSON values.
+  Status SetComponent(Entity entity, const StructInfo& type, const Json& fields);
 };
 ```
 
-- `Entity` is a runtime handle with a generation counter, so stale handles are detected. `EntityId` is a random 128-bit ID stored in files; it never changes when entities are reordered or renamed.
+- `Entity` is a 64-bit runtime handle with a 32-bit generation counter, so stale handles are detected. EnTT's default of 12 bits would repeat after 4096 reuses. `EntityId` is a random 128-bit ID stored in files; it never changes when entities are reordered or renamed.
 - Every entity has `Name`, `Transform` and a place in the hierarchy. Everything else is optional.
 - `Transform` stores local position, rotation and scale. World matrices are cached and recomputed only for changed subtrees. Reparenting that would form a cycle returns an error.
 - Destroying a parent destroys its children.
-- Creation and destruction requested during iteration are queued and applied at the two points in §4. A handle returned by a queued spawn is valid at once; its `on_start` runs at the apply point.
+- Components are read through `const` access and changed only through `Set`, `Edit` and `SetComponent`. That is how `Scene` knows which cached world matrices are outdated.
+- Creating entities is always allowed, and a new handle is valid at once; `on_start` runs at the apply points in §4. Destruction requested while systems run is queued until then.
 - Components are plain data. Behavior lives in systems. Runtime objects such as Jolt bodies are kept in maps owned by their system, never in components, so scenes can be copied and compared.
 
 ## 6. Reflection

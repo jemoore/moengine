@@ -17,6 +17,15 @@
     "license_file": "LICENSE.MIT",
     "shipped": true
   },
+  "entt": {
+    "repository": "skypjack/entt",
+    "version": "3.16.0",
+    "commit": "b4e58bdd364ad72246c123a0c28538eab3252672",
+    "sha256": "3e996cf255b09527faf995c7c36e3daf92cefa0fb37540a4b9c359af557e19cd",
+    "license": "MIT",
+    "license_file": "LICENSE",
+    "shipped": true
+  },
   "googletest": {
     "repository": "google/googletest",
     "version": "1.18.0",
