@@ -9,11 +9,13 @@
 #include <cstddef>
 #include <cstdlib>
 #include <iostream>
+#include <map>
 #include <random>
 #include <string>
 #include <vector>
 
 #include "moengine/core/json.h"
+#include "moengine/scene/prefab.h"
 #include "moengine/scene/scene_file.h"
 #include "test_components.h"
 
@@ -114,10 +116,29 @@ class Mutator {
   }
 
   std::string RandomKey() {
-    const std::vector<std::string> keys = {
-        "id",       "name",   "parent", "tags",      "components", "Health",
-        "Follow",   "Marker", "Warp",   "Transform", "Name",       "points",
-        "position", "hp",     "target", "others",    "version",    ""};
+    const std::vector<std::string> keys = {"id",
+                                           "name",
+                                           "parent",
+                                           "tags",
+                                           "components",
+                                           "Health",
+                                           "Follow",
+                                           "Marker",
+                                           "Warp",
+                                           "Transform",
+                                           "Name",
+                                           "points",
+                                           "overrides",
+                                           "removed",
+                                           "removed_components",
+                                           "prefab",
+                                           "parent_in_prefab",
+                                           "position",
+                                           "hp",
+                                           "target",
+                                           "others",
+                                           "version",
+                                           ""};
     return keys[Below(keys.size())];
   }
 
@@ -125,10 +146,51 @@ class Mutator {
   std::mt19937& random_;
 };
 
-TEST(SceneFileFuzzTest, SurvivesDamagedFiles) {
-  ComponentRegistry components;
-  RegisterTestComponents(components);
-  Scene scene(components);
+class SceneFileFuzzTest : public testing::Test {
+ protected:
+  SceneFileFuzzTest() { RegisterTestComponents(components_); }
+
+  // Returns a damaged version of `original`.
+  std::string Damage(const std::string& original, int round) {
+    if (round % 4 == 0) return mutator_.DamageText(original);
+    Json json = *ParseJson(original);
+    mutator_.DamageJson(json);
+    return *WriteJson(json, JsonStyle::kCompact);
+  }
+
+  // If `text` is accepted, it can be saved, and saving again changes nothing.
+  void Check(const std::string& text, PrefabLibrary* prefabs) {
+    const StatusOr<LoadedScene> loaded = ParseScene(components_, text, prefabs);
+    if (!loaded.ok()) {
+      ASSERT_FALSE(loaded.status().message().empty()) << text;
+      return;
+    }
+    ++accepted_;
+    const StatusOr<std::string> first = WriteScene(*loaded->scene);
+    ASSERT_TRUE(first.ok()) << first.status() << "\n" << text;
+    const StatusOr<LoadedScene> again =
+        ParseScene(components_, *first, prefabs);
+    ASSERT_TRUE(again.ok()) << again.status() << "\n" << text;
+    ASSERT_EQ(*WriteScene(*again->scene), *first) << text;
+    // Nothing else changed either.
+    ASSERT_EQ(again->scene->size(), loaded->scene->size()) << text;
+  }
+
+  // Otherwise the damage is too small or too large to find anything.
+  void CheckAccepted(int iterations) const {
+    std::cout << accepted_ << " of " << iterations << " files were accepted\n";
+    EXPECT_GT(accepted_, iterations / 50);
+    EXPECT_LT(accepted_, iterations * 9 / 10);
+  }
+
+  ComponentRegistry components_;
+  std::mt19937 random_{1};
+  Mutator mutator_{random_};
+  int accepted_ = 0;
+};
+
+TEST_F(SceneFileFuzzTest, SurvivesDamagedFiles) {
+  Scene scene(components_);
   const Entity a = scene.Create("a");
   const Entity b = scene.Create("b", a);
   const Entity c = scene.Create("c", b);
@@ -139,41 +201,76 @@ TEST(SceneFileFuzzTest, SurvivesDamagedFiles) {
   scene.Set<Marker>(c, {});
   scene.SetUnknown(a, {{"Warp", {.version = 3, .data = {{"speed", 9}}}}});
   const std::string original = *WriteScene(scene);
-  const Json original_json = *ParseJson(original);
 
-  std::mt19937 random(1);
-  Mutator mutator(random);
-  int accepted = 0;
   const int iterations = Iterations();
-  for (int i = 0; i < iterations; ++i) {
-    std::string text;
-    if (i % 4 == 0) {
-      text = mutator.DamageText(original);
-    } else {
-      Json json = original_json;
-      mutator.DamageJson(json);
-      const StatusOr<std::string> written =
-          WriteJson(json, JsonStyle::kCompact);
-      ASSERT_TRUE(written.ok()) << written.status();
-      text = *written;
-    }
-    const StatusOr<LoadedScene> loaded = ParseScene(components, text);
-    if (!loaded.ok()) {
-      ASSERT_FALSE(loaded.status().message().empty()) << text;
-      continue;
-    }
-    ++accepted;
-    // Whatever is accepted can be saved, and saving again changes nothing.
-    const StatusOr<std::string> first = WriteScene(*loaded->scene);
-    ASSERT_TRUE(first.ok()) << first.status() << "\n" << text;
-    const StatusOr<LoadedScene> again = ParseScene(components, *first);
-    ASSERT_TRUE(again.ok()) << again.status() << "\n" << text;
-    ASSERT_EQ(*WriteScene(*again->scene), *first) << text;
+  for (int i = 0; i < iterations && !HasFatalFailure(); ++i) {
+    Check(Damage(original, i), nullptr);
   }
-  std::cout << accepted << " of " << iterations << " files were accepted\n";
-  // Otherwise the damage is too small or too large to find anything.
-  EXPECT_GT(accepted, iterations / 50);
-  EXPECT_LT(accepted, iterations * 9 / 10);
+  CheckAccepted(iterations);
+}
+
+TEST_F(SceneFileFuzzTest, SurvivesDamagedPrefabs) {
+  // "outer" contains "inner", and the scene has an instance of "outer" that is
+  // changed in every possible way.
+  const AssetRef inner = {.id = AssetId::Random(), .path = "inner"};
+  const AssetRef outer = {.id = AssetId::Random(), .path = "outer"};
+  std::map<AssetId, std::string> files;
+  PrefabLibrary prefabs(components_,
+                        [&](const AssetRef& asset) -> StatusOr<std::string> {
+                          const auto it = files.find(asset.id);
+                          if (it != files.end()) return it->second;
+                          return Status(StatusCode::kNotFound, "no such file");
+                        });
+
+  Scene inner_scene(components_);
+  const Entity inner_root = inner_scene.Create("inner");
+  const Entity leaf = inner_scene.Create("leaf", inner_root);
+  inner_scene.Set<Health>(leaf, {.points = 1});
+  inner_scene.Set<Follow>(inner_root, {.target = inner_scene.Id(leaf)});
+  files[inner.id] = *WritePrefab(inner_scene);
+
+  Scene outer_scene(components_);
+  const Entity outer_root = outer_scene.Create("outer");
+  const Entity arm = outer_scene.Create("arm", outer_root);
+  outer_scene.Create("hand", arm);
+  const Entity nested = *outer_scene.Instantiate(
+      *prefabs.Load(inner), inner, EntityId::Random(), "nested", outer_root);
+  outer_scene.Set<Follow>(arm, {.target = outer_scene.Id(nested)});
+  files[outer.id] = *WritePrefab(outer_scene);
+
+  Scene scene(components_);
+  const Entity root = *scene.Instantiate(*prefabs.Load(outer), outer,
+                                         EntityId::Random(), "instance");
+  const Entity copied_arm = scene.Children(root)[0];
+  const Entity copied_nested = scene.Children(root)[1];
+  scene.Destroy(scene.Children(copied_arm)[0]);
+  scene.Create("added", copied_arm);
+  scene.Edit<Name>(copied_arm, [](Name& name) { name.tags = {"changed"}; });
+  scene.Remove<Follow>(copied_arm);
+  scene.Set<Marker>(copied_nested, {});
+  scene.Edit<Health>(scene.Children(copied_nested)[0],
+                     [](Health& health) { health.points = 2; });
+  const std::string original = *WriteScene(scene);
+
+  const std::map<AssetId, std::string> intact = files;
+  const int iterations = Iterations() / 4;
+  for (int i = 0; i < iterations && !HasFatalFailure(); ++i) {
+    files = intact;
+    prefabs.Clear();
+    switch (i % 3) {
+      case 0:
+        Check(Damage(original, i), &prefabs);
+        break;
+      case 1:
+        files[outer.id] = Damage(files[outer.id], i);
+        Check(original, &prefabs);
+        break;
+      default:
+        files[inner.id] = Damage(files[inner.id], i);
+        Check(Damage(original, i), &prefabs);
+    }
+  }
+  CheckAccepted(iterations);
 }
 
 }  // namespace

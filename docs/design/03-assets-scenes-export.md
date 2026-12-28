@@ -97,11 +97,29 @@ The editor can fetch HDRIs by Poly Haven name through their public API at a chos
 - Unknown components are kept and written back, with a warning, so opening a project in the wrong version doesn't destroy data.
 - Saving writes a temporary file and renames it. The editor also saves a recovery copy every two minutes while there are unsaved changes.
 
-**Prefabs** use the same format with a single root.
+**Prefabs** use the same format, with `"format": "moengine.prefab"` and a single root. An instance in a scene stores the prefab and what differs from it:
 
-- An instance in a scene stores the prefab's ID plus overrides: changed fields, added or removed components, added or removed children.
-- Editing a prefab updates every instance except where it is overridden.
-- Prefabs can be nested up to 16 levels. Cycles are rejected.
+```json
+{
+  "id": "…", "name": "Tank 2", "parent": null,
+  "prefab": { "id": "…", "path": "prefabs/tank" },
+  "components": { "Transform": { "position": [4, 0, 0] } },
+  "removed_components": ["AudioSource"],
+  "overrides": {
+    "<ID in the prefab>": { "name": "…", "tags": [], "components": {}, "removed_components": [] }
+  },
+  "removed": ["<ID in the prefab>"]
+}
+```
+
+- `components` and `removed_components` of the instance itself apply to the root of the prefab. Only changed fields are listed.
+- The differences are found when saving, by comparing the instance with its prefab. A field set to the value that the prefab has is therefore not an override.
+- An entity's ID in an instance is calculated from the ID of the instance and its ID in the prefab. References to it stay valid without storing it.
+- Entities added below a part of an instance are ordinary entities in the file, with the instance as `parent` and the part as `parent_in_prefab`.
+- Parts of an instance cannot get another parent until the instance is unpacked, which turns it into ordinary entities.
+- Editing a prefab updates every instance except where it is overridden. The editor does this by saving and loading the scene in memory.
+- Prefabs can be nested up to 16 levels, with at most 100,000 entities each and 1,000,000 in a scene. Cycles are rejected. All parts of nested prefabs belong to the outermost instance.
+- **Nothing is lost if a prefab is missing or invalid:** the instance then consists of its root, and everything the file says about it is written back. The same applies to overrides of entities that the prefab no longer has. Changes made to such a root, other than its name and parent, are not saved.
 - At runtime, spawning clones an already prepared prefab. Entity references inside it are redirected to the new copies.
 
 ## 6. Exporting a game

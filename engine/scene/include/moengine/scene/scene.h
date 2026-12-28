@@ -5,6 +5,7 @@
 
 #include <concepts>
 #include <map>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -31,6 +32,30 @@ struct UnknownComponent {
   int version = 1;
   Json data;
 };
+
+struct Prefab;  // See prefab.h.
+
+// Marks the root of a copy of a prefab.
+struct PrefabInstance {
+  AssetRef asset;
+
+  // What the entities were copied from. Null if it could not be loaded.
+  std::shared_ptr<const Prefab> prefab;
+
+  // Parts of the file that refer to something the prefab lacks, by key. Saving
+  // writes them back, so that a missing or changed prefab destroys nothing.
+  Json kept = Json::object();
+  std::map<std::string, int> kept_versions;  // Of the components in `kept`.
+};
+
+// Every entity that was copied from a prefab, including the root.
+struct PrefabMember {
+  Entity root = kNullEntity;  // Has the PrefabInstance.
+  EntityId source;            // Its ID in the prefab.
+};
+
+// More would be a mistake or an attack: nested prefabs multiply quickly.
+inline constexpr size_t kMaxEntitiesWithPrefabs = 1'000'000;
 
 // Every entity has a Name, a Transform and a place in the hierarchy.
 //
@@ -89,11 +114,39 @@ class Scene {
 
   // Makes `entity` the last child of `parent`, or the last root if it is
   // kNullEntity. Fails if it would become its own ancestor, or if no Transform
-  // can keep it in place, which happens with uneven scale above it.
+  // can keep it in place, which happens with uneven scale above it. Also fails
+  // for parts of a prefab instance other than its root.
   Status SetParent(Entity entity, Entity parent, Keep keep = Keep::kLocal);
 
   // Transforms from the entity's space to world space.
   const Mat4& WorldMatrix(Entity entity) const;
+
+  // ---- Prefabs ----------------------------------------------------------
+
+  // Adds a copy of `prefab`, whose root gets `id` and `name`. The other IDs are
+  // derived from `id`, and references inside the prefab lead to the copies.
+  // Fails, without adding anything, if an ID is in use or there would be more
+  // than kMaxEntitiesWithPrefabs.
+  StatusOr<Entity> Instantiate(std::shared_ptr<const Prefab> prefab,
+                               const AssetRef& asset, EntityId id,
+                               std::string_view name,
+                               Entity parent = kNullEntity);
+
+  // Null unless `entity` is the root of an instance.
+  const PrefabInstance* TryGetInstance(Entity entity) const {
+    CheckAlive(entity);
+    return storage_.try_get<PrefabInstance>(entity);
+  }
+  // Null unless `entity` was copied from a prefab.
+  const PrefabMember* TryGetMember(Entity entity) const {
+    CheckAlive(entity);
+    return storage_.try_get<PrefabMember>(entity);
+  }
+  // The copy of the prefab's entity `source`, unless it was destroyed.
+  Entity FindMember(Entity instance_root, EntityId source) const;
+
+  // Turns the instance with this root into ordinary entities.
+  void UnpackInstance(Entity instance_root);
 
   // ---- Components, by C++ type ------------------------------------------
 
@@ -173,6 +226,13 @@ class Scene {
 
  private:
   friend class SceneReader;
+  friend class SceneWriter;
+
+  // Remembers that a child of an instance's root belongs below a part of the
+  // prefab that is missing.
+  struct MissingParent {
+    EntityId source;
+  };
 
   struct Node {
     EntityId id;
@@ -218,6 +278,8 @@ class Scene {
 
   enum class References { kMustExist, kMayBeMissing };
   Status AddComponent(Entity entity, const StructInfo& type, const Json& fields,
+                      References references);
+  Status SetComponent(Entity entity, const StructInfo& type, const Json& fields,
                       References references);
   Status CheckReferences(const StructInfo& type, void* object) const;
 

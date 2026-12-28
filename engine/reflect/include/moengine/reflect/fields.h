@@ -46,6 +46,10 @@ enum class FieldSelection {
 StatusOr<Json> GetFields(const StructInfo& info, const void* object,
                          FieldSelection selection);
 
+// An AssetRef on its own, in the same form.
+Json AssetRefToJson(const AssetRef& asset);
+StatusOr<AssetRef> AssetRefFromJson(const Json& json);
+
 // Calls `visit` for every entity reference in `object`, including nil ones. It
 // may change them.
 void VisitEntityRefs(const StructInfo& info, void* object,

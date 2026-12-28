@@ -1,5 +1,6 @@
 #include "moengine/core/uuid.h"
 
+#include <bit>
 #include <cstring>
 #include <random>
 
@@ -32,6 +33,35 @@ Uuid Uuid::Random() {
   // Mark as version 4 (random), variant 1, per RFC 9562.
   bytes[6] = static_cast<uint8_t>((bytes[6] & 0x0F) | 0x40);
   bytes[8] = static_cast<uint8_t>((bytes[8] & 0x3F) | 0x80);
+  return Uuid(bytes);
+}
+
+Uuid Uuid::Derive(const Uuid& space, const Uuid& name) {
+  // The last step of SplitMix64, which spreads each bit over all others.
+  const auto mix = [](uint64_t x) {
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111eb;
+    return x ^ (x >> 31);
+  };
+  uint64_t high = 0x9e3779b97f4a7c15;
+  uint64_t low = 0xd1b54a32d192ed03;
+  for (const Uuid* const input : {&space, &name}) {
+    for (size_t half = 0; half < 2; ++half) {
+      uint64_t word = 0;
+      for (size_t i = 0; i < 8; ++i) {
+        word = (word << 8) | input->bytes_[half * 8 + i];
+      }
+      high = mix(high ^ word) + low;
+      low = mix(low + std::rotl(word, 32)) ^ high;
+    }
+  }
+  std::array<uint8_t, 16> bytes = {};
+  for (size_t i = 0; i < 8; ++i) {
+    bytes[i] = static_cast<uint8_t>(high >> (56 - 8 * i));
+    bytes[8 + i] = static_cast<uint8_t>(low >> (56 - 8 * i));
+  }
+  bytes[6] = static_cast<uint8_t>((bytes[6] & 0x0f) | 0x80);  // Version 8.
+  bytes[8] = static_cast<uint8_t>((bytes[8] & 0x3f) | 0x80);  // Variant.
   return Uuid(bytes);
 }
 

@@ -25,6 +25,10 @@ class Uuid {
   // A version 4 UUID from the operating system's random source.
   static Uuid Random();
 
+  // Always the same UUID for the same pair, on every platform. Files depend on
+  // the result, so it must never change.
+  static Uuid Derive(const Uuid& space, const Uuid& name);
+
   // Accepts only the 36-character form with dashes, in either letter case.
   static StatusOr<Uuid> Parse(std::string_view text);
 
@@ -49,6 +53,10 @@ class StrongId {
   constexpr explicit StrongId(const Uuid& uuid) : uuid_(uuid) {}
 
   static StrongId Random() { return StrongId(Uuid::Random()); }
+  // See Uuid::Derive.
+  static StrongId Derive(const StrongId& space, const StrongId& name) {
+    return StrongId(Uuid::Derive(space.uuid_, name.uuid_));
+  }
   static StatusOr<StrongId> Parse(std::string_view text) {
     MO_ASSIGN_OR_RETURN(const Uuid uuid, Uuid::Parse(text));
     return StrongId(uuid);

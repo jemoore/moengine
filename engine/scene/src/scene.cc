@@ -93,6 +93,12 @@ Status Scene::SetParent(Entity entity, Entity parent, Keep keep) {
                     "an entity cannot be below itself");
     }
   }
+  if (const PrefabMember* const member = TryGetMember(entity);
+      member && member->root != entity) {
+    return Status(StatusCode::kFailedPrecondition,
+                  "a part of a prefab instance cannot get another parent; "
+                  "unpack the instance first");
+  }
   if (keep == Keep::kWorld) {
     Mat4 local = WorldMatrix(entity);
     if (parent != kNullEntity) {
@@ -112,6 +118,7 @@ Status Scene::SetParent(Entity entity, Entity parent, Keep keep) {
   std::erase(ChildList(node.parent), entity);
   ChildList(parent).push_back(entity);
   node.parent = parent;
+  storage_.remove<MissingParent>(entity);
   MarkWorldOutdated(entity);
   return OkStatus();
 }
@@ -189,13 +196,20 @@ Status Scene::AddComponent(Entity entity, const StructInfo& type,
 
 Status Scene::SetComponent(Entity entity, const StructInfo& type,
                            const Json& fields) {
+  return SetComponent(entity, type, fields, References::kMustExist);
+}
+
+Status Scene::SetComponent(Entity entity, const StructInfo& type,
+                           const Json& fields, References references) {
   const void* const current = TryGetRaw(entity, type);
   if (!current) {
     return Status(StatusCode::kNotFound, "the entity has no " + type.name);
   }
   const StructInfo::Object changed = type.clone(current);
   MO_RETURN_IF_ERROR(SetFields(type, fields, changed.get()));
-  MO_RETURN_IF_ERROR(CheckReferences(type, changed.get()));
+  if (references == References::kMustExist) {
+    MO_RETURN_IF_ERROR(CheckReferences(type, changed.get()));
+  }
   // The scene owns the component and is not const here.
   type.move_assign(const_cast<void*>(current), changed.get());
   if (&type == components_.types().Find<Transform>()) MarkWorldOutdated(entity);

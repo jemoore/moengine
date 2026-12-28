@@ -103,13 +103,8 @@ StatusOr<Json> ValueToJson(const TypeInfo& type, const void* value,
       const EntityId& id = *static_cast<const EntityId*>(value);
       return id.is_nil() ? Json(nullptr) : Json(id.ToString());
     }
-    case TypeKind::kAsset: {
-      const AssetRef& asset = *static_cast<const AssetRef*>(value);
-      if (asset.id.is_nil()) return Json(nullptr);
-      Json result = {{"id", asset.id.ToString()}};
-      if (!asset.path.empty()) result["path"] = asset.path;
-      return result;
-    }
+    case TypeKind::kAsset:
+      return AssetRefToJson(*static_cast<const AssetRef*>(value));
     case TypeKind::kList: {
       Json result = Json::array();
       const size_t size = type.list_size(value);
@@ -252,22 +247,9 @@ Status ReadId(const Json& json, const std::string& path, Id* out) {
 }
 
 Status ReadAsset(const Json& json, const std::string& path, AssetRef* out) {
-  AssetRef asset;
-  if (!json.is_null()) {
-    if (!json.is_object() || !json.contains("id")) {
-      return Invalid(path, R"(expected null or {"id": ..., "path": ...})");
-    }
-    for (const auto& [key, value] : json.items()) {
-      if (key == "id") {
-        MO_RETURN_IF_ERROR(ReadId(value, path + ".id", &asset.id));
-      } else if (key == "path") {
-        MO_RETURN_IF_ERROR(ReadString(value, path + ".path", &asset.path));
-      } else {
-        return Invalid(path, "unknown key \"" + key + "\"");
-      }
-    }
-  }
-  *out = std::move(asset);
+  StatusOr<AssetRef> asset = AssetRefFromJson(json);
+  if (!asset.ok()) return asset.status().WithContext(path);
+  *out = *std::move(asset);
   return OkStatus();
 }
 
@@ -394,6 +376,33 @@ void VisitValue(const TypeInfo& type, void* value,
 }
 
 }  // namespace
+
+Json AssetRefToJson(const AssetRef& asset) {
+  if (asset.id.is_nil()) return nullptr;
+  Json result = {{"id", asset.id.ToString()}};
+  if (!asset.path.empty()) result["path"] = asset.path;
+  return result;
+}
+
+StatusOr<AssetRef> AssetRefFromJson(const Json& json) {
+  AssetRef asset;
+  if (json.is_null()) return asset;
+  if (!json.is_object() || !json.contains("id")) {
+    return Status(StatusCode::kInvalidArgument,
+                  R"(expected null or {"id": ..., "path": ...})");
+  }
+  for (const auto& [key, value] : json.items()) {
+    if (key == "id") {
+      MO_RETURN_IF_ERROR(ReadId(value, key, &asset.id));
+    } else if (key == "path") {
+      MO_RETURN_IF_ERROR(ReadString(value, key, &asset.path));
+    } else {
+      return Status(StatusCode::kInvalidArgument,
+                    "unknown key \"" + key + "\"");
+    }
+  }
+  return asset;
+}
 
 void VisitEntityRefs(const StructInfo& info, void* object,
                      const std::function<void(EntityId&)>& visit) {
