@@ -28,6 +28,7 @@ list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 include(CompilerOptions)
 include(Dependencies)
 include(Module)
+include(Shaders)
 
 if(MOENGINE_BUILD_TESTS)
   enable_testing()

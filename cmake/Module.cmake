@@ -26,6 +26,9 @@ function(moengine_add_module name)
     add_executable(${target}_tests ${arg_TESTS})
     target_link_libraries(${target}_tests PRIVATE ${target} moengine_options
                                                   GTest::gmock_main)
+    # Tests may use the module's internal headers.
+    target_include_directories(${target}_tests
+                               PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     gtest_discover_tests(${target}_tests TEST_PREFIX "${name}."
                          PROPERTIES TIMEOUT 60)
   endif()

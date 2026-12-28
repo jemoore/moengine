@@ -41,6 +41,15 @@ class NoticesTest(unittest.TestCase):
         bad = {**self.ENTRY, "license": "GPL-3.0", "commit": "main"}
         self.assertEqual(len(notices.find_problems({"x": bad})), 2)
 
+    def test_checks_every_archive(self):
+        entry = {
+            "license": "Apache-2.0 WITH LLVM-exception",
+            "archives": {"a": {"sha256": "0" * 64}, "b": {"sha256": ""}},
+        }
+        self.assertEqual(len(notices.find_problems({"x": entry})), 1)
+        del entry["archives"]["b"]
+        self.assertEqual(notices.find_problems({"x": entry}), [])
+
     def test_lists_only_shipped_dependencies(self):
         manifest = {
             "used": self.ENTRY,

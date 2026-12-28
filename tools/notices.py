@@ -4,7 +4,9 @@
 Usage: notices.py [--write] <build directory>
 
 The build directory must be configured, because license texts are read from the
-downloaded sources. Without --write, fails if the file is out of date.
+downloaded sources. Libraries used on one platform only are not downloaded
+elsewhere, so cmake/licenses/<name>.txt holds a copy of their license. Without
+--write, fails if the file is out of date.
 """
 
 import argparse
@@ -29,11 +31,30 @@ ALLOWED = {
 def find_problems(manifest: dict) -> list[str]:
     problems = []
     for name, entry in manifest.items():
-        if entry["license"] not in ALLOWED:
+        # An LLVM exception only grants further rights.
+        if entry["license"].removesuffix(" WITH LLVM-exception") not in ALLOWED:
             problems.append(f"{name}: license {entry['license']} not allowed")
-        if len(entry["commit"]) != 40 or len(entry["sha256"]) != 64:
+        if "archives" in entry:
+            pinned = all(
+                len(archive["sha256"]) == 64
+                for archive in entry["archives"].values()
+            )
+        else:
+            pinned = len(entry["commit"]) == 40 and len(entry["sha256"]) == 64
+        if not pinned:
             problems.append(f"{name}: needs a full commit hash and SHA-256")
     return problems
+
+
+def read_license(name: str, entry: dict, build: pathlib.Path) -> str:
+    source = build / "_deps" / f"{name}-src" / entry["license_file"]
+    copy = ROOT / "cmake" / "licenses" / f"{name}.txt"
+    if not copy.exists():
+        return source.read_text(encoding="utf-8")
+    text = copy.read_text(encoding="utf-8")
+    if source.exists() and source.read_text(encoding="utf-8") != text:
+        sys.exit(f"{copy} differs from {source}; update the copy")
+    return text
 
 
 def render(manifest: dict, texts: dict[str, str]) -> str:
@@ -69,12 +90,11 @@ def main() -> int:
         print("\n".join(problems))
         return 1
 
-    texts = {}
-    for name, entry in manifest.items():
-        source = args.build_directory / "_deps" / f"{name}-src"
-        texts[name] = (source / entry["license_file"]).read_text(
-            encoding="utf-8"
-        )
+    texts = {
+        name: read_license(name, entry, args.build_directory)
+        for name, entry in manifest.items()
+        if entry["shipped"]
+    }
     expected = render(manifest, texts)
     if args.write:
         OUTPUT.write_text(expected, encoding="utf-8", newline="\n")

@@ -1,3 +1,9 @@
-# clang-tidy does not understand that ASSERT_TRUE(x.has_value()) returns.
+# Relaxed for tests:
+#   unchecked-optional-access  does not know that ASSERT_TRUE returns
+#   implicit-widening          sizes here are small constants
+#   mt-unsafe                  flags std::getenv
 InheritParentConfig: true
-Checks: '-bugprone-unchecked-optional-access'
+Checks: >
+  -bugprone-unchecked-optional-access,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -concurrency-mt-unsafe

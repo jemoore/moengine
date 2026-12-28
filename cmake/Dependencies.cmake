@@ -7,14 +7,32 @@ set(MOENGINE_DEPENDENCIES_FILE "${CMAKE_CURRENT_LIST_DIR}/dependencies.json")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
                                        "${MOENGINE_DEPENDENCIES_FILE}")
 
+if(APPLE)
+  set(MOENGINE_PLATFORM "macos-aarch64")
+elseif(WIN32)
+  set(MOENGINE_PLATFORM "windows-x86_64")
+else()
+  set(MOENGINE_PLATFORM "linux-x86_64")
+endif()
+
+# Declares a source dependency, or a prebuilt one that has an archive for the
+# current platform.
 function(moengine_declare_dependency name)
   file(READ "${MOENGINE_DEPENDENCIES_FILE}" manifest)
-  foreach(key repository commit sha256)
-    string(JSON ${key} GET "${manifest}" "${name}" "${key}")
-  endforeach()
+  string(JSON archives ERROR_VARIABLE no_archives GET "${manifest}" "${name}"
+         archives)
+  if(no_archives)
+    string(JSON repository GET "${manifest}" "${name}" repository)
+    string(JSON commit GET "${manifest}" "${name}" commit)
+    string(JSON sha256 GET "${manifest}" "${name}" sha256)
+    set(url "https://github.com/${repository}/archive/${commit}.tar.gz")
+  else()
+    string(JSON url GET "${archives}" "${MOENGINE_PLATFORM}" url)
+    string(JSON sha256 GET "${archives}" "${MOENGINE_PLATFORM}" sha256)
+  endif()
   FetchContent_Declare(
     ${name}
-    URL "https://github.com/${repository}/archive/${commit}.tar.gz"
+    URL "${url}"
     URL_HASH "SHA256=${sha256}"
     DOWNLOAD_EXTRACT_TIMESTAMP OFF
     EXCLUDE_FROM_ALL SYSTEM)
@@ -23,7 +41,38 @@ endfunction()
 moengine_declare_dependency(glm)
 moengine_declare_dependency(nlohmann_json)
 set(JSON_BuildTests OFF CACHE INTERNAL "")
-FetchContent_MakeAvailable(glm nlohmann_json)
+
+moengine_declare_dependency(glfw)
+set(GLFW_BUILD_DOCS OFF CACHE INTERNAL "")
+set(GLFW_BUILD_EXAMPLES OFF CACHE INTERNAL "")
+set(GLFW_BUILD_TESTS OFF CACHE INTERNAL "")
+set(GLFW_INSTALL OFF CACHE INTERNAL "")
+
+# NVRHI uses the Vulkan-Headers target if it already exists.
+moengine_declare_dependency(vulkan_headers)
+moengine_declare_dependency(nvrhi)
+set(NVRHI_INSTALL OFF CACHE INTERNAL "")
+set(NVRHI_WITH_DX12 OFF CACHE INTERNAL "")
+
+moengine_declare_dependency(slang)
+
+FetchContent_MakeAvailable(glm nlohmann_json glfw vulkan_headers nvrhi slang)
+
+# NVRHI does not declare that its Vulkan part uses the common part. Linkers that
+# depend on the order of libraries need to know.
+target_link_libraries(nvrhi_vk INTERFACE nvrhi)
+
+find_program(
+  MOENGINE_SLANGC slangc
+  PATHS "${slang_SOURCE_DIR}/bin"
+  NO_DEFAULT_PATH NO_CACHE REQUIRED)
+
+if(APPLE)
+  moengine_declare_dependency(moltenvk)
+  FetchContent_MakeAvailable(moltenvk)
+  set(MOENGINE_MOLTENVK_LIBRARY
+      "${moltenvk_SOURCE_DIR}/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib")
+endif()
 
 if(MOENGINE_BUILD_TESTS)
   moengine_declare_dependency(googletest)

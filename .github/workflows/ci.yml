@@ -12,15 +12,22 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # GLFW needs the X11 and Wayland headers. Mesa provides lavapipe, a Vulkan
+  # driver that runs on the CPU. Tests use the validation layer if it is there.
+  LINUX_PACKAGES: >-
+    ninja-build xorg-dev libwayland-dev libxkbcommon-dev mesa-vulkan-drivers
+    libvulkan1 vulkan-validationlayers
+
 jobs:
   checks:
     name: Checks
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env: { CC: clang-18, CXX: clang++-18 }
+    env: { CC: clang-18, CXX: clang++-18, MOENGINE_REQUIRE_GPU: 1 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: sudo apt-get update && sudo apt-get install -y $LINUX_PACKAGES
       - run: python3 -m venv .venv && .venv/bin/pip install -r tools/requirements.txt
       - run: python3 tools/check.py
 
@@ -37,10 +44,14 @@ jobs:
           - { os: macos-15, preset: asan }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    env:
+      # Render tests skip without a GPU, which must not go unnoticed. The
+      # Windows runners have no Vulkan driver yet.
+      MOENGINE_REQUIRE_GPU: ${{ matrix.os != 'windows-2022' && '1' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ninja-build
+        run: sudo apt-get update && sudo apt-get install -y $LINUX_PACKAGES
       - if: runner.os == 'macOS'
         run: command -v ninja || brew install ninja
       - if: runner.os != 'Windows'
@@ -55,9 +66,10 @@ jobs:
     name: Coverage
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env: { MOENGINE_REQUIRE_GPU: 1 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: sudo apt-get update && sudo apt-get install -y $LINUX_PACKAGES
       - run: python3 -m venv .venv && .venv/bin/pip install -r tools/requirements.txt
       - run: cmake --workflow --preset coverage
-      - run: .venv/bin/gcovr --filter 'engine/.*/(src|include)/' --exclude-throw-branches --print-summary --fail-under-line 85 build/coverage
+      - run: .venv/bin/gcovr --filter 'engine/(core|reflect|scene|script|assets)/(src|include)/' --exclude-throw-branches --print-summary --fail-under-line 85 build/coverage

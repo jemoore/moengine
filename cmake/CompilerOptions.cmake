@@ -4,9 +4,11 @@ add_library(moengine_options INTERFACE)
 if(MSVC)
   target_compile_options(moengine_options INTERFACE /W4 /WX /permissive- /utf-8
                                                     /Zc:__cplusplus)
-  target_compile_definitions(moengine_options
-                             INTERFACE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE
-                                       _UNICODE)
+  # The last one stops warnings that steer standard C++ to Microsoft's own
+  # functions.
+  target_compile_definitions(
+    moengine_options INTERFACE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE
+                               _CRT_SECURE_NO_WARNINGS)
 else()
   target_compile_options(
     moengine_options
@@ -17,6 +19,8 @@ else()
               -Wconversion
               -Wnon-virtual-dtor
               -Wold-style-cast
+              # Designated initializers leave fields at zero on purpose.
+              -Wno-missing-field-initializers
               -Werror)
 endif()
 

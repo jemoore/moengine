@@ -54,7 +54,7 @@ docs/{design,reference}/      reference/ is generated
 | NVRHI | commit `648f745` | renderer | Graphics API layer (publishes no releases) |
 | Vulkan-Headers | 1.4.352 | renderer | Version NVRHI expects |
 | MoltenVK | 1.4.2 | renderer, macOS | Vulkan on Metal |
-| Slang | 2026.24.2 | build and editor only | Shader compiler, prebuilt binary, checksum verified |
+| Slang | 2026.24.2 | build; later the editor | Shader compiler, prebuilt binary, checksum verified |
 | glm | 1.0.3 | core | Math |
 | EnTT | 3.16.0 | scene | Entity storage. 4.0.0 has just been released; revisit after 1.0 |
 | Jolt Physics | 5.7.0 | physics | Physics |

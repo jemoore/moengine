@@ -1,0 +1,9 @@
+moengine_add_module(
+  platform
+  SOURCES
+  src/window.cc
+  DEPENDS
+  moengine::core
+  PRIVATE_DEPENDS
+  glfw
+  Vulkan::Headers)

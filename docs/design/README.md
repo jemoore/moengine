@@ -26,7 +26,7 @@ moengine is a C++20 static library with two executables on top: an **editor**, u
 |---|---|---|---|
 | D1 | Separate `moengine-editor` and `moengine-player` executables | The player cannot ship editor code it never links | One executable with the editor stripped by build flags: more configurations to test |
 | D2 | C++20, no modules, no exceptions in engine code | This is what the Google style guide specifies | C++23 |
-| D3 | Vulkan only, through NVRHI; MoltenVK on macOS | One backend to test. Meets "Vulkan primarily on all platforms" | Adding D3D12 on Windows: possible later, since NVRHI supports it. **SDL3 GPU is the fallback** if macOS fails the go/no-go test in M1 (07) |
+| D3 | Vulkan only, through NVRHI; MoltenVK on macOS | One backend to test. Meets "Vulkan primarily on all platforms" | Adding D3D12 on Windows: possible later, since NVRHI supports it. SDL3 GPU was the fallback, not needed after the test in M1 (07) |
 | D4 | Slang for shaders, compiled to SPIR-V at build time | Official binaries for all three platforms, HLSL-like syntax | DXC: its releases have no macOS binary |
 | D5 | EnTT for entity storage, behind our own `Scene` API | Mature and fast; the wrapper keeps it replaceable | Writing our own ECS |
 | D6 | Jolt for physics | Stable, deterministic, includes a character controller | Bullet, PhysX |
@@ -43,7 +43,7 @@ NVRHI documents support for Windows and Linux only, which made macOS the biggest
 - A test program created a device on MoltenVK 1.4.2, cleared a 16-bit float texture, copied it back and read the exact expected values, with no messages from the NVRHI validation layer.
 - MoltenVK reported dynamic rendering, synchronization2, timeline semaphores, descriptor indexing and BC texture compression as available. **Geometry shaders are not available**, so the design uses none.
 
-Not yet tested: presenting to a window, compute, a full frame workload. The go/no-go test in milestone M1 (07) covers these and decides whether NVRHI stays.
+The go/no-go test in milestone M1 (07) then covered presenting to a window, compute, shadow maps, MSAA, a full frame workload and memory. It passed, so **NVRHI stays**.
 
 ## Requirements coverage
 

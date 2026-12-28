@@ -68,7 +68,9 @@ GitHub Actions, on every pull request:
 
 Nightly: long fuzzing runs, a one-hour soak test watching memory, performance benchmarks.
 
-Two assumptions to check at M1: that lavapipe supports every feature we require, and that GitHub's hosted macOS runners give MoltenVK a usable Metal device. If the second fails, macOS render tests need a self-hosted Mac. Software rendering also can't measure performance, so benchmarks need real hardware.
+Checked at M1: lavapipe supports every feature we require so far, and GitHub's hosted macOS runners give MoltenVK a usable Metal device. Still open: installing lavapipe on the Windows runners, where GPU tests are skipped until then. Software rendering can't measure performance, so benchmarks need real hardware.
+
+Sanitizer reports from inside a graphics driver are suppressed in `engine/renderer/tests/sanitizer_suppressions.cc`, as narrowly as possible and with a reason.
 
 ## 5. Code style and review
 

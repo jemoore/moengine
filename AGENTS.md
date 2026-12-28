@@ -4,8 +4,9 @@ A 3D game engine in C++20 for Windows, Linux and macOS (Apple Silicon): a static
 library, an editor that AI agents can control fully, and a player for exported
 games. Requirements: `requirements.md`. Design: `docs/design/README.md`.
 
-**Status:** milestone M0 (foundation). Only `engine/core` exists. The plan and
-the exit criteria are in `docs/design/07-implementation-plan.md`.
+**Status:** milestone M1 (window and GPU). `core`, a window in `platform`, and the
+GPU device in `renderer` exist; nothing draws a scene yet. The plan and the exit
+criteria are in `docs/design/07-implementation-plan.md`.
 
 ## Commands
 
@@ -21,16 +22,21 @@ cmake --workflow --preset debug      # configure, build and test
 python3 tools/check.py               # everything required before a commit
 python3 tools/check.py --fix         # the same, fixing format and notices
 ctest --preset debug -R core.Uuid    # some tests only
+python3 tools/graphics_probe.py      # full GPU check; opens a window, 10 minutes
 ```
 
 Presets: `debug`, `release`, `asan` (with UBSan), `tsan`, `coverage`. Run `asan`
 after changing memory handling or parsing, and `tsan` after changing threading.
+
+Linux also needs `xorg-dev libwayland-dev libxkbcommon-dev`. GPU tests skip
+without a Vulkan 1.3 driver; set `MOENGINE_REQUIRE_GPU=1` to make that a failure.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `engine/<module>/` | `include/moengine/<module>/`, `src/`, `tests/` |
+| `engine/*/tests/shaders/`, later `shaders/` | Slang sources, embedded by `moengine_target_shaders` |
 | `cmake/dependencies.json` | Every third-party library, pinned by hash |
 | `tools/` | Checks |
 | `docs/design/` | Design. Update it in the same change when a decision changes |

@@ -11,7 +11,7 @@ NVRHI wraps an existing Vulkan device; it does not create one, open a window or 
 
 **Required features:** Vulkan 1.3 with dynamic rendering, synchronization2 and timeline semaphores, plus anisotropic filtering. If they are missing, startup fails with a message naming the GPU and the missing feature.
 
-**Not used:** geometry shaders (absent on MoltenVK), ray tracing, mesh shaders, bindless resources.
+**Not used:** geometry shaders and unrestarted triangle strips (absent on Metal), ray tracing, mesh shaders, bindless resources.
 
 **Loading Vulkan:** Windows and Linux use the system loader. macOS loads the MoltenVK library bundled with the app. In development, the Vulkan loader can be used instead, to enable validation layers; the instance then needs the portability enumeration flag.
 
@@ -23,6 +23,8 @@ NVRHI wraps an existing Vulkan device; it does not create one, open a window or 
 
 - Written in Slang under `shaders/`, compiled to SPIR-V at build time with dependency tracking, and embedded in the library.
 - NVRHI expects register types at fixed offsets: textures 0, samplers 128, constant buffers 256, writable resources 384. `slangc` is passed matching `-fvk-*-shift` options. A test reflects each compiled shader and checks its bindings against the C++ layout.
+- NVRHI's comparison samplers are fixed to "less than". With reversed depth, the result is therefore 1 where a point is **in shadow**, and shaders use `1 - result`.
+- NVRHI state structures hold plain pointers. Keep the handles of pipelines, framebuffers and binding sets alive until the state has been set.
 - NVRHI flips the viewport so that clip space has +Y up. Shaders and projection matrices must not flip again.
 - Structures shared with C++ live in one header, with size and offset assertions on the C++ side.
 - Editor builds can recompile changed shaders while running. If compilation fails, the previous version stays active.
