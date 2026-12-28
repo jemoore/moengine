@@ -77,12 +77,12 @@ Skeletal animation (first feature after 1.0), particles, terrain, networking, in
 ## Settled
 
 - **Repository:** `github.com/jemoore/moengine`.
+- **Engine license:** MIT or Apache 2.0, at the user's choice.
 - **Macs:** Apple Silicon only. Intel Macs are not supported.
 - **Skeletal animation:** not in 1.0, first feature after it. The groundwork that 1.0 must include is in 07, "After 1.0".
 
-## Questions for you
+## Open question
 
-These don't block the early milestones, and each has a default.
+This doesn't block the early milestones, and has a default.
 
 1. **Signing.** Distributing on macOS without security warnings needs an Apple Developer ID; Windows needs a code-signing certificate. *Default: exports are ad hoc signed on macOS and unsigned on Windows, with a setting for real credentials.*
-2. **Engine license.** Needed before anything is made public. *Default: all rights reserved.*
