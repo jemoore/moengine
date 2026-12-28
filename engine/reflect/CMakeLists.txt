@@ -1,0 +1,12 @@
+moengine_add_module(
+  reflect
+  SOURCES
+  src/fields.cc
+  src/suggest.cc
+  src/type_registry.cc
+  TESTS
+  tests/fields_test.cc
+  tests/suggest_test.cc
+  tests/type_registry_test.cc
+  DEPENDS
+  moengine::core)

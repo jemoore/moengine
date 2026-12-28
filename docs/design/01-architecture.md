@@ -141,7 +141,7 @@ Each component registers itself once with ordinary C++, no macros or code genera
 void RegisterPointLight(TypeRegistry& registry) {
   registry.Component<PointLight>("PointLight", /*version=*/1)
       .Doc("Emits light in all directions.")
-      .Field("color", &PointLight::color).Default(kWhite).Doc("Linear RGB.")
+      .Field("color", &PointLight::color).Doc("Linear RGB.")
       .Field("intensity", &PointLight::intensity).Range(0, 1e6).Unit("cd")
       .Field("range", &PointLight::range).Range(0.01, 1000).Unit("m")
       .Field("cast_shadows", &PointLight::cast_shadows);
@@ -159,9 +159,11 @@ Supported field types: `bool`, integers, `float`, strings, enums, vectors, quate
 | Docs | Generated component reference |
 | Tests | Round-trip every component; prove the showcase covers all of them |
 
-All writes, whatever their source, pass through one `SetField` function that checks type, range and references. After a write, the owning system is told which component changed.
+Defaults are those of the C++ struct, so there is only one place to change them. Registration checks that each default can be saved and loaded.
 
-`FunctionRegistry` does the same for Lua functions: name, parameters, return type, documentation and implementation.
+All writes, whatever their source, pass through one function, `SetFields`. It checks types and ranges, and changes either everything it was given or nothing. Errors name the place, such as `RigidBody.mass: must be from 0.001 to 1000000.0`. `Scene` adds the check that referenced entities exist, and tells the owning system which component changed.
+
+`FunctionRegistry`, added with the Lua bindings in M5, does the same for Lua functions: name, parameters, return type, documentation and implementation.
 
 ## 7. Errors, logging, crashes
 

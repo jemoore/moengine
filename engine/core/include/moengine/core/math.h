@@ -48,6 +48,16 @@ std::optional<Trs> DecomposeTrs(const Mat4& matrix);
 Quat QuatFromEulerDegrees(const Vec3& degrees);
 Vec3 EulerDegreesFromQuat(const Quat& rotation);
 
+// Linear RGB, not sRGB. Channels may exceed 1 for light; alpha may not.
+struct Color {
+  float r = 1.0f;
+  float g = 1.0f;
+  float b = 1.0f;
+  float a = 1.0f;
+
+  friend bool operator==(const Color&, const Color&) = default;
+};
+
 // Converts color channels. Alpha must not be converted.
 float LinearFromSrgb(float value);
 float SrgbFromLinear(float value);

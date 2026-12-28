@@ -66,7 +66,7 @@ SDL3 officially supports macOS through native Metal, and uses Vulkan or D3D12 el
 The fallback must pass the same probe, except check 7 and the depth part of check 4, before M2 begins. It also departs from the requirements, which name GLFW and NVRHI, so **the owner approves the switch**.
 
 ### M2 Scene and reflection
-Registries, `Scene`, hierarchy, serialization, migrations, prefabs with overrides, main loop with `Step`.
+Type registry, `Scene`, hierarchy, serialization, migrations, prefabs with overrides, main loop with `Step`.
 
 **Done when:** every component survives save and load unchanged; saving twice gives identical bytes; nested prefabs with overrides pass; fuzzing scene files finds no crashes.
 
@@ -81,7 +81,7 @@ Full PBR, IBL, lights, cascaded and local soft shadows, SSAO, MSAA, tonemapping,
 **Done when:** all checks in 02 §11 pass; budgets in 02 §10 are measured on real hardware and met, or revised with reasons.
 
 ### M5 Gameplay
-Physics, Lua, input, audio, UI, save data, hot reload.
+Physics, Lua with `FunctionRegistry`, input, audio, UI, save data, hot reload.
 
 **Done when:** every function in 04 §7 has a passing assertion in the showcase; the sandbox tests pass; two runs with the same inputs give the same state.
 
