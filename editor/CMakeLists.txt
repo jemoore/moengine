@@ -3,17 +3,27 @@ moengine_add_module(
   SOURCES
   src/asset_meta.cc
   src/asset_pipeline.cc
+  src/image.cc
   src/importer.cc
+  src/texture_builder.cc
+  src/texture_importer.cc
   TESTS
   tests/asset_meta_test.cc
   tests/asset_pipeline_test.cc
+  tests/image_files.cc
+  tests/image_test.cc
   tests/importer_test.cc
+  tests/texture_builder_test.cc
+  tests/texture_importer_test.cc
   DEPENDS
   moengine::assets
   moengine::core
-  moengine::reflect)
+  moengine::reflect
+  PRIVATE_DEPENDS
+  stb)
 
 if(MOENGINE_BUILD_TESTS)
+  target_link_libraries(moengine_editor_tests PRIVATE stb)
   # For temp_dir.h.
   target_include_directories(moengine_editor_tests
                              PRIVATE "${PROJECT_SOURCE_DIR}/engine/core/tests")
