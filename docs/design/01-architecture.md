@@ -81,18 +81,26 @@ Every dependency must have a license that allows commercial closed-source distri
 
 ## 4. Main loop
 
-`Engine` owns every subsystem. There are no singletons; dependencies are passed to constructors, so tests can create several engines in one process.
+`Engine` owns the scene and a list of `System`s, such as physics and rendering. There are no singletons; dependencies are passed to constructors, so tests can create several engines in one process. Project loading is added with the assets.
 
 ```cpp
+class System {
+ public:
+  virtual Status FixedUpdate(Scene& scene);                         // Each 1/60 s.
+  virtual Status Update(Scene& scene, float delta);                 // Each frame.
+  virtual Status Present(const Scene& scene, float interpolation);  // Draws it.
+};
+
 class Engine {
  public:
-  static StatusOr<std::unique_ptr<Engine>> Create(const EngineConfig& config);
-  Status LoadProject(const std::filesystem::path& project_root);
-  // Advances by real elapsed time (player) or by an exact step (tests, agents).
+  void AddSystem(std::unique_ptr<System> system);
+  // Advances by real elapsed time (player) or by exact steps (tests, agents).
   Status Tick(Duration real_delta);
-  Status Step(int fixed_steps);
+  Status Step(int count);
 };
 ```
+
+Systems run in the order in which they were added. An error from a system ends the tick, so it is only for what makes it impossible to continue; a script error is logged instead.
 
 One `Tick`:
 
@@ -109,7 +117,8 @@ Rules:
 - At most 5 fixed steps per tick. Excess time is dropped and logged, so a slow frame cannot snowball.
 - Rendering interpolates physics poses between the last two steps.
 - A button press reaches exactly one fixed step, even when a tick has none or several.
-- `Step(n)` uses no wall-clock time. Same build, same inputs and same seed give the same state, which tests rely on. Bit-identical results *across platforms* are not promised.
+- Time is kept as a whole number of 1/60 ns, so steps never drift, however long a game runs.
+- `Step(n)` runs n frames of one fixed step each and uses no wall-clock time. Same build, same inputs and same seed give the same state, which tests rely on. Bit-identical results *across platforms* are not promised.
 
 ## 5. Scene and entities
 

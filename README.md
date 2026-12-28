@@ -2,8 +2,8 @@
 
 A 3D game engine for Windows, Linux and macOS (Apple Silicon), written in C++20.
 
-Early development: the core library and the GPU device exist so far. See the
-[design](docs/design/README.md) and the
+Early development: scenes, prefabs, the main loop and the GPU device exist so
+far. See the [design](docs/design/README.md) and the
 [implementation plan](docs/design/07-implementation-plan.md).
 
 ## Build and test
