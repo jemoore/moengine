@@ -22,6 +22,7 @@ cmake --workflow --preset debug      # configure, build and test
 python3 tools/check.py               # everything required before a commit
 python3 tools/check.py --fix         # the same, fixing format and notices
 ctest --preset debug -R core.Uuid    # some tests only
+build/debug/engine/renderer/moengine_cube   # a lit cube in a window
 python3 tools/graphics_probe.py      # full GPU check; opens a window, 10 minutes
 ```
 
@@ -79,3 +80,4 @@ Work on a branch and merge by pull request with passing CI. Do not push to
 | `.agents/skills/review-changes/SKILL.md` | Before every commit |
 | `.agents/skills/add-module/SKILL.md` | Adding an engine module |
 | `.agents/skills/add-dependency/SKILL.md` | Adding or updating a library |
+| `.agents/skills/update-goldens/SKILL.md` | A golden image test fails, or a picture is meant to change |

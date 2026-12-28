@@ -20,14 +20,11 @@
 #include <thread>
 #include <vector>
 
-#ifdef __linux__
-#include <dlfcn.h>
-#endif
-
 #include "graphics_device.h"
 #include "moengine/core/math.h"
 #include "process_memory.h"
 #include "shaders/probe.h"
+#include "test_gpu.h"
 
 namespace moengine {
 namespace {
@@ -44,39 +41,10 @@ struct Push {
 };
 static_assert(sizeof(Push) == 96);
 
-std::string VulkanLibrary() {
-#ifdef MOENGINE_VULKAN_LIBRARY
-  return MOENGINE_VULKAN_LIBRARY;
-#else
-  return "";
-#endif
-}
-
-// Vulkan unloads the driver along with the last instance. Memory that only the
-// driver's globals point to would then look leaked to LeakSanitizer.
-void KeepDriverLoaded() {
-#ifdef __linux__
-  // Mesa's software driver, used in CI. Does nothing if another one is in use.
-  dlopen("libvulkan_lvp.so", RTLD_LAZY | RTLD_NOLOAD | RTLD_NODELETE);
-#endif
-}
-
-bool GpuRequired() {
-  const char* const value = std::getenv("MOENGINE_REQUIRE_GPU");
-  return value && *value;
-}
-
-// Skips without a GPU, unless MOENGINE_REQUIRE_GPU is set, as it is in CI.
-#define MO_CREATE_DEVICE_OR_SKIP(options)                          \
-  if (const Status status = CreateDevice(options); !status.ok()) { \
-    ASSERT_FALSE(GpuRequired()) << status;                         \
-    GTEST_SKIP() << status;                                        \
-  }
-
 class GraphicsProbe : public testing::Test {
  protected:
   void SetUp() override {
-    MO_CREATE_DEVICE_OR_SKIP(DefaultOptions());
+    MO_SKIP_WITHOUT_GPU(CreateDevice(DefaultOptions()));
     std::cout << "GPU: " << graphics_->adapter_name() << "\n";
   }
 
@@ -89,16 +57,13 @@ class GraphicsProbe : public testing::Test {
   }
 
   GraphicsDevice::Options DefaultOptions() {
-    return {.logger = &logger_,
-            .vulkan_library = VulkanLibrary(),
-            .enable_validation = UseValidation()};
+    return {.logger = &logger_, .enable_validation = UseValidation()};
   }
   virtual bool UseValidation() const { return true; }
 
   Status CreateDevice(const GraphicsDevice::Options& options) {
     logger_.AddSink(std::make_shared<ConsoleLogSink>());
-    MO_ASSIGN_OR_RETURN(graphics_, GraphicsDevice::Create(options));
-    KeepDriverLoaded();
+    MO_ASSIGN_OR_RETURN(graphics_, CreateTestDevice(options));
     commands_ = device()->createCommandList();
     return OkStatus();
   }
@@ -949,7 +914,8 @@ TEST_F(GraphicsWindowProbe, SurvivesWindowChanges) {
   const char* const seconds_text = std::getenv("MOENGINE_PROBE_SECONDS");
   const double seconds = seconds_text ? std::strtod(seconds_text, nullptr) : 10;
 
-  const StatusOr<void*> vulkan = GraphicsDevice::LoadVulkan(VulkanLibrary());
+  const StatusOr<void*> vulkan =
+      GraphicsDevice::LoadVulkan(TestVulkanLibrary());
   ASSERT_TRUE(vulkan.ok()) << vulkan.status();
   StatusOr<std::unique_ptr<Window>> window =
       Window::Create({.title = "moengine graphics probe",

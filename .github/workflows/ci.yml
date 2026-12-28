@@ -17,7 +17,7 @@ env:
   # driver that runs on the CPU. Tests use the validation layer if it is there.
   LINUX_PACKAGES: >-
     ninja-build xorg-dev libwayland-dev libxkbcommon-dev mesa-vulkan-drivers
-    libvulkan1 vulkan-validationlayers
+    libvulkan1 vulkan-validationlayers xvfb
 
 jobs:
   checks:
@@ -45,15 +45,16 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
-      # Render tests skip without a GPU, which must not go unnoticed. The
-      # Windows runners have no Vulkan driver yet.
-      MOENGINE_REQUIRE_GPU: ${{ matrix.os != 'windows-2022' && '1' || '' }}
+      # Render tests skip without a GPU, which must not go unnoticed.
+      MOENGINE_REQUIRE_GPU: 1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y $LINUX_PACKAGES
       - if: runner.os == 'macOS'
         run: command -v ninja || brew install ninja
+      - if: runner.os == 'Windows'
+        run: python tools/install_software_vulkan.py "$env:RUNNER_TEMP/vulkan"
       - if: runner.os != 'Windows'
         run: cmake --workflow --preset ${{ matrix.preset }}
       - if: runner.os == 'Windows'
@@ -61,6 +62,18 @@ jobs:
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
           cmake --workflow --preset ${{ matrix.preset }}
+      # Sanitizer builds are too slow for this with software rendering.
+      - name: Draw to a window
+        if: matrix.preset == 'debug' || matrix.preset == 'release'
+        shell: bash
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} build/${{ matrix.preset }}/engine/renderer/moengine_cube --frames 100
+      - name: Keep images that differ
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: golden-failures-${{ matrix.os }}-${{ matrix.preset }}
+          path: build/${{ matrix.preset }}/golden_failures
+          if-no-files-found: ignore
 
   coverage:
     name: Coverage

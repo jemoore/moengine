@@ -22,7 +22,7 @@ All use GoogleTest and run through CTest.
 | Fuzz | Scene JSON, cooked formats, packages, glTF import, JSON-RPC messages | No |
 | Performance | Benchmark scenes against the budgets in 02 §10 | Yes |
 
-**Golden images.** Each scene renders at 512×512. Comparison uses a perceptual difference with a small tolerance, because GPUs differ slightly. A failure saves the actual, expected and difference images. Goldens change only with an explicit command, and the new images are looked at in review. If one tolerance can't cover all drivers, there may be one golden set per platform.
+**Golden images.** Each scene renders at 512×512. GPUs round differently and place edges a little differently, so a pixel counts as different only if no neighbor in the other image matches it within 8 of 255 levels, or within 16 for a pixel that blends the colors around it. More than 0.1% of such pixels is a failure. A failure saves the actual, expected and difference images. Goldens change only with an explicit command, and the new images are looked at in review. If one tolerance can't cover all drivers, there may be one golden set per platform.
 
 **Coverage.** At least 85% of lines in `core`, `reflect`, `scene`, `script`, `assets` and the editor commands. Coverage is a floor, not evidence of quality.
 
@@ -63,12 +63,12 @@ GitHub Actions, on every pull request:
 | Build and test, debug and release | Windows x64, Linux x64, macOS arm64 |
 | Address and undefined-behavior sanitizers | Linux, macOS |
 | Thread sanitizer | Linux |
-| Render tests | Linux and Windows using lavapipe, a software Vulkan driver; macOS with MoltenVK |
+| Render tests, and drawing to a window | Linux and Windows using lavapipe, a software Vulkan driver; macOS with MoltenVK |
 | Export and smoke test | All |
 
 Nightly: long fuzzing runs, a one-hour soak test watching memory, performance benchmarks.
 
-Checked at M1: lavapipe supports every feature we require so far, and GitHub's hosted macOS runners give MoltenVK a usable Metal device. Still open: installing lavapipe on the Windows runners, where GPU tests are skipped until then. Software rendering can't measure performance, so benchmarks need real hardware.
+Checked at M1: lavapipe supports every feature we require so far, and GitHub's hosted macOS runners give MoltenVK a usable Metal device. `tools/install_software_vulkan.py` installs lavapipe on the Windows runners. Software rendering can't measure performance, so benchmarks need real hardware.
 
 Sanitizer reports from inside a graphics driver are suppressed in `engine/renderer/tests/sanitizer_suppressions.cc`, as narrowly as possible and with a reason.
 

@@ -86,5 +86,14 @@
     "license": "Apache-2.0 WITH LLVM-exception",
     "license_file": "LICENSE",
     "shipped": false
+  },
+  "stb": {
+    "repository": "nothings/stb",
+    "version": "2186693",
+    "commit": "21866938dc8288aec83f31bb02e655a0d3847cd7",
+    "sha256": "53acae7521c3456309e5ca44a738819040e2c458b1a8e808d2950abbea5e146c",
+    "license": "MIT",
+    "license_file": "LICENSE",
+    "shipped": false
   }
 }

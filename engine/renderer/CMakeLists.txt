@@ -15,13 +15,51 @@ target_compile_definitions(moengine_renderer
                            PRIVATE VULKAN_HPP_DISPATCH_LOADER_DYNAMIC=1)
 
 if(MOENGINE_BUILD_TESTS)
-  add_executable(moengine_graphics_probe tests/graphics_probe_test.cc
-                                         tests/process_memory.cc
-                                         tests/sanitizer_suppressions.cc)
+  # What GPU tests share.
+  add_library(moengine_renderer_test_support STATIC
+              tests/cube_scene.cc tests/image.cc tests/test_gpu.cc)
+  # Compiled into each executable. Nothing refers to it by name, so the linker
+  # would leave it out of a library.
+  target_sources(
+    moengine_renderer_test_support
+    INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/tests/sanitizer_suppressions.cc")
+  target_include_directories(moengine_renderer_test_support PUBLIC src tests)
   target_link_libraries(
-    moengine_graphics_probe PRIVATE moengine_renderer moengine_options nvrhi
-                                    GTest::gtest_main ${CMAKE_DL_LIBS})
-  target_include_directories(moengine_graphics_probe PRIVATE src)
+    moengine_renderer_test_support
+    PUBLIC moengine_renderer nvrhi GTest::gtest
+    PRIVATE moengine_options stb ${CMAKE_DL_LIBS})
+  target_compile_definitions(
+    moengine_renderer_test_support
+    PUBLIC
+      MOENGINE_GOLDEN_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/tests/golden"
+      MOENGINE_GOLDEN_FAILURE_DIRECTORY="${PROJECT_BINARY_DIR}/golden_failures"
+      $<$<PLATFORM_ID:Darwin>:MOENGINE_VULKAN_LIBRARY="${MOENGINE_MOLTENVK_LIBRARY}">
+  )
+  moengine_target_shaders(
+    moengine_renderer_test_support
+    SOURCE
+    tests/shaders/cube.slang
+    ENTRIES
+    compute:TextureCs
+    vertex:CubeVs
+    fragment:CubePs)
+
+  add_executable(moengine_renderer_tests tests/cube_test.cc tests/image_test.cc)
+  target_link_libraries(
+    moengine_renderer_tests PRIVATE moengine_renderer_test_support
+                                    moengine_options GTest::gtest_main)
+  gtest_discover_tests(moengine_renderer_tests TEST_PREFIX "renderer."
+                       PROPERTIES TIMEOUT 120)
+
+  add_executable(moengine_cube tests/cube_main.cc)
+  target_link_libraries(moengine_cube PRIVATE moengine_renderer_test_support
+                                              moengine_options)
+
+  add_executable(moengine_graphics_probe tests/graphics_probe_test.cc
+                                         tests/process_memory.cc)
+  target_link_libraries(
+    moengine_graphics_probe PRIVATE moengine_renderer_test_support
+                                    moengine_options GTest::gtest_main)
   moengine_target_shaders(
     moengine_graphics_probe
     SOURCE
@@ -41,11 +79,6 @@ if(MOENGINE_BUILD_TESTS)
     compute:PatternCs
     compute:CubeWriteCs
     compute:CubeReadCs)
-  if(APPLE)
-    target_compile_definitions(
-      moengine_graphics_probe
-      PRIVATE MOENGINE_VULKAN_LIBRARY="${MOENGINE_MOLTENVK_LIBRARY}")
-  endif()
   # The other suites need a display, a long time or a real GPU.
   gtest_discover_tests(
     moengine_graphics_probe

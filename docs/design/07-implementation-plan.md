@@ -46,7 +46,7 @@ The probe stays in the test suite and runs whenever NVRHI or MoltenVK is updated
 | 8 | 3.13 ms median, 3.4 ms at the 95th percentile. No M1 was available. It would have to be more than 4 times slower to miss the limit |
 | 9 | 74 MB after 2,000 frames, 76 MB after 6,000 and 10,000 |
 
-Checks 2–6 also pass on Linux with lavapipe and on GitHub's hosted Macs. They have not run on Windows, whose runners have no Vulkan driver.
+Checks 2–6 also pass on Linux with lavapipe and on GitHub's hosted Macs. Windows runs them with lavapipe as well.
 
 #### Fallback: SDL3 GPU
 
