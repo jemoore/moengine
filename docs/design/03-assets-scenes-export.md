@@ -24,7 +24,9 @@ source file + .meta  ──import──▶  cooked file in cache  ──load─�
 
 - Each source file gets a `.meta` file holding a permanent `AssetId`. References use the ID, so files can be moved and renamed. In JSON, the path is stored beside the ID for readability and is only a hint.
 - The cache key is a hash of source bytes, import settings, importer version and dependencies. A changed input causes a re-import; nothing else does.
-- Cache files are written to a temporary name and renamed, so an interrupted import never leaves a damaged file.
+- A cooked file starts with a type, a version and a hash of its content. Damage is noticed on load, and in the editor leads to a new import.
+- Cache files are written to a temporary name and renamed, so an interrupted import never leaves a damaged file. Results are named by their content, and a record per source file, written last, lists them. An interrupted import therefore never mixes old and new results.
+- If a file was copied together with its `.meta` file, the copy gets a new ID, with a warning. A damaged `.meta` file, for example after a merge conflict, is reported and never replaced, because its ID would be lost.
 - In the editor, changed files are detected and re-imported while running. If the import fails, the previous version stays in use.
 - Runtime code holds `AssetHandle<T>`, a counted reference with a state: loading, ready or failed. Until it is ready, a placeholder is used. `Preload` waits, for tests and level loading.
 

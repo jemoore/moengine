@@ -2,6 +2,7 @@ add_subdirectory(core)
 add_subdirectory(platform)
 add_subdirectory(reflect)
 add_subdirectory(scene)
+add_subdirectory(assets)
 add_subdirectory(renderer)
 add_subdirectory(runtime)
 
@@ -11,4 +12,4 @@ add_library(moengine::moengine ALIAS moengine)
 target_link_libraries(
   moengine
   INTERFACE moengine::core moengine::platform moengine::reflect moengine::scene
-            moengine::renderer moengine::runtime)
+            moengine::assets moengine::renderer moengine::runtime)

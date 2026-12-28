@@ -57,7 +57,13 @@ set(NVRHI_WITH_DX12 OFF CACHE INTERNAL "")
 
 moengine_declare_dependency(slang)
 
-FetchContent_MakeAvailable(glm nlohmann_json entt glfw vulkan_headers nvrhi slang)
+# Has no CMake project in its root directory. Used as a header.
+moengine_declare_dependency(xxhash)
+
+FetchContent_MakeAvailable(glm nlohmann_json entt glfw vulkan_headers nvrhi slang
+                           xxhash)
+add_library(xxhash INTERFACE)
+target_include_directories(xxhash SYSTEM INTERFACE "${xxhash_SOURCE_DIR}")
 
 # NVRHI does not declare that its Vulkan part uses the common part. Linkers that
 # depend on the order of libraries need to know.

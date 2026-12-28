@@ -61,7 +61,8 @@ docs/{design,reference}/      reference/ is generated
 | miniaudio | 0.11.26 | audio | Audio |
 | Lua | 5.4.9 | script | Scripting. 5.4 over 5.5 for maturity |
 | nlohmann/json | 3.12.0 | core, editor | JSON |
-| zstd, xxHash | pin at M0 | assets | Compression, content hashing |
+| xxHash | 0.8.4 | assets | Content hashing |
+| zstd | pin at M7 | assets | Compression of exported packages |
 | stb_truetype | pin at M0 | ui | Font rasterization |
 | fastgltf | 1.0.3 | editor | glTF parsing |
 | stb_image, MikkTSpace | pin at M0 | editor | Image and HDR decoding, tangents |
