@@ -18,7 +18,7 @@ Status Invalid(std::string message) {
 StatusOr<AssetMeta> ParseAssetMeta(std::string_view text) {
   MO_ASSIGN_OR_RETURN(const Json json, ParseJson(text));
   if (!json.is_object() || !json.contains("format") ||
-      json["format"] != kFormat) {
+      json["format"] != Json(kFormat)) {
     return Invalid("not the import settings of an asset");
   }
   if (!json.contains("version") || !json["version"].is_number_integer() ||
