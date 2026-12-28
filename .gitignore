@@ -19,3 +19,5 @@ compile_commands.json
 .env
 .env.*
 .claude/settings.local.json
+.venv/
+__pycache__/

@@ -1,0 +1,3 @@
+# clang-tidy does not understand that ASSERT_TRUE(x.has_value()) returns.
+InheritParentConfig: true
+Checks: '-bugprone-unchecked-optional-access'

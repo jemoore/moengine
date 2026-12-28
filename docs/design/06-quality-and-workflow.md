@@ -82,7 +82,7 @@ Two assumptions to check at M1: that lavapipe supports every feature we require,
 
 Before each commit:
 
-1. `tools/check.sh` (or `.ps1`): format, lint, build, unit tests.
+1. `python3 tools/check.py`: format, lint, layers, licenses, build, unit tests.
 2. Run the integration and render tests the change affects.
 3. Review the full diff against the checklist: correctness, error paths, lifetime, threads, tests, docs, naming, leftover debug code.
 4. Fix what was found and repeat from step 1.

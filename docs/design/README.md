@@ -1,6 +1,6 @@
 # moengine design
 
-Design for the engine described in [`requirements.md`](../../requirements.md). Status: **draft for review**. No engine code exists yet.
+Design for the engine described in [`requirements.md`](../../requirements.md). Status: **approved; implementation started** (milestone M0).
 
 moengine is a C++20 static library with two executables on top: an **editor**, used by people and AI agents, and a **player**, which runs exported games and contains no editor code.
 

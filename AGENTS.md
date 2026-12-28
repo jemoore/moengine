@@ -1,0 +1,75 @@
+# moengine
+
+A 3D game engine in C++20 for Windows, Linux and macOS (Apple Silicon): a static
+library, an editor that AI agents can control fully, and a player for exported
+games. Requirements: `requirements.md`. Design: `docs/design/README.md`.
+
+**Status:** milestone M0 (foundation). Only `engine/core` exists. The plan and
+the exit criteria are in `docs/design/07-implementation-plan.md`.
+
+## Commands
+
+Needs CMake 3.25+, Ninja, Python 3.10+ and a C++20 compiler (MSVC 2022,
+Clang 17+, GCC 13+, or Xcode 16+). On Windows, use a Visual Studio developer
+prompt.
+
+```sh
+# Lint tools, once
+python3 -m venv .venv && .venv/bin/pip install -r tools/requirements.txt
+
+cmake --workflow --preset debug      # configure, build and test
+python3 tools/check.py               # everything required before a commit
+python3 tools/check.py --fix         # the same, fixing format and notices
+ctest --preset debug -R core.Uuid    # some tests only
+```
+
+Presets: `debug`, `release`, `asan` (with UBSan), `tsan`, `coverage`. Run `asan`
+after changing memory handling or parsing, and `tsan` after changing threading.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `engine/<module>/` | `include/moengine/<module>/`, `src/`, `tests/` |
+| `cmake/dependencies.json` | Every third-party library, pinned by hash |
+| `tools/` | Checks |
+| `docs/design/` | Design. Update it in the same change when a decision changes |
+| `.agents/skills/` | Step-by-step guides for common tasks |
+
+Modules include only from layers below them. `tools/check_layers.py` defines the
+order and enforces it.
+
+## Rules
+
+- Do not read or copy code from outside this directory.
+- Follow the Google C++ Style Guide. `clang-format` and `clang-tidy` settle
+  formatting and naming.
+- No exceptions in our code. Return `Status` or `StatusOr<T>`. Wrap calls to
+  libraries that throw, and convert at that point.
+- `MO_CHECK` is for programmer errors only. Files, scripts, devices and users
+  can never trigger it.
+- No singletons and no global state. Pass dependencies in.
+- No hand-written threads; use `JobSystem`.
+- Read and write project files through `FileSystem`, never directly.
+- Parse and write JSON with `ParseJson` and `WriteJson`.
+- Comments explain why. Public headers document each function.
+- Never weaken a test, warning or check to make something pass.
+
+## Done means
+
+1. Tests cover the behavior, including errors. A bug fix has a test that failed
+   before it.
+2. `tools/check.py` passes, plus `asan` or `tsan` where relevant.
+3. You reviewed the whole diff with the `review-changes` skill.
+4. Design documents and this file still match the code.
+
+Work on a branch and merge by pull request with passing CI. Do not push to
+`main`.
+
+## Skills
+
+| Skill | Use it when |
+|---|---|
+| `.agents/skills/review-changes/SKILL.md` | Before every commit |
+| `.agents/skills/add-module/SKILL.md` | Adding an engine module |
+| `.agents/skills/add-dependency/SKILL.md` | Adding or updating a library |

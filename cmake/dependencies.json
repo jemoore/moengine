@@ -1,0 +1,29 @@
+{
+  "glm": {
+    "repository": "g-truc/glm",
+    "version": "1.0.3",
+    "commit": "8d1fd52e5ab5590e2c81768ace50c72bae28f2ed",
+    "sha256": "36eefbae41503e6822e8d9e1b4cc85c6a6621f17676f6258aaf0a64c2de0a09c",
+    "license": "MIT",
+    "license_file": "copying.txt",
+    "shipped": true
+  },
+  "nlohmann_json": {
+    "repository": "nlohmann/json",
+    "version": "3.12.0",
+    "commit": "55f93686c01528224f448c19128836e7df245f72",
+    "sha256": "67f4cdd9ca930c9c1e130af4a437c7fc98fab77a2846fc2d2a14b4943831f8ef",
+    "license": "MIT",
+    "license_file": "LICENSE.MIT",
+    "shipped": true
+  },
+  "googletest": {
+    "repository": "google/googletest",
+    "version": "1.18.0",
+    "commit": "063de7e9578f82b369302001269680b4b1553359",
+    "sha256": "623fe05d283020f37a579a8985ba338091ac7229da62b5591ff40acdf05b95e2",
+    "license": "BSD-3-Clause",
+    "license_file": "LICENSE",
+    "shipped": false
+  }
+}

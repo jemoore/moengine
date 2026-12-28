@@ -18,8 +18,8 @@ Dependencies point downward only. CI fails if a module includes a header from a 
    assets     handles, loading, cooked formats
    scene      entities, components, prefabs, serialization
    reflect    type and function registries
-   platform   window, input, paths, files, processes
-   core       logging, errors, math, IDs, jobs, JSON
+   platform   window, input, standard folders, processes
+   core       logging, errors, math, IDs, jobs, JSON, sandboxed file access
 ```
 
 - `renderer`, `physics`, `audio` and `ui` do not depend on each other. `runtime` connects them.
@@ -43,7 +43,7 @@ docs/{design,reference}/      reference/ is generated
 
 - CMake 3.25+, Ninja, presets for `debug`, `release`, `asan`, `tsan` and `coverage` on each platform.
 - Compilers: MSVC 2022, Clang 17+, GCC 13+, current Apple clang. Warnings are errors in our code, not in third-party code.
-- Dependencies use `FetchContent` pinned to **full commit hashes**. Setting `FETCHCONTENT_SOURCE_DIR_*` allows offline builds.
+- Dependencies are listed in `cmake/dependencies.json` and fetched as archives pinned by **commit hash and SHA-256**. Setting `FETCHCONTENT_SOURCE_DIR_*` allows offline builds.
 - All dependencies are built from source in the same CMake configuration as the engine: same C++ standard, compiler and runtime. The macOS check showed why. A program compiled by hand against a separately built NVRHI crashed while creating the device, calling the wrong Vulkan function, which suggests the two disagreed on a structure layout. Building both together fixed it.
 
 ### Dependencies
