@@ -33,6 +33,10 @@ class SceneFileTest : public testing::Test {
                                 const std::string& more) {
     return R"({"id":")" + id + R"(","name":"E")" + more + "}";
   }
+  // Not written inside EXPECT_THAT, where MSVC misreads such raw strings.
+  static std::string ParentText(const std::string& id) {
+    return R"(,"parent":")" + id + "\"";
+  }
   std::string ErrorOf(const std::string& text) const {
     return ParseScene(components_, text).status().ToString();
   }
@@ -135,9 +139,8 @@ TEST_F(SceneFileTest, RestoresEverything) {
 
 TEST_F(SceneFileTest, AcceptsParentsAfterChildren) {
   const std::string text =
-      File(EntityText(kC, R"(,"parent":")" + std::string(kB) + "\"") + "," +
-           EntityText(kB, R"(,"parent":")" + std::string(kA) + "\"") + "," +
-           EntityText(kA, ""));
+      File(EntityText(kC, ParentText(kB)) + "," +
+           EntityText(kB, ParentText(kA)) + "," + EntityText(kA, ""));
   const StatusOr<LoadedScene> loaded = ParseScene(components_, text);
   ASSERT_TRUE(loaded.ok()) << loaded.status();
   std::vector<std::string> ids;
@@ -256,10 +259,9 @@ TEST_F(SceneFileTest, RefusesBadEntities) {
               HasSubstr("unknown key \"parnet\""));
   EXPECT_THAT(ErrorOf(File(EntityText(a, R"(,"tags":["x",1])"))),
               HasSubstr("Name.tags[1]: expected a string"));
-  EXPECT_THAT(
-      ErrorOf(File(EntityText(a, R"(,"parent":")" + std::string(kB) + "\""))),
-      HasSubstr("there is no parent " + std::string(kB)));
-  EXPECT_THAT(ErrorOf(File(EntityText(a, R"(,"parent":")" + a + "\""))),
+  EXPECT_THAT(ErrorOf(File(EntityText(a, ParentText(kB)))),
+              HasSubstr("there is no parent " + std::string(kB)));
+  EXPECT_THAT(ErrorOf(File(EntityText(a, ParentText(a)))),
               HasSubstr("is part of a cycle"));
 }
 
