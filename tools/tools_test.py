@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Tests for the scripts in this directory."""
 
+import pathlib
+import tempfile
 import unittest
 
 import check_layers
@@ -59,6 +61,20 @@ class NoticesTest(unittest.TestCase):
         self.assertIn("## used 1", text)
         self.assertNotIn("testing", text)
         self.assertNotIn("\r", text)
+
+
+class LicenseExcerptTest(unittest.TestCase):
+    def test_reads_only_the_first_lines(self):
+        with tempfile.TemporaryDirectory() as directory:
+            build = pathlib.Path(directory)
+            source = build / "_deps" / "no-such-library-src"
+            source.mkdir(parents=True)
+            (source / "a.h").write_text("one\ntwo\ncode\n", encoding="utf-8")
+            entry = {"license_file": "a.h", "license_lines": 2}
+            self.assertEqual(
+                notices.read_license("no-such-library", entry, build),
+                "one\ntwo\n",
+            )
 
 
 if __name__ == "__main__":

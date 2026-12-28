@@ -50,7 +50,11 @@ def read_license(name: str, entry: dict, build: pathlib.Path) -> str:
     source = build / "_deps" / f"{name}-src" / entry["license_file"]
     copy = ROOT / "cmake" / "licenses" / f"{name}.txt"
     if not copy.exists():
-        return source.read_text(encoding="utf-8")
+        text = source.read_text(encoding="utf-8")
+        # Some libraries have their license only at the start of a source file.
+        if "license_lines" in entry:
+            text = "\n".join(text.splitlines()[: entry["license_lines"]]) + "\n"
+        return text
     text = copy.read_text(encoding="utf-8")
     if source.exists() and source.read_text(encoding="utf-8") != text:
         sys.exit(f"{copy} differs from {source}; update the copy")

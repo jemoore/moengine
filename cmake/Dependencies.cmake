@@ -57,16 +57,21 @@ set(NVRHI_WITH_DX12 OFF CACHE INTERNAL "")
 
 moengine_declare_dependency(slang)
 
-# These have no CMake project in their root directory. Used as headers.
+# These have no CMake project in their root directory.
+moengine_declare_dependency(mikktspace)
 moengine_declare_dependency(stb)
 moengine_declare_dependency(xxhash)
 
 FetchContent_MakeAvailable(glm nlohmann_json entt glfw vulkan_headers nvrhi slang
-                           stb xxhash)
+                           mikktspace stb xxhash)
 foreach(name IN ITEMS stb xxhash)
   add_library(${name} INTERFACE)
   target_include_directories(${name} SYSTEM INTERFACE "${${name}_SOURCE_DIR}")
 endforeach()
+add_library(mikktspace STATIC EXCLUDE_FROM_ALL
+            "${mikktspace_SOURCE_DIR}/mikktspace.c")
+target_include_directories(mikktspace SYSTEM
+                           PUBLIC "${mikktspace_SOURCE_DIR}")
 
 # NVRHI does not declare that its Vulkan part uses the common part. Linkers that
 # depend on the order of libraries need to know.
