@@ -1,0 +1,160 @@
+# 02 Renderer
+
+## 1. Device layer
+
+NVRHI wraps an existing Vulkan device; it does not create one, open a window or present. We write a `GraphicsDevice` class for that:
+
+- Creates the Vulkan 1.3 instance, picks a GPU, creates the device and NVRHI wrapper.
+- Owns the swapchain, two frames in flight, and semaphore and event-query synchronization.
+- Calls NVRHI's garbage collection once per frame so released resources are freed.
+- Supports **offscreen mode** with no window, surface or swapchain. Tests and headless agents use this.
+
+**Required features:** Vulkan 1.3 with dynamic rendering, synchronization2 and timeline semaphores, plus anisotropic filtering. If they are missing, startup fails with a message naming the GPU and the missing feature.
+
+**Not used:** geometry shaders (absent on MoltenVK), ray tracing, mesh shaders, bindless resources.
+
+**Loading Vulkan:** Windows and Linux use the system loader. macOS loads the MoltenVK library bundled with the app. In development, the Vulkan loader can be used instead, to enable validation layers; the instance then needs the portability enumeration flag.
+
+**Debugging:** debug builds enable the NVRHI validation layer and, where installed, the Khronos layers. Any validation error fails a test. Every pass and resource is named, for RenderDoc and Xcode captures.
+
+**Replaceability:** NVRHI is subject to the go/no-go test in 07, M1. NVRHI types therefore stay inside the `renderer` module; other modules see only `RenderScene` and asset handles.
+
+## 2. Shaders
+
+- Written in Slang under `shaders/`, compiled to SPIR-V at build time with dependency tracking, and embedded in the library.
+- NVRHI expects register types at fixed offsets: textures 0, samplers 128, constant buffers 256, writable resources 384. `slangc` is passed matching `-fvk-*-shift` options. A test reflects each compiled shader and checks its bindings against the C++ layout.
+- NVRHI flips the viewport so that clip space has +Y up. Shaders and projection matrices must not flip again.
+- Structures shared with C++ live in one header, with size and offset assertions on the C++ side.
+- Editor builds can recompile changed shaders while running. If compilation fails, the previous version stays active.
+- Variants are limited to a fixed list: alpha mode, MSAA, double-sided. All are compiled in advance. Pipelines are created during loading, not on first use, and stored in an on-disk cache.
+
+## 3. Frame
+
+```
+RenderScene
+  1  Shadow maps            cascades, spot and point atlas
+  2  Depth + normal         reversed depth, opaque and alpha-tested
+  3  Light clustering       CPU jobs → GPU buffers
+  4  SSAO                   compute, then blur
+  5  Opaque                 PBR, depth test EQUAL
+  6  Sky
+  7  Transparent            sorted back to front
+  8  MSAA resolve
+  9  Tonemap                HDR → display
+ 10  Overlay                game UI; in the editor: grid, gizmo, outline, ImGui
+```
+
+Passes are an ordered list of small classes, each with `Resize` and `Execute`. NVRHI tracks resource states, so a general render graph isn't justified for ten passes.
+
+**Formats**
+
+| Target | Format |
+|---|---|
+| Color | RGBA16F |
+| Depth | D32F |
+| Normals | RG16 snorm, octahedral |
+| Ambient occlusion | R8 |
+| Shadows | D32F |
+| Output | 8-bit sRGB, or offscreen RGBA8 |
+
+**Anti-aliasing:** MSAA off, 2× or 4× (default 4×), checked against device support. With MSAA, SSAO uses a resolved copy of sample 0 for depth and normals. Normal-map shimmer is reduced by widening roughness where normals vary quickly.
+
+**Drawing:** CPU frustum culling against bounding boxes; draws sorted by pipeline, material and mesh; identical mesh and material pairs are instanced.
+
+## 4. PBR materials
+
+The glTF 2.0 metallic-roughness model:
+
+- Diffuse: Lambert. Specular: GGX distribution, height-correlated Smith visibility, Schlick Fresnel.
+- Inputs: base color, metallic, roughness, normal, occlusion, emissive with strength; each a factor and an optional texture.
+- Alpha modes: opaque, mask, blend. Double-sided supported.
+- Roughness is clamped to 0.045 or more to avoid numerical artifacts.
+- Multiple-scattering energy compensation, so rough metals don't darken.
+
+Materials are assets. An entity can override parameters through `MeshRenderer` without copying the material.
+
+## 5. Lights
+
+| Light | Unit | Limit |
+|---|---|---|
+| Directional | lux | 4, of which 1 casts shadows |
+| Point | candela | 256 local lights in total |
+| Spot | candela | (included above) |
+
+Local lights fall off with the inverse square of distance, fading smoothly to zero at `range`. The view is split into 16×9×24 clusters, each holding up to 32 lights. If a cluster overflows, the lights that contribute least are dropped and a warning is logged.
+
+## 6. Image-based lighting
+
+HDRIs from Poly Haven (CC0) are imported from `.hdr` files. On import, compute passes produce:
+
+| Output | Size |
+|---|---|
+| Environment cubemap | 1024² per face, with mips |
+| Diffuse light | 9 spherical-harmonic coefficients |
+| Blurred specular cubemap | 256² per face, 6 roughness levels |
+| BRDF lookup table | 256², shared, generated once at build time |
+
+- Very bright pixels, such as the sun, are filtered through lower mips and clamped to avoid bright speckles.
+- Results are cached with the imported asset, so games never pay this cost.
+- `Environment` sets the HDRI, rotation, intensity, and whether the sky is visible. Without an HDRI, a neutral gradient is used.
+- An HDRI containing a bright sun, combined with a directional light, counts the sun twice. The importer warns about it.
+
+## 7. Soft shadows
+
+**Directional: cascaded shadow maps**
+
+- 4 cascades of 2048², split by a blend of logarithmic and uniform distances; default range 100 m.
+- Each cascade is fitted to a sphere and snapped to whole texels, so shadows don't shimmer as the camera moves.
+- Softness uses PCSS: 16 samples estimate the distance to the occluder and 32 filter the edge. Contact points stay sharp and distant shadows spread. The light's `angular_size` controls it.
+- The sample pattern is rotated per pixel with fixed noise, independent of time, so results are repeatable.
+- Neighboring cascades blend across a 10% overlap.
+
+**Spot and point**
+
+- Share one 4096² atlas. A spot light uses one tile, a point light six. Tile size follows the light's size on screen.
+- Fixed-radius 16-sample filtering.
+- When the atlas is full, the least important lights lose their shadows and a warning is logged.
+
+Light bleeding and acne are controlled with slope-scaled and normal-offset bias, exposed per light with working defaults.
+
+## 8. SSAO
+
+Ground-truth ambient occlusion (GTAO) in compute:
+
+- Input is depth plus normals. Default 3 directions with 6 steps each, and a radius of 0.5 m.
+- Runs at half resolution by default, full resolution as an option, with a blur and upsample that respect depth and normal edges.
+- Affects **only ambient light**, multiplied with the material's occlusion texture. Direct light is never darkened.
+
+## 9. HDR and output
+
+- All lighting is in linear HDR. Exposure is manual, in EV, per camera.
+- Tonemappers: **Khronos PBR Neutral** (default, keeps base colors faithful), ACES fitted, and none for tests.
+- Output is dithered to prevent banding in skies.
+- Exactly one sRGB conversion takes place, done by the output format. Game UI is composited after tonemapping, so its colors are not altered.
+
+## 10. Budgets
+
+Target: 1080p at 60 fps on an Apple M1 or a GTX 1060-class GPU, with 1,000 visible objects, 500k triangles, one shadowed sun, 32 local lights and 4× MSAA.
+
+| Stage | GPU budget |
+|---|---|
+| Shadows | 3.0 ms |
+| Depth and normals | 1.5 ms |
+| SSAO | 1.5 ms |
+| Opaque and sky | 5.0 ms |
+| Everything else | 2.0 ms |
+| **Total** | **13.0 ms** |
+
+These are targets, not measurements. M4 measures them, and the defaults change if they don't hold. GPU timers per pass are shown in the editor and available to agents.
+
+## 11. Verifying correctness
+
+| Test | Shows |
+|---|---|
+| White furnace: a white sphere in uniform white light | Energy is neither gained nor lost |
+| BRDF against numerical integration on the CPU | The formulas and lookup table are right |
+| Constant-color HDRI | Spherical harmonics and specular filtering keep the right level |
+| Camera moves by less than a texel | Shadow cascades stay stable |
+| Flat plane, no occluders | SSAO gives exactly 1 |
+| Known input values | Tonemap output matches the reference |
+| Golden images per feature | No unintended visual change (06 §2) |

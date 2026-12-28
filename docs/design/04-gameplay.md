@@ -1,0 +1,143 @@
+# 04 Gameplay
+
+## 1. Components
+
+| Component | Main fields |
+|---|---|
+| `Name` | `name`, `tags` |
+| `Transform` | `position`, `rotation`, `scale` (local) |
+| `Camera` | `fov`, `near`, `projection`, `ortho_size`, `exposure`, `tonemapper`, `priority` |
+| `MeshRenderer` | `mesh`, `materials`, `overrides`, `visible`, `cast_shadows`, `receive_shadows` |
+| `DirectionalLight` | `color`, `intensity`, `angular_size`, `cast_shadows`, bias |
+| `PointLight` | `color`, `intensity`, `range`, `cast_shadows` |
+| `SpotLight` | as `PointLight`, plus `inner_angle`, `outer_angle` |
+| `Environment` | `hdri`, `rotation`, `intensity`, `sky_visible`, SSAO settings |
+| `RigidBody` | `type` (static, kinematic, dynamic), `mass`, damping, `gravity_scale`, axis locks, `continuous` |
+| `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider` | shape, `offset`, `friction`, `restitution`, `layer`, `is_trigger` |
+| `CharacterController` | `height`, `radius`, `max_slope`, `step_height` |
+| `AudioSource` | `clip`, `volume`, `pitch`, `loop`, `play_on_start`, `spatial`, distances, `bus` |
+| `AudioListener` | none |
+| `Script` | list of `{ script, properties }` |
+| `UiText` | `text`, `font`, `size`, `color`, `anchor`, `offset`, `align` |
+| `UiImage` | `texture`, `color`, `size`, `anchor`, `offset` |
+
+The camera with the highest `priority` renders. A scene without one shows a clear message, not a black screen. Built-in meshes (cube, sphere, plane, cylinder, capsule) are always available, so a game can be made without importing models.
+
+## 2. Physics
+
+Jolt, stepped at the engine's fixed rate.
+
+- A `RigidBody` plus one or more colliders on the entity or its children forms one body. Colliders without a `RigidBody` are static.
+- Mesh colliders on dynamic bodies must be convex. Validation reports this in the editor.
+- Scale is baked into the shape. Shear and zero scale are rejected with an explanation.
+- **Who controls the transform:** physics for dynamic bodies, the game for the rest. Setting a dynamic body's transform from script is a teleport: it wakes the body and skips interpolation. Kinematic bodies are moved with velocity, so they push others properly.
+- Dynamic bodies must be root entities, because a parent's transform and the simulation would conflict. This is validated.
+- 16 named layers with a collision matrix in `project.json`.
+- Contacts are collected during the step and delivered to Lua afterwards on the main thread, sorted by entity ID so order is stable.
+- Joints are left for after 1.0.
+
+## 3. Audio
+
+miniaudio's engine API.
+
+- Sounds up to 10 seconds are decoded in memory; longer ones stream.
+- Buses `master`, `music` and `sfx` each have a volume. Spatial sounds use distance attenuation and panning relative to the `AudioListener`, or to the active camera if there is none.
+- At most 64 simultaneous voices; the quietest is stopped first.
+- Parameter changes ramp over a few milliseconds to avoid clicks.
+- Tests use miniaudio without a device and check the rendered samples.
+
+## 4. Input
+
+- Raw state for keyboard, mouse and gamepads, from GLFW.
+- **Actions** in `project.json` map names to inputs, for example `rotate` to `Up`, `W` and gamepad `A`. Scripts should use actions, and agents can press them directly.
+- Losing window focus releases all buttons.
+- Tests and agents inject events at the same entry point as GLFW, so injected and real input follow the same path.
+
+## 5. Game UI
+
+A small overlay for scores, messages and menus:
+
+- `UiText` and `UiImage`, placed relative to one of nine screen anchors, scaled from a 1080-pixel reference height.
+- UTF-8 text with a bundled default font. Right-to-left and complex scripts are not supported in version 1.
+- Clickable areas through `Ui.is_hovered(entity)` and `Ui.is_clicked(entity)`.
+
+## 6. Lua runtime
+
+```lua
+-- assets/scripts/spinner.lua
+local Spinner = {
+  properties = {
+    speed = { type = "float", default = 90, min = 0, max = 720 },
+  },
+}
+
+function Spinner:on_start()
+  self.time = 0
+end
+
+function Spinner:on_update(dt)
+  self.entity.Transform:rotate(Vec3.up, self.speed * dt)
+  if Input.is_pressed("explode") then
+    Scene.spawn("prefabs/explosion", { position = self.entity.Transform.world_position })
+    self.entity:destroy()
+  end
+end
+
+return Spinner
+```
+
+A script file returns a table, which acts as a class. Each `Script` component entry creates its own instance with `self.entity` and the declared properties. Properties appear in the inspector and in agent schemas.
+
+| Callback | When |
+|---|---|
+| `on_start()` | Before the first update, once |
+| `on_update(dt)` | Every frame |
+| `on_fixed_update(dt)` | Every physics step, before physics |
+| `on_collision_enter(contact)`, `on_collision_exit(other)` | After the step |
+| `on_trigger_enter(other)`, `on_trigger_exit(other)` | After the step |
+| `on_destroy()` | When destroyed or the scene unloads |
+
+**Order:** by scene hierarchy, then position in the component's list. It is stable between runs.
+
+**Sandbox**
+
+- Available: `math`, `string`, `table`, `utf8`, `coroutine` and safe basic functions. `math.random` is seeded by the engine.
+- Removed: `io`, `os`, `debug`, `package`, `dofile`, `loadfile`, `string.dump`, and loading of bytecode.
+- `require("scripts.board")` loads only from the project's assets.
+- Limits: 256 MB of memory, and an instruction limit per callback that stops infinite loops with an error naming the line. Both are configurable.
+
+**Binding rules**
+
+- Lua reports errors by jumping out of C code, which skips C++ destructors. Bound functions therefore never call a raising Lua function directly. They read arguments with non-raising checks and return `StatusOr`; a single wrapper raises the Lua error after all C++ objects are gone. A lint rule enforces this.
+- Entities in Lua are checked handles. Using a destroyed one raises "entity was destroyed", never a crash. `entity:is_valid()` tests it.
+- Component access goes by entity and field on each use; Lua never holds a pointer to component memory.
+- Reloading a script keeps each instance's `self` data and swaps its functions. If the new file has an error, the old one stays.
+
+## 7. Lua API
+
+The reference in `docs/reference/lua.md` and type stubs for editor autocompletion are generated from `FunctionRegistry`. This table is the contract for 1.0.
+
+| Module | Functions |
+|---|---|
+| `Scene` | `create(name, parent?)`, `spawn(prefab, options?)`, `find(name)`, `find_all_with_tag(tag)`, `find_all_with(component)`, `load(scene)`, `reload()`, `current()` |
+| Entity | `destroy()`, `is_valid()`, `id()`, `name`, `add(component, values?)`, `remove(component)`, `has(component)`, `get(component)`, `parent()`, `set_parent(entity, keep_world?)`, `children()`, `has_tag(tag)`, `add_tag(tag)`, `remove_tag(tag)`, `script(name)` |
+| Component | read and write any registered field: `entity.PointLight.intensity = 5` |
+| `Transform` | `world_position`, `world_rotation`, `forward()`, `right()`, `up()`, `translate(v)`, `rotate(axis, degrees)`, `look_at(target, options?)`, `euler` |
+| `RigidBody` | `velocity`, `angular_velocity`, `add_force(v, point?)`, `add_impulse(v, point?)`, `add_torque(v)`, `move_kinematic(position, rotation?)`, `sleep()`, `wake()` |
+| `CharacterController` | `move(velocity)`, `is_grounded()`, `ground_normal()` |
+| `Physics` | `raycast(origin, direction, distance, options?)`, `raycast_all(…)`, `sphere_cast(…)`, `overlap_box(…)`, `overlap_sphere(…)`, `gravity`, `set_layer_collision(a, b, enabled)` |
+| `Input` | `is_down(action)`, `is_pressed(action)`, `is_released(action)`, `axis(name)`, `is_key_down(key)`, `mouse_position()`, `mouse_delta()`, `scroll()`, `set_cursor_locked(locked)` |
+| `Audio` | `play(clip, options?)`, `set_bus_volume(bus, volume)`, `stop_all()` |
+| `AudioSource` | `play()`, `stop()`, `pause()`, `is_playing()` |
+| `Camera` | `screen_to_ray(point)`, `world_to_screen(point)` |
+| `Ui` | `is_hovered(entity)`, `is_clicked(entity)`, `screen_size()` |
+| `Time` | `now()`, `delta()`, `fixed_delta()`, `scale`, `frame()` |
+| `Timer` | `after(seconds, fn)`, `every(seconds, fn)`, `cancel(id)`; cancelled when the owning entity is destroyed |
+| `Random` | `seed(n)`, `range(a, b)`, `int(a, b)`, `pick(list)` |
+| `Save` | `set(key, value)`, `get(key, default?)`, `delete(key)`; JSON values, 1 MB per game |
+| `Log` | `info(…)`, `warn(…)`, `error(…)` |
+| `Assets` | `exists(path)`, `preload(paths, on_done)` |
+| `App` | `quit()`, `version()`, `platform()`, `set_window_title(text)`, `set_fullscreen(on)` |
+| Math types | `Vec2`, `Vec3`, `Vec4`, `Quat`, `Color`, with operators and the usual functions |
+
+`Scene.spawn` options: `position`, `rotation`, `scale`, `parent`, `name`, and `properties` for script values.

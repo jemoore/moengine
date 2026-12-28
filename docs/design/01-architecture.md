@@ -1,0 +1,203 @@
+# 01 Architecture
+
+## 1. Modules
+
+Dependencies point downward only. CI fails if a module includes a header from a layer above it.
+
+```
+ moengine-editor (exe)            moengine-player (exe)
+        │                                 │
+ editor (static lib)                      │
+   commands, UI, MCP, cook, export        │
+        └───────────────┬─────────────────┘
+                        ▼
+ moengine (static lib), made of:
+   runtime    main loop, project loading, system order
+   script     Lua VM, bindings
+   renderer   physics   audio   ui
+   assets     handles, loading, cooked formats
+   scene      entities, components, prefabs, serialization
+   reflect    type and function registries
+   platform   window, input, paths, files, processes
+   core       logging, errors, math, IDs, jobs, JSON
+```
+
+- `renderer`, `physics`, `audio` and `ui` do not depend on each other. `runtime` connects them.
+- Importers (glTF, HDRI, image decoding) live in `editor`. The player reads only cooked data, which keeps source-format parsers out of shipped games.
+- GLFW, NVRHI, Jolt, EnTT, miniaudio and Lua types do not appear in public headers of other modules.
+
+## 2. Repository and build
+
+```
+CMakeLists.txt  CMakePresets.json  AGENTS.md  THIRD_PARTY_NOTICES.md
+cmake/          dependency pins, warnings, sanitizers, shader compilation
+engine/<module>/{include/moengine/<module>/, src/, tests/}
+editor/{include/, src/, tests/}
+apps/{editor,player}/
+shaders/
+tests/{integration,golden,projects/feature_showcase}/
+tools/          lint, layer check, dependency and license checks
+docs/{design,reference}/      reference/ is generated
+.agents/skills/
+```
+
+- CMake 3.25+, Ninja, presets for `debug`, `release`, `asan`, `tsan` and `coverage` on each platform.
+- Compilers: MSVC 2022, Clang 17+, GCC 13+, current Apple clang. Warnings are errors in our code, not in third-party code.
+- Dependencies use `FetchContent` pinned to **full commit hashes**. Setting `FETCHCONTENT_SOURCE_DIR_*` allows offline builds.
+- All dependencies are built from source in the same CMake configuration as the engine: same C++ standard, compiler and runtime. The macOS check showed why. A program compiled by hand against a separately built NVRHI crashed while creating the device, calling the wrong Vulkan function, which suggests the two disagreed on a structure layout. Building both together fixed it.
+
+### Dependencies
+
+| Library | Version | Used by | Purpose |
+|---|---|---|---|
+| GLFW | 3.5.1 | platform | Window, input |
+| NVRHI | commit `648f745` | renderer | Graphics API layer (publishes no releases) |
+| Vulkan-Headers | 1.4.352 | renderer | Version NVRHI expects |
+| MoltenVK | 1.4.2 | renderer, macOS | Vulkan on Metal |
+| Slang | 2026.24.2 | build and editor only | Shader compiler, prebuilt binary, checksum verified |
+| glm | 1.0.3 | core | Math |
+| EnTT | 3.16.0 | scene | Entity storage. 4.0.0 has just been released; revisit after 1.0 |
+| Jolt Physics | 5.7.0 | physics | Physics |
+| miniaudio | 0.11.26 | audio | Audio |
+| Lua | 5.4.9 | script | Scripting. 5.4 over 5.5 for maturity |
+| nlohmann/json | 3.12.0 | core, editor | JSON |
+| zstd, xxHash | pin at M0 | assets | Compression, content hashing |
+| stb_truetype | pin at M0 | ui | Font rasterization |
+| fastgltf | 1.0.3 | editor | glTF parsing |
+| stb_image, MikkTSpace | pin at M0 | editor | Image and HDR decoding, tangents |
+| Dear ImGui (docking) | 1.93.1 | editor | Editor UI |
+| ImGuizmo | commit pinned at M5 | editor | Gizmos |
+| GoogleTest | 1.18.0 | tests | Tests |
+
+Every dependency must have a license that allows commercial closed-source distribution. A CI script regenerates `THIRD_PARTY_NOTICES.md` and fails if it differs.
+
+## 3. Conventions
+
+- Right-handed, **+Y up**, **−Z forward**, meters, kilograms, seconds, radians. The editor and Lua display and accept Euler angles in degrees; storage is quaternions.
+- glTF assets face +Z by specification. They are imported unrotated, so a model's front faces +Z. `look_at` has an option for this.
+- Column-major matrices, `clip = proj * view * world * position`.
+- Reversed depth (near = 1, far = 0) in 32-bit float for precision at distance.
+- Colors are linear in memory; color pickers and `Color.from_hex` convert from sRGB.
+
+## 4. Main loop
+
+`Engine` owns every subsystem. There are no singletons; dependencies are passed to constructors, so tests can create several engines in one process.
+
+```cpp
+class Engine {
+ public:
+  static StatusOr<std::unique_ptr<Engine>> Create(const EngineConfig& config);
+  Status LoadProject(const std::filesystem::path& project_root);
+  // Advances by real elapsed time (player) or by an exact step (tests, agents).
+  Status Tick(Duration real_delta);
+  Status Step(int fixed_steps);
+};
+```
+
+One `Tick`:
+
+1. Poll the window and collect input.
+2. Run zero or more **fixed steps** of 1/60 s. In each: input edges for this step → Lua `on_fixed_update` → physics → copy body poses to transforms → contact callbacks → apply queued spawns and destroys.
+3. Lua `on_update(dt)`, then timers.
+4. Apply queued spawns and destroys.
+5. Update world transforms.
+6. Update audio listener and sources.
+7. Copy visible state into a `RenderScene`, render and present.
+
+Rules:
+
+- At most 5 fixed steps per tick. Excess time is dropped and logged, so a slow frame cannot snowball.
+- Rendering interpolates physics poses between the last two steps.
+- A button press reaches exactly one fixed step, even when a tick has none or several.
+- `Step(n)` uses no wall-clock time. Same build, same inputs and same seed give the same state, which tests rely on. Bit-identical results *across platforms* are not promised.
+
+## 5. Scene and entities
+
+```cpp
+class Scene {
+ public:
+  Entity Create(std::string_view name, Entity parent = kNullEntity);
+  void Destroy(Entity entity);         // Queued while systems are running.
+  bool IsAlive(Entity entity) const;
+  StatusOr<Entity> FindById(EntityId id) const;
+  template <typename T> T& Add(Entity entity, T value = {});
+  template <typename T> T* TryGet(Entity entity);
+  template <typename... Ts> auto View();
+};
+```
+
+- `Entity` is a runtime handle with a generation counter, so stale handles are detected. `EntityId` is a random 128-bit ID stored in files; it never changes when entities are reordered or renamed.
+- Every entity has `Name`, `Transform` and a place in the hierarchy. Everything else is optional.
+- `Transform` stores local position, rotation and scale. World matrices are cached and recomputed only for changed subtrees. Reparenting that would form a cycle returns an error.
+- Destroying a parent destroys its children.
+- Creation and destruction requested during iteration are queued and applied at the two points in §4. A handle returned by a queued spawn is valid at once; its `on_start` runs at the apply point.
+- Components are plain data. Behavior lives in systems. Runtime objects such as Jolt bodies are kept in maps owned by their system, never in components, so scenes can be copied and compared.
+
+## 6. Reflection
+
+Each component registers itself once with ordinary C++, no macros or code generation:
+
+```cpp
+void RegisterPointLight(TypeRegistry& registry) {
+  registry.Component<PointLight>("PointLight", /*version=*/1)
+      .Doc("Emits light in all directions.")
+      .Field("color", &PointLight::color).Default(kWhite).Doc("Linear RGB.")
+      .Field("intensity", &PointLight::intensity).Range(0, 1e6).Unit("cd")
+      .Field("range", &PointLight::range).Range(0.01, 1000).Unit("m")
+      .Field("cast_shadows", &PointLight::cast_shadows);
+}
+```
+
+Supported field types: `bool`, integers, `float`, strings, enums, vectors, quaternions, colors, asset references, entity references, and lists or structs of these.
+
+| Consumer | Uses it for |
+|---|---|
+| Scene files | Save, load, version migration, prefab overrides |
+| Inspector | Widgets, ranges, tooltips |
+| Lua | `entity.PointLight.intensity = 5` |
+| Agent tools | JSON Schemas, validation messages |
+| Docs | Generated component reference |
+| Tests | Round-trip every component; prove the showcase covers all of them |
+
+All writes, whatever their source, pass through one `SetField` function that checks type, range and references. After a write, the owning system is told which component changed.
+
+`FunctionRegistry` does the same for Lua functions: name, parameters, return type, documentation and implementation.
+
+## 7. Errors, logging, crashes
+
+- Engine code returns `Status` or `StatusOr<T>` (small types in `core`). Ignoring one is a compile error through `[[nodiscard]]`.
+- Third-party code may throw. NVRHI's Vulkan backend uses C++ exceptions internally, so the compiler flag stays on, and any call that can throw is wrapped at the module boundary and converted to `Status`.
+- `MO_CHECK` marks programmer errors and is active in release builds. Bad files, bad scripts and missing devices are **never** programmer errors; they return `Status`.
+- Failures that must not stop a game:
+
+| Failure | Behavior |
+|---|---|
+| Lua error | Log with stack trace, disable that script instance, continue |
+| Missing asset | Visible placeholder (magenta material, silent sound), one log entry |
+| No audio device | Continue silently, retry when devices change |
+| Window minimized or resized | Skip rendering or rebuild the swapchain |
+| GPU device lost | Save editor recovery file, show a message, exit cleanly |
+
+- Logs are structured (time, level, category, message, fields), go to console and rotating files, and are readable by agent tools.
+- On a crash, a minimal handler writes the stack addresses, build ID and last log lines to a local file. Nothing is uploaded.
+
+## 8. Threading
+
+Version 1 is deliberately simple.
+
+| Thread | Work |
+|---|---|
+| Main | Window, input, scripts, scene, render command recording |
+| Job pool | Physics (through Jolt's job interface), asset loading, light clustering, cooking |
+| Audio | miniaudio callback; receives commands through a lock-free queue |
+| Agent transport (editor) | Reads messages and passes them to the main thread |
+
+Only the main thread touches `Scene` and Lua. The renderer sees only the copied `RenderScene`, so it can move to its own thread later without changing game code.
+
+## 9. Security
+
+Projects, assets and packages may come from strangers.
+
+- All file access goes through a virtual file system rooted at the project. Absolute paths, `..` and symlinks that leave the root are rejected.
+- File parsers check sizes and offsets before allocating, and have fuzz tests (06 §2).
+- Lua is sandboxed (04 §6). The agent interface has its own limits (05 §6).

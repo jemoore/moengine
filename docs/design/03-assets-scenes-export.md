@@ -1,0 +1,129 @@
+# 03 Assets, scenes and export
+
+## 1. A game project
+
+```
+my_game/
+  project.json          name, version, start scene, input map, settings
+  assets/
+    models/crate.glb
+    models/crate.glb.meta     asset ID and import settings
+    environments/studio.hdr
+    audio/  fonts/  materials/  prefabs/  scripts/
+  scenes/main.scene.json
+  .moengine/            import cache, logs, recovery; not committed
+```
+
+Everything outside `.moengine/` belongs in version control. The cache can be deleted at any time.
+
+## 2. Asset pipeline
+
+```
+source file + .meta  ──import──▶  cooked file in cache  ──load──▶  runtime asset
+```
+
+- Each source file gets a `.meta` file holding a permanent `AssetId`. References use the ID, so files can be moved and renamed. In JSON, the path is stored beside the ID for readability and is only a hint.
+- The cache key is a hash of source bytes, import settings, importer version and dependencies. A changed input causes a re-import; nothing else does.
+- Cache files are written to a temporary name and renamed, so an interrupted import never leaves a damaged file.
+- In the editor, changed files are detected and re-imported while running. If the import fails, the previous version stays in use.
+- Runtime code holds `AssetHandle<T>`, a counted reference with a state: loading, ready or failed. Until it is ready, a placeholder is used. `Preload` waits, for tests and level loading.
+
+| Asset | Source | Cooked form |
+|---|---|---|
+| Mesh | glTF | Vertex and index buffers, submeshes, bounds, collision data |
+| Texture | PNG, JPEG | RGBA8 with mips; sRGB or linear by use |
+| Environment | `.hdr` | Outputs in 02 §6 |
+| Material | `.material.json` or glTF | Parameters and texture IDs |
+| Prefab, scene | JSON | Same schema in a compact binary encoding |
+| Script | `.lua` | Lua source, syntax checked |
+| Audio | WAV, FLAC, MP3, OGG | Original bytes, validated |
+| Font | TTF, OTF | Original bytes, validated |
+
+miniaudio needs an additional decoder (`stb_vorbis`) for OGG, which is pinned with the other dependencies. GPU texture compression (BC7 and BC5) is planned after 1.0; the cooked header already has a format field for it.
+
+Scripts ship as source because Lua bytecode can crash the VM if tampered with. Loading bytecode is disabled.
+
+## 3. glTF import
+
+Supports glTF 2.0 `.gltf` and `.glb`.
+
+| Feature | Support |
+|---|---|
+| Node hierarchy, instanced meshes | Becomes a prefab |
+| Triangles, strips, fans; 8, 16, 32-bit indices | Converted to triangle lists |
+| Positions, normals, tangents, two UV sets, vertex color | Yes |
+| Missing normals or tangents | Flat normals per the glTF specification; tangents from MikkTSpace |
+| Metallic-roughness materials, all alpha modes | Yes |
+| `KHR_texture_transform`, `KHR_materials_emissive_strength`, `KHR_materials_unlit`, `KHR_lights_punctual` | Yes |
+| Sparse accessors, external and embedded buffers | Yes |
+| Skins, animation, morph targets | Import continues with a warning; skins and animation follow in 1.1 |
+| Draco, meshopt, KTX2 | Clear error if required by the file |
+
+- Results are a set of mesh, texture and material assets plus one prefab. Sub-asset IDs derive from the source ID and the item's name and index, so re-exporting from Blender keeps references intact as long as names do.
+- Mirrored nodes (negative scale) have their winding corrected.
+- Import settings: scale, collider generation (none, box, convex, mesh), light import, maximum texture size.
+- Importers return a report with warnings, visible in the editor and to agents.
+
+## 4. HDRIs
+
+The editor can fetch HDRIs by Poly Haven name through their public API at a chosen resolution (default 2K), verify the published checksum, and save the file to the project with its source URL and license. This happens only on request. Tests use a small HDRI stored in the repository, never the network.
+
+## 5. Scene and prefab files
+
+```json
+{
+  "format": "moengine.scene",
+  "version": 1,
+  "entities": [
+    {
+      "id": "6f1c0f0e-5f0a-4b43-9d3b-0b9a3f2d7c11",
+      "name": "Crate",
+      "parent": null,
+      "components": {
+        "Transform": { "position": [0, 2, 0] },
+        "MeshRenderer": { "mesh": { "id": "b7…", "path": "models/crate.glb#Crate" } },
+        "RigidBody": { "type": "dynamic", "mass": 10 },
+        "BoxCollider": { "size": [1, 1, 1] }
+      }
+    }
+  ]
+}
+```
+
+- Fields equal to their defaults are left out. Key order and number formatting are fixed, so saving an unchanged scene produces an identical file.
+- Each component type has a version. Registered migrations upgrade old data on load. A file from a newer engine is refused, not half-loaded.
+- Unknown components are kept and written back, with a warning, so opening a project in the wrong version doesn't destroy data.
+- Saving writes a temporary file and renames it. The editor also saves a recovery copy every two minutes while there are unsaved changes.
+
+**Prefabs** use the same format with a single root.
+
+- An instance in a scene stores the prefab's ID plus overrides: changed fields, added or removed components, added or removed children.
+- Editing a prefab updates every instance except where it is overridden.
+- Prefabs can be nested up to 16 levels. Cycles are rejected.
+- At runtime, spawning clones an already prepared prefab. Entity references inside it are redirected to the new copies.
+
+## 6. Exporting a game
+
+`moengine-editor export --project my_game --platform macos-arm64 --out dist/`, or the same through the UI or an agent.
+
+1. **Validate:** missing references, script syntax, start scene, unsaved changes. Any error stops the export.
+2. **Collect:** every asset reachable from the start scene and scripts. Lua may build asset paths at runtime, so folders can be listed as `always_include` in `project.json`. String literals in scripts that match asset paths are included automatically.
+3. **Cook** what is missing from the cache.
+4. **Pack** into `game.mopak`.
+5. **Assemble** with the prebuilt player for the platform; set name, icon and version.
+6. **Smoke test** when exporting for the current platform: run the result headless for 120 steps and require a clean exit with no errors.
+
+| Platform | Output |
+|---|---|
+| Windows x64 | Folder and `.zip`: renamed player `.exe`, `game.mopak`, notices |
+| Linux x64 | Folder and `.tar.gz`; built on an older distribution for broad glibc compatibility |
+| macOS arm64 (Apple Silicon) | `.app` with MoltenVK bundled; ad hoc signed, or Developer ID signed and notarized when credentials are set |
+
+- Player binaries for all platforms are built by CI and installed as **export templates**, so one computer can export for all three. macOS signing and notarization still require a Mac.
+- Windows and Linux players need the user's GPU driver to provide Vulkan 1.3. If it doesn't, the player shows a message saying so.
+- The player links only the `moengine` library. CI checks its symbols for editor, ImGui, importer and MCP code and fails if it finds any.
+- Exports are reproducible: same inputs, same package bytes.
+
+**Package format.** Header (magic, version, index hash), an index of asset IDs to offset, size, compression and hash, then zstd-compressed chunks. The index is checked at start and each chunk when read. Damage produces a clear error. This detects corruption; it is not copy protection or encryption.
+
+**User data** goes to the platform's standard place (`%APPDATA%`, `~/Library/Application Support`, `$XDG_DATA_HOME`), never beside the executable.

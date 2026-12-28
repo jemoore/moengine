@@ -1,0 +1,108 @@
+# 05 Editor and agent control
+
+## 1. Structure
+
+```
+ Dear ImGui panels ──┐
+ Command line ───────┼──▶ CommandRegistry ──▶ EditorSession ──▶ project, scene, engine
+ MCP / JSON-RPC ─────┘       validate            undo history
+```
+
+`EditorSession` holds the complete editor state and has no dependency on ImGui. The window is one client of it; an agent is another. UI code may read the session but can change it only through commands. A lint check enforces this.
+
+## 2. Commands
+
+```cpp
+registry.Add<SetFieldParams>("component.set")
+    .Doc("Sets fields on a component. Fields not listed are unchanged.")
+    .Handler(&SetField);
+```
+
+- Parameters and results are reflected structures, so JSON Schemas are generated.
+- Commands that edit a project are undoable. A command records the previous values of exactly what it changed.
+- `edit.batch` runs several commands as one undo step. If any fails, all are rolled back.
+- Errors carry a code, a message, the path of the bad value and, where possible, a suggestion: `unknown field "colour" on PointLight; did you mean "color"?`
+- Commands run on the main thread between frames, so they never see a half-updated scene.
+
+## 3. Editor window
+
+| Panel | Function |
+|---|---|
+| Viewport | Scene view, gizmos, selection by click, orbit and fly camera |
+| Hierarchy | Tree, drag to reparent, create, duplicate, delete, search |
+| Inspector | Generated from reflection, supports multiple selection, shows prefab overrides |
+| Assets | Browse, import by drag and drop, thumbnails, import settings |
+| Console | Filtered log; click a script error to open the file |
+| Profiler | CPU and GPU time per system and pass |
+| Toolbar | Play, pause, step, save, export |
+
+**Gizmos** (ImGuizmo): move, rotate and scale; world or local space; snapping; multiple selection. One drag is one undo step. Collider shapes, light ranges and camera views have wireframes.
+
+**Selection** renders entity IDs to a small offscreen target under the cursor, so alpha-tested materials are picked correctly.
+
+**Play mode** runs a *copy* of the scene. Stopping discards the copy and returns to the edited scene exactly. Commands state whether they apply to the edited scene or the running one.
+
+## 4. Agent tools
+
+The goal: "build me Tetris" works without human help. An agent has to be able to create content, run the game, act as a player, see the result, and find out what went wrong.
+
+| Group | Tools |
+|---|---|
+| Learn | `engine.describe` (components, fields, Lua API, tools), `docs.search` |
+| Project | `project.create`, `project.open`, `project.save`, `project.settings.get`, `project.settings.set`, `project.validate` |
+| Scenes | `scene.create`, `scene.open`, `scene.tree`, `scene.query` |
+| Entities | `entity.create`, `entity.get`, `entity.update`, `entity.duplicate`, `entity.delete`, `entity.reparent` |
+| Components | `component.add`, `component.set`, `component.remove` |
+| Prefabs | `prefab.create`, `prefab.instantiate`, `prefab.apply_overrides`, `prefab.revert_overrides` |
+| Assets | `asset.list`, `asset.import`, `asset.get`, `asset.set_import_settings`, `asset.move`, `asset.delete`, `material.create`, `environment.fetch_polyhaven` |
+| Scripts | `script.write`, `script.read`, `script.check` |
+| Play | `play.start`, `play.stop`, `play.step`, `play.state`, `play.eval` |
+| Input | `input.press`, `input.release`, `input.sequence` |
+| Observe | `view.screenshot`, `view.set_camera`, `log.read`, `profile.read` |
+| Editing | `edit.undo`, `edit.redo`, `edit.batch` |
+| Test | `test.run` |
+| Ship | `export.run`, `export.smoke_test` |
+
+- `play.step(frames)` advances exactly that many fixed steps and returns new errors and log lines. Combined with `input.sequence`, results are repeatable.
+- `play.state` returns entities and script values as JSON. Checking state is more dependable than judging a screenshot.
+- `play.eval` runs a Lua expression in the running game, under the same sandbox.
+- `view.screenshot` returns a PNG from the game camera or the editor view, with optional entity labels.
+- `test.run` runs Lua test files in the game project. Agents can leave regression tests behind with the games they build.
+- Large results are paged and say when they have been cut short.
+
+### Example: Tetris
+
+```
+engine.describe → project.create → material.create ×7
+→ prefab.create "block" → script.write "board.lua" → script.check
+→ edit.batch [camera, light, environment, board entity, score text]
+→ play.start
+→ input.sequence [left, left, rotate, drop] → play.step 120
+→ play.state        board has 4 settled cells, score is 0
+→ view.screenshot   looks right
+→ script.write "tests/line_clear_test.lua" → test.run
+→ export.run
+```
+
+This sequence is an acceptance test (07, M7): an agent given only the tools and `engine.describe` must finish it unaided.
+
+## 5. Connecting
+
+| Mode | Command | Use |
+|---|---|---|
+| Headless | `moengine-editor --headless --mcp` | Agent starts the editor itself; MCP over stdin and stdout |
+| Attached | `moengine-editor --mcp-attach` | Small bridge joining an agent to an editor window that is already open, so a person can watch and work alongside |
+| One-off | `moengine-editor run <command> --json '{…}'` | Scripts and CI |
+
+- MCP is JSON-RPC 2.0, so the same dispatcher serves all three. The protocol revision is chosen when the first MCP server is built (after M3) and negotiated on connection.
+- In headless MCP mode, stdout carries only protocol messages; logs go to stderr and files.
+- The attached mode uses a Unix domain socket, or a named pipe on Windows, limited to the current user. No network port is opened.
+- When a person and an agent edit together, commands are applied in order of arrival. `entity.update` and `component.set` accept an `expected_revision`, and fail if someone else changed the entity first. The history shows who made each edit.
+
+## 6. Limits on agents
+
+- File tools are confined to the open project and the export folder. An import may read an outside file only by explicit path, which the user can disable.
+- There is no tool for running shell commands.
+- The only network tool is `environment.fetch_polyhaven`. It connects only to Poly Haven and can be turned off.
+- Deleted assets go to `.moengine/trash`, so a mistake can be undone.
+- Text in project files, asset names and logs is returned as data in clearly marked fields. It is not presented as instructions.
