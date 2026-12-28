@@ -5,8 +5,8 @@ library, an editor that AI agents can control fully, and a player for exported
 games. Requirements: `requirements.md`. Design: `docs/design/README.md`.
 
 **Status:** milestone M3 (assets). `core`, `reflect`, `scene`, cooked files in
-`assets`, the main loop in `runtime`, a window in `platform`, and the GPU device in
-`renderer` exist. The plan and the exit criteria are in
+`assets`, the main loop in `runtime`, a window in `platform`, the GPU device in
+`renderer`, and the import cache in `editor/` exist. The plan and the exit criteria are in
 `docs/design/07-implementation-plan.md`.
 
 ## Commands
@@ -38,6 +38,7 @@ without a Vulkan 1.3 driver; set `MOENGINE_REQUIRE_GPU=1` to make that a failure
 | Path | Contents |
 |---|---|
 | `engine/<module>/` | `include/moengine/<module>/`, `src/`, `tests/` |
+| `editor/` | The same, for code that must not be in exported games, such as importers |
 | `engine/*/tests/shaders/`, later `shaders/` | Slang sources, embedded by `moengine_target_shaders` |
 | `cmake/dependencies.json` | Every third-party library, pinned by hash |
 | `tools/` | Checks |

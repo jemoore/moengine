@@ -1,0 +1,127 @@
+// Imports the source files of a project and caches the results.
+
+#ifndef MOENGINE_EDITOR_ASSET_PIPELINE_H_
+#define MOENGINE_EDITOR_ASSET_PIPELINE_H_
+
+#include <map>
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "moengine/assets/content_hash.h"
+#include "moengine/assets/cooked_file.h"
+#include "moengine/core/file_system.h"
+#include "moengine/core/status.h"
+#include "moengine/editor/asset_meta.h"
+#include "moengine/editor/importer.h"
+#include "moengine/reflect/references.h"
+
+namespace moengine {
+
+struct AssetInfo {
+  AssetId id;
+  AssetType type = AssetType::kMesh;
+  // For people: "models/crate.glb", or "models/crate.glb#mesh/Crate" for one of
+  // several assets in a file. Relative to the assets directory.
+  std::string path;
+};
+
+struct AssetProblem {
+  std::string path;       // Of the source file, in the project.
+  bool is_error = false;  // Otherwise a warning.
+  std::string message;
+
+  friend bool operator==(const AssetProblem&, const AssetProblem&) = default;
+};
+
+struct RefreshReport {
+  std::vector<std::string> imported;  // Source files.
+  // Assets that are new, gone, or have other content than before, sorted.
+  std::vector<AssetId> changed;
+  // All that exist now, also those that were already there before.
+  std::vector<AssetProblem> problems;
+};
+
+// Source files are in "assets/", results in ".moengine/cache/", which can be
+// deleted at any time. Only one pipeline may use a project at a time. Not
+// thread-safe.
+class AssetPipeline {
+ public:
+  // `files` is the project, and must outlive the pipeline.
+  explicit AssetPipeline(const FileSystem& files) : files_(files) {}
+  AssetPipeline(const AssetPipeline&) = delete;
+  AssetPipeline& operator=(const AssetPipeline&) = delete;
+
+  // Before the first Refresh. Names and extensions must be unique.
+  void AddImporter(std::unique_ptr<Importer> importer);
+
+  // Imports what is new or changed, and gives new source files an ID. If an
+  // import fails, the previous result stays in use. Returns an error only if
+  // the project cannot be read at all.
+  StatusOr<RefreshReport> Refresh();
+
+  // Null if there is no such asset. Valid until the next Refresh.
+  const AssetInfo* Find(const AssetId& id) const;
+  // Sorted by path.
+  std::vector<const AssetInfo*> List() const;
+
+  // The cooked file, for DecodeCookedFile. If the cache was damaged, the source
+  // is imported again.
+  StatusOr<std::string> Load(const AssetId& id);
+
+ private:
+  struct Output {
+    std::string key;
+    AssetType type = AssetType::kMesh;
+    ContentHash content;
+  };
+  // What is known about the last successful import of a source file.
+  struct Record {
+    ContentHash input;  // Everything but the dependencies.
+    std::map<std::string, std::optional<ContentHash>> dependencies;
+    std::vector<Output> outputs;
+    std::vector<std::string> warnings;
+  };
+  struct Source {
+    std::string path;
+    AssetMeta meta;
+    const Importer* importer = nullptr;
+    Record record;
+  };
+  struct Asset {
+    AssetInfo info;
+    ContentHash content;
+    AssetId source;
+  };
+
+  static std::string RecordPath(const AssetId& id);
+  static std::string ObjectPath(const ContentHash& content);
+
+  const Importer* FindImporter(std::string_view path) const;
+  StatusOr<AssetMeta> ReadOrCreateMeta(const std::string& path,
+                                       const std::set<std::string>& all_files,
+                                       std::map<AssetId, Source>& sources,
+                                       RefreshReport& report) const;
+  static StatusOr<ContentHash> InputHash(const Source& source,
+                                         std::string_view content);
+  // Nothing if there is no usable record, in which case a new import helps.
+  std::optional<Record> ReadRecord(const AssetId& id) const;
+  Status WriteRecord(const AssetId& id, const Record& record) const;
+  bool IsUpToDate(const Record& record, const ContentHash& input) const;
+  bool HasAllObjects(const Record& record) const;
+  StatusOr<Record> Import(const Source& source, std::string_view content,
+                          const ContentHash& input) const;
+  void RemoveUnusedCacheFiles() const;
+
+  const FileSystem& files_;
+  std::vector<std::unique_ptr<Importer>> importers_;
+  std::map<AssetId, Source> sources_;
+  std::map<AssetId, Asset> assets_;
+};
+
+}  // namespace moengine
+
+#endif  // MOENGINE_EDITOR_ASSET_PIPELINE_H_
