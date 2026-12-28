@@ -43,6 +43,8 @@ inline constexpr bool kIsVector = false;
 template <typename T>
 inline constexpr bool kIsVector<std::vector<T>> = true;
 
+[[noreturn]] void FailUnregisteredType();
+
 // Completes the last field of `info`, whose default is in `default_object`.
 void FinishField(StructInfo& info, const void* default_object);
 void SetDoc(StructInfo& info, std::string_view doc);
@@ -255,11 +257,13 @@ const TypeInfo& TypeRegistry::Type() {
       if constexpr (std::same_as<T, AssetRef>) return TypeKind::kAsset;
       return TypeKind::kStruct;
     }();
-    MO_CHECK(kKind != TypeKind::kStruct,
-             "register enums and structs before the structs that use them");
-    TypeInfo& type = AddType(typeid(T), "");
-    type.kind = kKind;
-    return type;
+    if constexpr (kKind == TypeKind::kStruct) {
+      internal::FailUnregisteredType();
+    } else {
+      TypeInfo& type = AddType(typeid(T), "");
+      type.kind = kKind;
+      return type;
+    }
   }
 }
 

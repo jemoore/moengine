@@ -64,6 +64,11 @@ const FieldInfo* StructInfo::FindField(std::string_view field_name) const {
 
 namespace internal {
 
+void FailUnregisteredType() {
+  CheckFailed(__FILE__, __LINE__, "registered",
+              "register enums and structs before the structs that use them");
+}
+
 void FinishField(StructInfo& info, const void* default_object) {
   FieldInfo& field = info.fields.back();
   MO_CHECK(IsIdentifier(field.name), "field names must be identifiers");
