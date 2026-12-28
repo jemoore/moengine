@@ -1,0 +1,11 @@
+moengine_add_module(
+  runtime
+  SOURCES
+  src/engine.cc
+  src/fixed_clock.cc
+  TESTS
+  tests/engine_test.cc
+  tests/fixed_clock_test.cc
+  DEPENDS
+  moengine::core
+  moengine::scene)
