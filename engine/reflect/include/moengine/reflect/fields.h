@@ -1,0 +1,53 @@
+// Reading and writing the fields of registered structs as JSON.
+//
+//   bool, integers, floats   true, 3, 0.5
+//   strings, enums           "text", "dynamic"
+//   Vec2, Vec3, Vec4         [x, y, ...]
+//   Quat                     [x, y, z, w], of length 1
+//   Color                    [r, g, b, a], linear; alpha may be left out
+//   EntityId                 "<id>" or null
+//   AssetRef                 {"id": "<id>", "path": "..."} or null
+//   lists, structs           arrays, objects
+
+#ifndef MOENGINE_REFLECT_FIELDS_H_
+#define MOENGINE_REFLECT_FIELDS_H_
+
+#include <string_view>
+
+#include "moengine/core/json.h"
+#include "moengine/core/status.h"
+#include "moengine/reflect/type_info.h"
+
+namespace moengine {
+
+// In all of these, `object` must point to the C++ type that `info` describes.
+
+// Every change to a component from outside C++ goes through here, so that
+// nothing can store a wrong type or a value out of range.
+//
+// `values` is an object with the fields to change; the others keep their value.
+// Structs and lists inside fields are replaced as a whole. If anything is
+// wrong, returns an error that names the place, and changes nothing.
+Status SetFields(const StructInfo& info, const Json& values, void* object);
+Status SetField(const StructInfo& info, std::string_view field,
+                const Json& value, void* object);
+
+StatusOr<Json> GetField(const StructInfo& info, std::string_view field,
+                        const void* object);
+
+enum class FieldSelection {
+  kAll,
+  kChanged,  // Without fields that have their default value, for files.
+};
+
+// Fails if a value cannot be stored, such as NaN.
+StatusOr<Json> GetFields(const StructInfo& info, const void* object,
+                         FieldSelection selection);
+
+// Upgrades the data of a component that was saved as `version` to the current
+// version. Fails if it is newer than this engine.
+StatusOr<Json> MigrateFields(const StructInfo& info, int version, Json fields);
+
+}  // namespace moengine
+
+#endif  // MOENGINE_REFLECT_FIELDS_H_

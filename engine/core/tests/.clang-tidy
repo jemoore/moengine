@@ -2,8 +2,10 @@
 #   unchecked-optional-access  does not know that ASSERT_TRUE returns
 #   implicit-widening          sizes here are small constants
 #   mt-unsafe                  flags std::getenv
+#   random-generator-seed      random tests must be repeatable
 InheritParentConfig: true
 Checks: >
   -bugprone-unchecked-optional-access,
   -bugprone-implicit-widening-of-multiplication-result,
-  -concurrency-mt-unsafe
+  -concurrency-mt-unsafe,
+  -bugprone-random-generator-seed

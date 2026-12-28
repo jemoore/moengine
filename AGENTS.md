@@ -4,9 +4,9 @@ A 3D game engine in C++20 for Windows, Linux and macOS (Apple Silicon): a static
 library, an editor that AI agents can control fully, and a player for exported
 games. Requirements: `requirements.md`. Design: `docs/design/README.md`.
 
-**Status:** milestone M1 (window and GPU). `core`, a window in `platform`, and the
-GPU device in `renderer` exist; nothing draws a scene yet. The plan and the exit
-criteria are in `docs/design/07-implementation-plan.md`.
+**Status:** milestone M2 (scene and reflection). `core`, `reflect`, a window in
+`platform`, and the GPU device in `renderer` exist; there are no scenes yet. The
+plan and the exit criteria are in `docs/design/07-implementation-plan.md`.
 
 ## Commands
 
