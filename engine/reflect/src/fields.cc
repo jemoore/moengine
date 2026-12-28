@@ -377,7 +377,30 @@ Status ReadStruct(const StructInfo& info, const Json& json,
   return OkStatus();
 }
 
+void VisitValue(const TypeInfo& type, void* value,
+                const std::function<void(EntityId&)>& visit) {
+  if (type.kind == TypeKind::kEntity) {
+    visit(*static_cast<EntityId*>(value));
+  } else if (type.kind == TypeKind::kStruct) {
+    VisitEntityRefs(*type.structure, value, visit);
+  } else if (type.kind == TypeKind::kList) {
+    const size_t size = type.list_size(value);
+    for (size_t i = 0; i < size; ++i) {
+      // The list is not const, so neither are its elements.
+      VisitValue(*type.element, const_cast<void*>(type.list_at(value, i)),
+                 visit);
+    }
+  }
+}
+
 }  // namespace
+
+void VisitEntityRefs(const StructInfo& info, void* object,
+                     const std::function<void(EntityId&)>& visit) {
+  for (const FieldInfo& field : info.fields) {
+    VisitValue(*field.type, field.address(object), visit);
+  }
+}
 
 Status SetFields(const StructInfo& info, const Json& values, void* object) {
   // Changes a copy, so that an error leaves the object as it was.

@@ -12,10 +12,12 @@
 #ifndef MOENGINE_REFLECT_FIELDS_H_
 #define MOENGINE_REFLECT_FIELDS_H_
 
+#include <functional>
 #include <string_view>
 
 #include "moengine/core/json.h"
 #include "moengine/core/status.h"
+#include "moengine/reflect/references.h"
 #include "moengine/reflect/type_info.h"
 
 namespace moengine {
@@ -43,6 +45,11 @@ enum class FieldSelection {
 // Fails if a value cannot be stored, such as NaN.
 StatusOr<Json> GetFields(const StructInfo& info, const void* object,
                          FieldSelection selection);
+
+// Calls `visit` for every entity reference in `object`, including nil ones. It
+// may change them.
+void VisitEntityRefs(const StructInfo& info, void* object,
+                     const std::function<void(EntityId& id)>& visit);
 
 // Upgrades the data of a component that was saved as `version` to the current
 // version. Fails if it is newer than this engine.

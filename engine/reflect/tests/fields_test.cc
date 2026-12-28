@@ -302,6 +302,38 @@ TEST_F(FieldsTest, NormalizesQuaternionsOnlyIfNeeded) {
   }
 }
 
+struct Link {
+  EntityId target;
+};
+struct Links {
+  EntityId first;
+  int other = 0;
+  std::vector<Link> more;
+};
+
+TEST(VisitEntityRefsTest, FindsAndChangesNestedReferences) {
+  TypeRegistry registry;
+  registry.Struct<Link>("Link").Field("target", &Link::target);
+  registry.Component<Links>("Links")
+      .Field("first", &Links::first)
+      .Field("other", &Links::other)
+      .Field("more", &Links::more);
+  Links links = {.first = EntityId::Random(),
+                 .more = {{EntityId::Random()}, {EntityId()}}};
+  const std::vector<EntityId> expected = {links.first, links.more[0].target,
+                                          EntityId()};
+
+  std::vector<EntityId> found;
+  const EntityId replacement = EntityId::Random();
+  VisitEntityRefs(*registry.Find<Links>(), &links, [&](EntityId& id) {
+    found.push_back(id);
+    id = replacement;
+  });
+  EXPECT_EQ(found, expected);
+  EXPECT_EQ(links.first, replacement);
+  EXPECT_EQ(links.more[1].target, replacement);
+}
+
 struct Versioned {
   float size = 1;
 };

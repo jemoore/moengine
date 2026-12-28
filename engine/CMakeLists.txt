@@ -1,11 +1,12 @@
 add_subdirectory(core)
 add_subdirectory(platform)
 add_subdirectory(reflect)
+add_subdirectory(scene)
 add_subdirectory(renderer)
 
 # The engine as one target. Applications link this.
 add_library(moengine INTERFACE)
 add_library(moengine::moengine ALIAS moengine)
 target_link_libraries(moengine INTERFACE moengine::core moengine::platform
-                                         moengine::reflect
+                                         moengine::reflect moengine::scene
                                          moengine::renderer)

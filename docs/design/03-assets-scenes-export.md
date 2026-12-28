@@ -91,7 +91,9 @@ The editor can fetch HDRIs by Poly Haven name through their public API at a chos
 ```
 
 - Fields equal to their defaults are left out. Key order and number formatting are fixed, so saving an unchanged scene produces an identical file.
-- Each component type has a version. Registered migrations upgrade old data on load. A file from a newer engine is refused, not half-loaded.
+- Each component type has a version. Those other than 1 are listed once per file: `"component_versions": { "RigidBody": 2 }`. Registered migrations upgrade old data on load. A file from a newer engine is refused, not half-loaded.
+- `name` and `tags` are stored beside the ID and not as a component. Entities are written parents first, in the order of the hierarchy, but may be read in any order.
+- A reference to an entity that no longer exists is kept, with a warning.
 - Unknown components are kept and written back, with a warning, so opening a project in the wrong version doesn't destroy data.
 - Saving writes a temporary file and renames it. The editor also saves a recovery copy every two minutes while there are unsaved changes.
 

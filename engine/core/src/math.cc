@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <glm/gtc/constants.hpp>
+#include <limits>
 
 #include "moengine/core/check.h"
 
@@ -47,14 +48,22 @@ std::optional<Trs> DecomposeTrs(const Mat4& matrix) {
 
   Mat3 axes(matrix);
   Vec3 scale(glm::length(axes[0]), glm::length(axes[1]), glm::length(axes[2]));
-  // Written so that NaN is rejected as well.
-  if (!(scale.x > kMinScale && scale.y > kMinScale && scale.z > kMinScale)) {
+  // All conditions are written so that NaN is rejected as well.
+  const auto is_scale = [](float s) {
+    return s > kMinScale && s <= std::numeric_limits<float>::max();
+  };
+  if (!is_scale(scale.x) || !is_scale(scale.y) || !is_scale(scale.z)) {
     return std::nullopt;
   }
-  for (int i = 0; i < 3; ++i) axes[i] /= scale[i];
-  if (std::abs(glm::dot(axes[0], axes[1])) > kMaxShear ||
-      std::abs(glm::dot(axes[0], axes[2])) > kMaxShear ||
-      std::abs(glm::dot(axes[1], axes[2])) > kMaxShear) {
+  for (int i = 0; i < 3; ++i) {
+    axes[i] /= scale[i];
+    if (!std::isfinite(matrix[3][i])) return std::nullopt;
+  }
+  const auto is_square = [](const Vec3& a, const Vec3& b) {
+    return std::abs(glm::dot(a, b)) <= kMaxShear;
+  };
+  if (!is_square(axes[0], axes[1]) || !is_square(axes[0], axes[2]) ||
+      !is_square(axes[1], axes[2])) {
     return std::nullopt;
   }
   if (glm::determinant(axes) < 0.0f) {
