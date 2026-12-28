@@ -21,6 +21,8 @@
 | `UiText` | `text`, `font`, `size`, `color`, `anchor`, `offset`, `align` |
 | `UiImage` | `texture`, `color`, `size`, `anchor`, `offset` |
 
+The components for meshes and lights exist since M3. `overrides`, `angular_size` and bias are added in M4, when the renderer uses them.
+
 The camera with the highest `priority` renders. A scene without one shows a clear message, not a black screen. Built-in meshes (cube, sphere, plane, cylinder, capsule) are always available, so a game can be made without importing models.
 
 ## 2. Physics

@@ -1,10 +1,13 @@
 moengine_add_module(
   renderer
   SOURCES
+  src/components.cc
   src/graphics_device.cc
   DEPENDS
   moengine::core
   moengine::platform
+  moengine::reflect
+  moengine::scene
   PRIVATE_DEPENDS
   nvrhi
   nvrhi_vk
@@ -44,7 +47,8 @@ if(MOENGINE_BUILD_TESTS)
     vertex:CubeVs
     fragment:CubePs)
 
-  add_executable(moengine_renderer_tests tests/cube_test.cc tests/image_test.cc)
+  add_executable(moengine_renderer_tests tests/components_test.cc
+                                         tests/cube_test.cc tests/image_test.cc)
   target_link_libraries(
     moengine_renderer_tests PRIVATE moengine_renderer_test_support
                                     moengine_options GTest::gtest_main)

@@ -235,5 +235,21 @@ TEST(BuildMeshTest, RefusesInvalidGeometry) {
   EXPECT_THAT(ErrorOf(part), HasSubstr("too many materials"));
 }
 
+// MikkTSpace divides by the size of the mesh. The asan preset detects it.
+TEST(BuildMeshTest, SurvivesExtremeSizes) {
+  for (const float size : {0.0f, 1e-45f, 1e-20f, 1e20f, 3e38f}) {
+    SourceGeometry part;
+    part.positions = {{-size, 0, 0}, {size, 0, 0}, {size, size, 0}};
+    part.uv[0] = {{0, 0}, {1, 0}, {1, 1}};
+    const auto mesh = BuildMesh({&part, 1});
+    ASSERT_EQ(mesh.status(), OkStatus()) << size;
+    for (const Vertex& vertex : mesh->vertices) {
+      EXPECT_NEAR(glm::length(Vec3(vertex.tangent)), 1, 1e-5f) << size;
+      EXPECT_NEAR(glm::dot(Vec3(vertex.tangent), vertex.normal), 0, 1e-5f)
+          << size;
+    }
+  }
+}
+
 }  // namespace
 }  // namespace moengine

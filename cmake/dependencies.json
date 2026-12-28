@@ -123,5 +123,32 @@
     "license_file": "mikktspace.h",
     "license_lines": 22,
     "shipped": true
+  },
+  "fastgltf": {
+    "repository": "spnda/fastgltf",
+    "version": "1.0.3",
+    "commit": "9a4233aec7d4f275fe7d56c5ed91c57ff605a007",
+    "sha256": "935360f935ce984fbf5914e7f8e3828183e5494080832fcbc19e486cb5bb8ece",
+    "license": "MIT",
+    "license_file": "LICENSE.md",
+    "shipped": true
+  },
+  "simdjson": {
+    "repository": "simdjson/simdjson",
+    "version": "5.3.0",
+    "commit": "34f8a72e512a4b3e1c88797d4152b474b6a26dc2",
+    "sha256": "bdf285924b9607a1543db90d9e9b9c56ae8fe02d6a8b68ad99e8bf550fdaaf2d",
+    "license": "MIT",
+    "license_file": "LICENSE-MIT",
+    "shipped": true
+  },
+  "simdutf": {
+    "repository": "simdutf/simdutf",
+    "version": "9.3.3",
+    "commit": "59589cd3df6823cbfdbd253cde3377e7c3e1fe9b",
+    "sha256": "be501aaa999f2f8bac6ba7f51ef6b2ffd207475f46a302143998b14075de7a3a",
+    "license": "MIT",
+    "license_file": "LICENSE-MIT",
+    "shipped": true
   }
 }

@@ -58,14 +58,17 @@ Supports glTF 2.0 `.gltf` and `.glb`.
 | Positions, normals, tangents, two UV sets, vertex color | Yes |
 | Missing normals or tangents | Flat normals per the glTF specification; tangents from MikkTSpace |
 | Metallic-roughness materials, all alpha modes | Yes |
-| `KHR_texture_transform`, `KHR_materials_emissive_strength`, `KHR_materials_unlit`, `KHR_lights_punctual` | Yes |
+| `KHR_texture_transform`, `KHR_materials_emissive_strength`, `KHR_materials_unlit`, `KHR_lights_punctual`, `KHR_mesh_quantization` | Yes |
 | Sparse accessors, external and embedded buffers | Yes |
 | Skins, animation, morph targets | Import continues with a warning; skins and animation follow in 1.1 |
 | Draco, meshopt, KTX2 | Clear error if required by the file |
 
-- Results are a set of mesh, texture and material assets plus one prefab. Sub-asset IDs derive from the source ID and the item's name and index, so re-exporting from Blender keeps references intact as long as names do.
-- Mirrored nodes (negative scale) have their winding corrected.
-- Import settings: scale, collider generation (none, box, convex, mesh), light import, maximum texture size.
+- The result is one prefab with the nodes of the default scene, plus mesh, material and texture assets. The prefab has the ID of the source file. The other IDs derive from it and the item's name, such as `mesh/Crate`, so exporting again from Blender keeps references intact as long as names stay. The item's index is added only where names are missing or repeated.
+- An image becomes one texture for each way it is used (color, data, normal), because each is stored differently.
+- Mirrored nodes keep their negative scale. The renderer turns the winding around when it draws them, because the same mesh can also be used without mirroring.
+- Lights without a range get the distance where 0.01 lux are left.
+- Import settings: `scale`, `lights` and `max_texture_size`. Collider generation (none, box, convex, mesh) comes with physics in M5.
+- Buffers and images must be files in the project or embedded; web addresses are refused. The data of all meshes in a file is limited, because a tiny file can ask for any amount.
 - Importers return a report with warnings, visible in the editor and to agents.
 
 ## 4. HDRIs

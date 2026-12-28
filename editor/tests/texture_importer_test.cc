@@ -25,7 +25,8 @@ class TextureImporterTest : public testing::Test {
   }
 
   Status Import(const std::string& source, const Json& settings) {
-    ImportContext context(files_, "assets/a.png", source, settings);
+    ImportContext context(files_, AssetId::Random(), "assets/a.png", source,
+                          settings);
     return TextureImporter().Import(context).status();
   }
 
