@@ -2,6 +2,9 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+#include <cstdint>
+#include <set>
 #include <string>
 #include <type_traits>
 #include <unordered_set>
@@ -74,6 +77,32 @@ TEST(StrongIdTest, ParsesComparesAndHashes) {
   EXPECT_FALSE(ThingId::Parse("x").ok());
   EXPECT_TRUE(ThingId().is_nil());
   EXPECT_NE(ThingId::Random(), ThingId::Random());
+}
+
+TEST(UuidTest, DerivesTheSameIdEverywhere) {
+  const Uuid a = *Uuid::Parse("00000000-0000-4000-8000-00000000000a");
+  const Uuid b = *Uuid::Parse("00000000-0000-4000-8000-00000000000b");
+  // Scene files contain such IDs, so this value must never change.
+  EXPECT_EQ(Uuid::Derive(a, b).ToString(),
+            "5136fa41-72d0-864a-97ae-74a41d47845b");
+  EXPECT_NE(Uuid::Derive(a, b), Uuid::Derive(b, a));
+  EXPECT_NE(Uuid::Derive(a, a), Uuid::Derive(b, b));
+}
+
+TEST(UuidTest, DerivesDifferentIdsFromSimilarOnes) {
+  std::set<Uuid> seen;
+  for (uint8_t space = 0; space < 100; ++space) {
+    for (uint8_t high = 0; high < 10; ++high) {
+      for (uint8_t low = 0; low < 100; ++low) {
+        std::array<uint8_t, 16> name = {};
+        name[0] = high;
+        name[15] = low;
+        seen.insert(
+            Uuid::Derive(Uuid(std::array<uint8_t, 16>{space}), Uuid(name)));
+      }
+    }
+  }
+  EXPECT_EQ(seen.size(), 100 * 10 * 100);
 }
 
 }  // namespace

@@ -93,6 +93,10 @@ struct FieldInfo {
 };
 
 // Turns the data of one version of a component into that of the next.
+//
+// The data comes from a file, so nothing about it is certain. Fields that are
+// missing have their default value, or that of a prefab, so change only fields
+// that are present.
 using Migration = std::function<Status(Json& fields)>;
 
 struct StructInfo {
