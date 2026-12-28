@@ -46,6 +46,26 @@ TEST(ParseJsonTest, AllowsSameKeyInDifferentObjects) {
   EXPECT_TRUE(ParseJson(R"([{"a": {"a": 1}}, {"a": 2}])").ok());
 }
 
+TEST(ParseJsonTest, BuildsNestedValuesInOrder) {
+  const std::string text =
+      R"({"a":[[],[1,[2,{"b":{}}],3],{}],"c":{"d":[4],"e":-5},"f":"g"})";
+  const StatusOr<Json> json = ParseJson(text);
+  ASSERT_TRUE(json.ok()) << json.status();
+  EXPECT_EQ(json->dump(), text);
+  EXPECT_EQ(*ParseJson("7"), 7);
+}
+
+// With quadratic time, this would exceed the time limit of the test.
+TEST(ParseJsonTest, ParsesLongListsInLinearTime) {
+  constexpr size_t kCount = 500'000;
+  std::string text = "[{}";
+  for (size_t i = 1; i < kCount; ++i) text += ",{}";
+  text += ']';
+  const StatusOr<Json> json = ParseJson(text);
+  ASSERT_TRUE(json.ok()) << json.status();
+  EXPECT_EQ(json->size(), kCount);
+}
+
 TEST(ParseJsonTest, LimitsDepth) {
   EXPECT_TRUE(ParseJson(Nested(kMaxJsonDepth)).ok());
   EXPECT_FALSE(ParseJson(Nested(kMaxJsonDepth + 1)).ok());

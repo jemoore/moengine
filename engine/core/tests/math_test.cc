@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <limits>
 
 namespace moengine {
 namespace {
@@ -82,6 +83,12 @@ TEST(TrsTest, DecomposeRejectsWhatTrsCannotExpress) {
   sheared[1][0] = 0.5f;
   EXPECT_FALSE(DecomposeTrs(sheared).has_value());
   EXPECT_FALSE(DecomposeTrs(Mat4(std::nanf(""))).has_value());
+  // The inverse of a matrix with zero scale.
+  constexpr float kInfinity = std::numeric_limits<float>::infinity();
+  EXPECT_FALSE(DecomposeTrs(Mat4(kInfinity)).has_value());
+  Mat4 far_away(1.0f);
+  far_away[3][1] = kInfinity;
+  EXPECT_FALSE(DecomposeTrs(far_away).has_value());
 }
 
 TEST(EulerTest, AnglesTurnTheExpectedWay) {
