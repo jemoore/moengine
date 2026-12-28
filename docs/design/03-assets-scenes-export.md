@@ -41,6 +41,8 @@ source file + .meta  ──import──▶  cooked file in cache  ──load─�
 | Audio | WAV, FLAC, MP3, OGG | Original bytes, validated |
 | Font | TTF, OTF | Original bytes, validated |
 
+**Textures** have the settings `usage` (`color`, `data` or `normal`), `max_size` and `mipmaps`. Colors are averaged as light and weighted by alpha; normals keep the length 1. Images above 16384 pixels per side or 67 million in total are refused. PNG checksums are verified, because stb_image ignores them.
+
 miniaudio needs an additional decoder (`stb_vorbis`) for OGG, which is pinned with the other dependencies. GPU texture compression (BC7 and BC5) is planned after 1.0; the cooked header already has a format field for it.
 
 Scripts ship as source because Lua bytecode can crash the VM if tampered with. Loading bytecode is disabled.

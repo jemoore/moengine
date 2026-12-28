@@ -4,10 +4,12 @@ moengine_add_module(
   src/binary.cc
   src/content_hash.cc
   src/cooked_file.cc
+  src/texture.cc
   TESTS
   tests/binary_test.cc
   tests/content_hash_test.cc
   tests/cooked_file_test.cc
+  tests/texture_test.cc
   DEPENDS
   moengine::core
   PRIVATE_DEPENDS

@@ -57,13 +57,16 @@ set(NVRHI_WITH_DX12 OFF CACHE INTERNAL "")
 
 moengine_declare_dependency(slang)
 
-# Has no CMake project in its root directory. Used as a header.
+# These have no CMake project in their root directory. Used as headers.
+moengine_declare_dependency(stb)
 moengine_declare_dependency(xxhash)
 
 FetchContent_MakeAvailable(glm nlohmann_json entt glfw vulkan_headers nvrhi slang
-                           xxhash)
-add_library(xxhash INTERFACE)
-target_include_directories(xxhash SYSTEM INTERFACE "${xxhash_SOURCE_DIR}")
+                           stb xxhash)
+foreach(name IN ITEMS stb xxhash)
+  add_library(${name} INTERFACE)
+  target_include_directories(${name} SYSTEM INTERFACE "${${name}_SOURCE_DIR}")
+endforeach()
 
 # NVRHI does not declare that its Vulkan part uses the common part. Linkers that
 # depend on the order of libraries need to know.
@@ -85,8 +88,5 @@ if(MOENGINE_BUILD_TESTS)
   moengine_declare_dependency(googletest)
   set(INSTALL_GTEST OFF CACHE INTERNAL "")
   set(gtest_force_shared_crt ON CACHE INTERNAL "")
-  moengine_declare_dependency(stb)
-  FetchContent_MakeAvailable(googletest stb)
-  add_library(stb INTERFACE)
-  target_include_directories(stb SYSTEM INTERFACE "${stb_SOURCE_DIR}")
+  FetchContent_MakeAvailable(googletest)
 endif()

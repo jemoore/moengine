@@ -103,7 +103,7 @@
     "sha256": "53acae7521c3456309e5ca44a738819040e2c458b1a8e808d2950abbea5e146c",
     "license": "MIT",
     "license_file": "LICENSE",
-    "shipped": false
+    "shipped": true
   },
   "xxhash": {
     "repository": "Cyan4973/xxHash",
