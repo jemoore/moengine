@@ -32,7 +32,15 @@ void* LimitedRealloc(void* memory, size_t size) {
 #define STBI_ONLY_JPEG
 #define STBI_ONLY_PNG
 #define STBI_NO_STDIO
+// GCC blames the library's casts of the results of these macros on this file.
+#ifdef __GNUC__
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wold-style-cast"
+#endif
 #include <stb_image.h>
+#ifdef __GNUC__
+#pragma GCC diagnostic pop
+#endif
 
 namespace moengine {
 namespace {
