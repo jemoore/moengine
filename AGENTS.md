@@ -39,7 +39,7 @@ without a Vulkan 1.3 driver; set `MOENGINE_REQUIRE_GPU=1` to make that a failure
 |---|---|
 | `engine/<module>/` | `include/moengine/<module>/`, `src/`, `tests/` |
 | `editor/` | The same, for code that must not be in exported games, such as importers |
-| `engine/*/tests/shaders/`, later `shaders/` | Slang sources, embedded by `moengine_target_shaders` |
+| `shaders/`, `engine/*/tests/shaders/` | Slang sources, embedded by `moengine_target_shaders` |
 | `cmake/dependencies.json` | Every third-party library, pinned by hash |
 | `tools/` | Checks |
 | `docs/design/` | Design. Update it in the same change when a decision changes |

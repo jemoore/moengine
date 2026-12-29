@@ -21,7 +21,7 @@ NVRHI wraps an existing Vulkan device; it does not create one, open a window or 
 
 ## 2. Shaders
 
-- Written in Slang under `shaders/`, compiled to SPIR-V at build time with dependency tracking, and embedded in the library.
+- Written in Slang under `shaders/` (those only for tests: next to the tests), compiled to SPIR-V at build time with dependency tracking, and embedded in the library.
 - NVRHI expects register types at fixed offsets: textures 0, samplers 128, constant buffers 256, writable resources 384. `slangc` is passed matching `-fvk-*-shift` options. A test reflects each compiled shader and checks its bindings against the C++ layout.
 - NVRHI's comparison samplers are fixed to "less than". With reversed depth, the result is therefore 1 where a point is **in shadow**, and shaders use `1 - result`.
 - NVRHI state structures hold plain pointers. Keep the handles of pipelines, framebuffers and binding sets alive until the state has been set.
@@ -94,7 +94,7 @@ HDRIs from Poly Haven (CC0) are imported from `.hdr` files. The importer produce
 | Environment cubemap | Up to 1024² per face (setting `max_size`), with mips. A 2K HDRI has detail for 512² |
 | Diffuse light | 9 spherical-harmonic coefficients |
 | Blurred specular cubemap | Up to 256² per face, 6 roughness levels |
-| BRDF lookup table | 256², shared, generated once at build time |
+| BRDF lookup table | 128², shared, computed by the GPU at startup, checked against integration on the CPU |
 
 - This runs on the CPU, not in compute passes, so that importing works without a GPU, in CI and for agents, and gives the same result on each run. A 2K HDRI takes a few seconds.
 - Both cubemaps use 16-bit floating-point numbers, so light is clamped to 65504.
