@@ -61,7 +61,7 @@ Passes are an ordered list of small classes, each with `Resize` and `Execute`. N
 
 **Anti-aliasing:** MSAA off, 2× or 4× (default 4×), checked against device support. With MSAA, SSAO uses a resolved copy of sample 0 for depth and normals. Normal-map shimmer is reduced by widening roughness where normals vary quickly.
 
-**Drawing:** CPU frustum culling against bounding boxes; draws sorted by pipeline, material and mesh; identical mesh and material pairs are instanced.
+**Drawing:** `ExtractRenderScene` copies what the renderer needs into a `RenderScene`. `BuildDrawList` then does CPU frustum culling against the bounding box of each submesh, in the space of the object, which is tighter than a box in world space. Opaque draws are sorted by pipeline, material and mesh, and identical mesh and material pairs are instanced. Transparent draws are sorted back to front by the center of their box.
 
 ## 4. PBR materials
 

@@ -2,8 +2,11 @@ moengine_add_module(
   renderer
   SOURCES
   src/components.cc
+  src/draw_list.cc
   src/graphics_device.cc
+  src/render_scene.cc
   DEPENDS
+  moengine::assets
   moengine::core
   moengine::platform
   moengine::reflect
@@ -47,11 +50,13 @@ if(MOENGINE_BUILD_TESTS)
     vertex:CubeVs
     fragment:CubePs)
 
-  add_executable(moengine_renderer_tests tests/components_test.cc
-                                         tests/cube_test.cc tests/image_test.cc)
+  add_executable(
+    moengine_renderer_tests
+    tests/components_test.cc tests/cube_test.cc tests/draw_list_test.cc
+    tests/image_test.cc tests/render_scene_test.cc)
   target_link_libraries(
     moengine_renderer_tests PRIVATE moengine_renderer_test_support
-                                    moengine_options GTest::gtest_main)
+                                    moengine_options GTest::gmock_main)
   gtest_discover_tests(moengine_renderer_tests TEST_PREFIX "renderer."
                        PROPERTIES TIMEOUT 120)
 
