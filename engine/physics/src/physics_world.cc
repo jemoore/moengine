@@ -269,6 +269,7 @@ class PhysicsWorld::Impl {
   void Step(float delta) {
     MO_CHECK(delta > 0 && std::isfinite(delta), "time must go forward");
     Sync();
+    motions_.clear();
     for (const auto& body : bodies_) {
       if (!body->character) MoveKinematic(*body, delta);
     }
@@ -509,6 +510,7 @@ class PhysicsWorld::Impl {
 
   JPH::BodyInterface& Bodies() { return system_.GetBodyInterfaceNoLock(); }
   const ContactTracker& contacts() const { return contacts_; }
+  std::span<const BodyMotion> motions() const { return motions_; }
   const PhysicsLayers& layers() const { return layers_; }
   const Vec3& gravity() const { return gravity_; }
 
@@ -749,6 +751,14 @@ class PhysicsWorld::Impl {
     MoveKinematic(body, delta);
   }
 
+  void AddMotion(const SimulatedBody& body, const Trs& from, const Trs& to) {
+    motions_.push_back({.entity = body.wanted.entity,
+                        .from = {.position = from.position,
+                                 .rotation = glm::normalize(from.rotation)},
+                        .to = {.position = to.position,
+                               .rotation = glm::normalize(to.rotation)}});
+  }
+
   void MoveKinematic(SimulatedBody& body, float delta) {
     if (body.wanted.settings.type != BodyType::kKinematic ||
         body.id.IsInvalid()) {
@@ -767,6 +777,7 @@ class PhysicsWorld::Impl {
         ToJolt(glm::normalize(body.stepped_pose.rotation)),
         JPH::EActivation::Activate);
     Bodies().MoveKinematic(body.id, ToJolt(target.position), rotation, delta);
+    if (moves) AddMotion(body, body.stepped_pose, target);
     body.stepped_pose = target;
     body.is_moving = moves;
   }
@@ -799,6 +810,7 @@ class PhysicsWorld::Impl {
       return;
     }
     if (pose.position == new_position && pose.rotation == new_rotation) return;
+    AddMotion(body, pose, {.position = new_position, .rotation = new_rotation});
     pose.position = new_position;
     pose.rotation = new_rotation;
     scene_.Edit<Transform>(body.wanted.entity, [&](Transform& transform) {
@@ -838,6 +850,7 @@ class PhysicsWorld::Impl {
   std::unordered_map<Entity, SimulatedBody*> by_entity_;
   std::unordered_map<uint64_t, SimulatedBody*> by_serial_;
   uint64_t next_serial_ = 0;
+  std::vector<BodyMotion> motions_;
   std::optional<uint64_t> synced_version_;  // Of the scene.
   uint64_t sync_ = 0;
 
@@ -857,6 +870,10 @@ void PhysicsWorld::Step(float delta) { impl_->Step(delta); }
 
 std::span<const ContactEvent> PhysicsWorld::events() const {
   return impl_->contacts().events();
+}
+
+std::span<const BodyMotion> PhysicsWorld::motions() const {
+  return impl_->motions();
 }
 
 StatusOr<Vec3> PhysicsWorld::Velocity(Entity entity) {

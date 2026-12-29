@@ -27,6 +27,11 @@ class TestSystem : public System {
       : name_(std::move(name)), calls_(calls) {}
 
   std::string_view name() const override { return name_; }
+  void SceneChanged(Scene& scene) override {
+    // The previous scene must still be there.
+    if (scene_) previous_sizes.push_back(scene_->size());
+    scene_ = &scene;
+  }
   Status FixedUpdate(Scene& scene) override {
     calls_.push_back(name_ + " fixed");
     return on_fixed_update ? on_fixed_update(scene) : OkStatus();
@@ -48,8 +53,10 @@ class TestSystem : public System {
   std::vector<float> deltas;
   std::vector<float> interpolations;
   size_t entities_presented = 0;
+  std::vector<size_t> previous_sizes;
 
  private:
+  Scene* scene_ = nullptr;
   std::string name_;
   std::vector<std::string>& calls_;
 };
@@ -105,7 +112,7 @@ TEST_F(EngineTest, StepsOncePerFrame) {
   EXPECT_THAT(calls_, ElementsAre("a fixed", "a update", "a present", "a fixed",
                                   "a update", "a present"));
   EXPECT_EQ(system.deltas.back(), kFixedDelta);
-  EXPECT_EQ(system.interpolations.back(), 0);
+  EXPECT_EQ(system.interpolations.back(), 1);
   ASSERT_EQ(engine_.Step(0), OkStatus());
   EXPECT_EQ(engine_.fixed_steps(), 2);
 }
@@ -165,6 +172,7 @@ TEST_F(EngineTest, StopsAtAnError) {
 
 TEST_F(EngineTest, ReplacesTheScene) {
   engine_.scene().Create("old");
+  const TestSystem& early = Add("early");
   auto scene = std::make_unique<Scene>(components_);
   scene->Create("new");
   scene->Create("new");
@@ -172,6 +180,8 @@ TEST_F(EngineTest, ReplacesTheScene) {
   const TestSystem& system = Add("a");
   ASSERT_EQ(engine_.Step(1), OkStatus());
   EXPECT_EQ(system.entities_presented, 2);
+  EXPECT_THAT(early.previous_sizes, ElementsAre(1));
+  EXPECT_THAT(system.previous_sizes, testing::IsEmpty());
 }
 
 // Moves, creates and destroys entities in a way that depends on chance and on

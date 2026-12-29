@@ -1,0 +1,184 @@
+#include <gmock/gmock.h>
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <cmath>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "moengine/core/log.h"
+#include "moengine/physics/components.h"
+#include "moengine/renderer/components.h"
+#include "moengine/runtime/engine.h"
+#include "moengine/runtime/physics_system.h"
+#include "moengine/runtime/render_system.h"
+
+namespace moengine {
+namespace {
+
+using std::chrono::microseconds;
+using testing::IsEmpty;
+using testing::SizeIs;
+
+// The place of the only object that is drawn.
+Mat4 PlaceIn(const RenderScene& drawn) {
+  EXPECT_THAT(drawn.objects, SizeIs(1));
+  return drawn.objects.empty() ? Mat4(0) : drawn.objects[0].world_from_object;
+}
+
+class SystemsTest : public testing::Test {
+ protected:
+  SystemsTest() {
+    RegisterPhysicsComponents(components_);
+    RegisterRendererComponents(components_);
+    auto physics = std::make_unique<PhysicsSystem>(PhysicsWorld::Options{
+        .logger = &logger_,
+        .load_asset = [](const AssetId&) -> StatusOr<std::string> {
+          return Status(StatusCode::kNotFound, "there are no assets");
+        },
+        .gravity = Vec3(0)});
+    physics_ = physics.get();
+    engine_.AddSystem(std::move(physics));
+    engine_.AddSystem(std::make_unique<RenderSystem>(
+        [this](const RenderScene& scene) {
+          drawn_ = scene;
+          return draw_status_;
+        },
+        physics_));
+  }
+
+  Entity AddObject(Scene& scene, const Vec3& position,
+                   Entity parent = kNullEntity) {
+    const Entity entity = scene.Create("object", parent);
+    scene.Set(entity, Transform{.position = position});
+    scene.Set(entity, MeshRenderer{.mesh = {AssetId::Random()}});
+    return entity;
+  }
+  // Moves by 1/60 m per step.
+  Entity AddMovingBall(Scene& scene, const Vec3& position) {
+    const Entity ball = AddObject(scene, position);
+    scene.Set(ball, SphereCollider());
+    scene.Set(ball, RigidBody{.linear_damping = 0, .angular_damping = 0});
+    EXPECT_EQ(physics_->world().SetVelocity(ball, {1, 0, 0}), OkStatus());
+    return ball;
+  }
+  float DrawnX() const { return PlaceIn(drawn_)[3].x; }
+
+  ComponentRegistry components_;
+  Logger logger_;
+  Engine engine_{components_, logger_};
+  PhysicsSystem* physics_ = nullptr;
+  RenderScene drawn_;
+  Status draw_status_;
+};
+
+TEST_F(SystemsTest, StepsDrawTheCurrentState) {
+  const Entity ball = AddMovingBall(engine_.scene(), {0, 0, 0});
+  ASSERT_EQ(engine_.Step(60), OkStatus());
+  EXPECT_NEAR(DrawnX(), 1, 1e-4f);
+  EXPECT_EQ(PlaceIn(drawn_), engine_.scene().WorldMatrix(ball));
+}
+
+TEST_F(SystemsTest, MovesSteadilyAtAnyFrameRate) {
+  AddMovingBall(engine_.scene(), {0, 0, 0});
+  // 144 frames per second.
+  constexpr microseconds kFrame(6944);
+  constexpr float kPerFrame = 0.006944f;
+  for (int i = 0; i < 20; ++i) ASSERT_EQ(engine_.Tick(kFrame), OkStatus());
+  float previous = DrawnX();
+  for (int i = 0; i < 100; ++i) {
+    ASSERT_EQ(engine_.Tick(kFrame), OkStatus());
+    EXPECT_NEAR(DrawnX() - previous, kPerFrame, 1e-4f) << i;
+    previous = DrawnX();
+  }
+}
+
+TEST_F(SystemsTest, ReplacingTheSceneStartsAgain) {
+  AddMovingBall(engine_.scene(), {0, 0, 0});
+  ASSERT_EQ(engine_.Step(3), OkStatus());
+  auto scene = std::make_unique<Scene>(components_);
+  Scene& next = *scene;
+  engine_.SetScene(std::move(scene));
+  EXPECT_THAT(physics_->world().motions(), IsEmpty());
+  AddMovingBall(next, {100, 0, 0});
+  ASSERT_EQ(engine_.Step(60), OkStatus());
+  EXPECT_NEAR(DrawnX(), 101, 1e-3f);
+}
+
+TEST_F(SystemsTest, ReportsDrawingErrors) {
+  draw_status_ = Status(StatusCode::kUnavailable, "GPU lost");
+  EXPECT_EQ(engine_.Step(1),
+            Status(StatusCode::kUnavailable, "renderer: GPU lost"));
+}
+
+// ---- InterpolateMotions ----------------------------------------------------
+
+class InterpolateMotionsTest : public testing::Test {
+ protected:
+  // Where a point of `entity` is drawn.
+  Vec3 Drawn(Entity entity, const Vec3& point, float interpolation) {
+    const DrawOffsets offsets =
+        InterpolateMotions(scene_, motions_, interpolation);
+    const auto it = offsets.find(entity);
+    const Vec4 place = scene_.WorldMatrix(entity) * Vec4(point, 1);
+    return Vec3(it == offsets.end() ? place : it->second * place);
+  }
+  Entity AddMoved(const Trs& from, const Trs& to) {
+    const Entity entity = scene_.Create("x");
+    scene_.Set(entity,
+               Transform{.position = to.position, .rotation = to.rotation});
+    motions_.push_back({.entity = entity, .from = from, .to = to});
+    return entity;
+  }
+  static void ExpectNear(const Vec3& actual, const Vec3& expected) {
+    EXPECT_LT(glm::distance(actual, expected), 1e-4f)
+        << actual.x << ", " << actual.y << ", " << actual.z;
+  }
+
+  ComponentRegistry components_;
+  Scene scene_{components_};
+  std::vector<BodyMotion> motions_;
+};
+
+TEST_F(InterpolateMotionsTest, BlendsPositionAndRotation) {
+  const Entity entity = AddMoved(
+      {.position = {10, 0, 0}},
+      {.position = {12, 0, 0}, .rotation = QuatFromEulerDegrees({0, 0, 90})});
+  ExpectNear(Drawn(entity, Vec3(0), 0), {10, 0, 0});
+  ExpectNear(Drawn(entity, Vec3(0), 0.25f), {10.5f, 0, 0});
+  ExpectNear(Drawn(entity, Vec3(0), 1), {12, 0, 0});
+  ExpectNear(Drawn(entity, {1, 0, 0}, 0), {11, 0, 0});
+  const float half = std::sqrt(0.5f);
+  ExpectNear(Drawn(entity, {1, 0, 0}, 0.5f), {11 + half, half, 0});
+  ExpectNear(Drawn(entity, {1, 0, 0}, 1), {12, 1, 0});
+}
+
+TEST_F(InterpolateMotionsTest, ShowsWhatTheGameChangedSince) {
+  const Entity entity = AddMoved(
+      {.position = {10, 0, 0}}, {.position = {10.2f, 0, 0},
+                                 .rotation = QuatFromEulerDegrees({0, 0, 10})});
+  // Far away, where turning around the old place would move it a lot.
+  scene_.Edit<Transform>(entity,
+                         [](Transform& t) { t.position = {1000, 0, 0}; });
+  ExpectNear(Drawn(entity, Vec3(0), 0.5f), {999.9f, 0, 0});
+  scene_.Edit<Transform>(entity, [](Transform& t) {
+    t.position = {10.2f, 0, 0};
+    t.rotation = QuatFromEulerDegrees({0, 0, 100});
+  });
+  // Moves on smoothly, and is turned.
+  ExpectNear(Drawn(entity, Vec3(0), 0.5f), {10.1f, 0, 0});
+  EXPECT_GT(Drawn(entity, {1, 0, 0}, 0.5f).y, 0.99f);
+}
+
+TEST_F(InterpolateMotionsTest, IgnoresDestroyedEntities) {
+  scene_.Destroy(AddMoved({}, {.position = {1, 0, 0}}));
+  EXPECT_THAT(InterpolateMotions(scene_, motions_, 0.5f), IsEmpty());
+}
+
+}  // namespace
+}  // namespace moengine

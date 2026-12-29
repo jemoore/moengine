@@ -52,10 +52,21 @@ Mat4 RenderCamera::ClipFromView(float aspect) const {
   return PerspectiveReversedZ(settings.fov, aspect, settings.near_plane);
 }
 
-RenderScene ExtractRenderScene(const Scene& scene) {
+RenderScene ExtractRenderScene(const Scene& scene, const DrawOffsets& offsets) {
   RenderScene result;
   bool has_environment = false;
+  std::unordered_map<Entity, const Mat4*> inherited;
   for (const Entity entity : scene.InOrder()) {
+    const Mat4* offset = nullptr;
+    if (!offsets.empty()) {
+      if (const auto own = offsets.find(entity); own != offsets.end()) {
+        offset = &own->second;
+      } else if (const auto above = inherited.find(scene.Parent(entity));
+                 above != inherited.end()) {
+        offset = above->second;
+      }
+      if (offset) inherited.emplace(entity, offset);
+    }
     const auto* const environment = scene.TryGet<Environment>(entity);
     if (environment && !has_environment) {
       result.environment = *environment;
@@ -68,7 +79,8 @@ RenderScene ExtractRenderScene(const Scene& scene) {
     const auto* const point = scene.TryGet<PointLight>(entity);
     const auto* const spot = scene.TryGet<SpotLight>(entity);
     if (!camera && !renderer && !sun && !point && !spot) continue;
-    const Mat4& world = scene.WorldMatrix(entity);
+    const Mat4 world = offset ? *offset * scene.WorldMatrix(entity)
+                              : scene.WorldMatrix(entity);
     if (!IsFinite(world)) continue;
 
     if (camera && (!result.camera ||

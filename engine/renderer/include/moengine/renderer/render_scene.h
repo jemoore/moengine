@@ -5,6 +5,7 @@
 #define MOENGINE_RENDERER_RENDER_SCENE_H_
 
 #include <optional>
+#include <unordered_map>
 #include <vector>
 
 #include "moengine/core/math.h"
@@ -65,10 +66,15 @@ struct RenderScene {
   std::vector<RenderLocalLight> local_lights;
 };
 
+// Changes in world space of where entities are drawn. Each also applies to
+// everything below the entity, down to entities that have their own.
+using DrawOffsets = std::unordered_map<Entity, Mat4>;
+
 // Copies what is visible in principle, wherever the camera looks. The order is
 // that of the hierarchy. Leaves out what cannot be drawn, such as lights
 // without brightness and objects whose position is not a finite number.
-RenderScene ExtractRenderScene(const Scene& scene);
+RenderScene ExtractRenderScene(const Scene& scene,
+                               const DrawOffsets& offsets = {});
 
 }  // namespace moengine
 
