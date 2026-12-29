@@ -53,6 +53,7 @@ miniaudio's engine API, with a device of our own.
 - Spatial sounds are panned, and their volume falls evenly from `min_distance` to `max_distance`, where they are silent. The player hears from the `AudioListener`, or from the camera that is drawn if there is none.
 - At most 64 simultaneous voices; the quietest is stopped first, which can be the new one. A paused one counts as silent.
 - Volume changes, stops and pauses take 10 ms, to avoid clicks.
+- The decoders are compiled so that numbers wrap around. In damaged files they exceed their range, which C leaves undefined.
 - miniaudio does not protect all values against changes while it mixes. Changes therefore go through a queue, and only the thread that mixes applies them. It never waits for the game.
 - Without a device, or when it is lost, the game goes on silently and tries again every 5 seconds.
 - Tests use the mixer without a device and check the rendered samples.

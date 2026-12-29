@@ -175,6 +175,11 @@ target_include_directories(miniaudio SYSTEM PUBLIC "${miniaudio_SOURCE_DIR}")
 target_compile_definitions(miniaudio PUBLIC MA_NO_ENCODING MA_NO_GENERATION
                                             MA_NO_RESOURCE_MANAGER)
 target_link_libraries(miniaudio PRIVATE stb)
+# Damaged files make the decoders exceed the range of signed numbers in many
+# places. This makes that wrap around instead of being undefined. MSVC always does.
+if(NOT MSVC)
+  target_compile_options(miniaudio PRIVATE -fwrapv)
+endif()
 if(UNIX)
   find_package(Threads REQUIRED)
   target_link_libraries(miniaudio PRIVATE Threads::Threads ${CMAKE_DL_LIBS} m)
