@@ -79,13 +79,12 @@ Status TestRenderer() {
                       .vulkan_get_instance_proc_addr = vulkan}));
   MO_ASSIGN_OR_RETURN(
       const std::unique_ptr<Renderer> renderer,
-      Renderer::Create(
+      CreateTestRenderer(
           {.logger = &logger,
            .load_asset = [](const AssetId&) -> StatusOr<std::string> {
              return Status(StatusCode::kNotFound, "this test has no assets");
            },
            .window = window.get(),
-           .vulkan_library = TestVulkanLibrary(),
            .enable_validation = true}));
   RenderScene scene;
   scene.objects = {{.mesh = AssetId::Random()}};  // Drawn as a cube.

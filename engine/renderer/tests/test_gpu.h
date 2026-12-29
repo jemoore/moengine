@@ -9,6 +9,7 @@
 #include <string>
 
 #include "graphics_device.h"
+#include "moengine/renderer/renderer.h"
 
 namespace moengine {
 
@@ -21,6 +22,8 @@ bool IsGpuRequired();
 
 StatusOr<std::unique_ptr<GraphicsDevice>> CreateTestDevice(
     GraphicsDevice::Options options);
+StatusOr<std::unique_ptr<Renderer>> CreateTestRenderer(
+    Renderer::Options options);
 
 }  // namespace moengine
 

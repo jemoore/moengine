@@ -127,7 +127,7 @@ class RendererTest : public testing::Test {
   }
 
   StatusOr<std::unique_ptr<Renderer>> Create(bool antialiasing) {
-    return Renderer::Create(
+    return CreateTestRenderer(
         {.logger = &logger_,
          .load_asset = [this](const AssetId& id) -> StatusOr<std::string> {
            ++loads_[id];
@@ -135,7 +135,6 @@ class RendererTest : public testing::Test {
            if (it != files_.end()) return it->second;
            return Status(StatusCode::kNotFound, "no such asset");
          },
-         .vulkan_library = TestVulkanLibrary(),
          .antialiasing = antialiasing,
          .enable_validation = true});
   }

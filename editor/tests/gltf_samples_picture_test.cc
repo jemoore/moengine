@@ -53,14 +53,13 @@ class GltfSamplesPictureTest : public testing::TestWithParam<GltfSample> {
  protected:
   void SetUp() override {
     logger_.AddSink(std::make_shared<ConsoleLogSink>());
-    StatusOr<std::unique_ptr<Renderer>> renderer = Renderer::Create(
+    StatusOr<std::unique_ptr<Renderer>> renderer = CreateTestRenderer(
         {.logger = &logger_,
          .load_asset = [this](const AssetId& id) -> StatusOr<std::string> {
            const auto it = files_.find(id);
            if (it != files_.end()) return it->second;
            return Status(StatusCode::kNotFound, "no such asset");
          },
-         .vulkan_library = TestVulkanLibrary(),
          .enable_validation = true});
     MO_SKIP_WITHOUT_GPU(renderer.status());
     renderer_ = *std::move(renderer);
