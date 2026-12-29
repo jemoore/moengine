@@ -196,6 +196,9 @@ void GpuAssets::Preload(nvrhi::ICommandList* commands,
       for (const AssetId& material : object.materials) FindMaterial(material);
     }
     FindEnvironment(scene.environment.hdri.id);
+    for (const OverlayQuad& quad : scene.overlay.quads) {
+      FindTexture(quad.texture);
+    }
   };
   // First start all, because waiting for one after the other would leave most
   // workers without work. Only materials know the textures.
@@ -327,6 +330,27 @@ bool GpuAssets::UpdateTexture(const AssetId& id) {
   slot.request = {};
   slot.outdated = false;
   return true;
+}
+
+void GpuAssets::CreateColors() {
+  if (white_) return;
+  const auto pixel = [&](char green) {
+    return Upload(Texture{.format = TextureFormat::kRgba8,
+                          .width = 1,
+                          .height = 1,
+                          .mips = {{'\xff', green, '\xff', '\xff'}}});
+  };
+  white_ = pixel('\xff');
+  magenta_ = pixel('\0');
+}
+
+nvrhi::ITexture* GpuAssets::FindTexture(const AssetId& id) {
+  CreateColors();
+  if (id.is_nil()) return white_;
+  const bool is_done = UpdateTexture(id);
+  const nvrhi::TextureHandle& texture = textures_[id].texture;
+  if (texture) return texture;
+  return is_done ? magenta_.Get() : nullptr;
 }
 
 const GpuEnvironment& GpuAssets::FindEnvironment(const AssetId& id) {
@@ -464,16 +488,7 @@ nvrhi::SamplerHandle GpuAssets::FindSampler(const TextureSlot& slot) {
 }
 
 GpuMaterial GpuAssets::Upload(const Material& material) {
-  if (!white_) {
-    const auto pixel = [&](char green) {
-      return Upload(Texture{.format = TextureFormat::kRgba8,
-                            .width = 1,
-                            .height = 1,
-                            .mips = {{'\xff', green, '\xff', '\xff'}}});
-    };
-    white_ = pixel('\xff');
-    magenta_ = pixel('\0');
-  }
+  CreateColors();
   const std::array<const TextureSlot*, kTextureSlots> slots =
       TexturesOf(material);
   std::array<nvrhi::TextureHandle, kTextureSlots> textures;

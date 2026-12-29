@@ -149,6 +149,23 @@ class Benchmark {
     scene_.directional_lights = {
         {.direction = glm::normalize(Vec3(0.4f, -1, -0.5f)),
          .illuminance = Vec3(3)}};
+
+    // A page of text over a transparent panel that covers the whole picture.
+    auto atlas = std::make_shared<OverlayAtlas>(OverlayAtlas{
+        .width = 2048,
+        .height = 2048,
+        .pixels = std::vector<uint8_t>(size_t{2048} * 2048, uint8_t{128})});
+    scene_.overlay = {.size = Vec2(kWidth, kHeight),
+                      .quads = {{.max = Vec2(kWidth, kHeight),
+                                 .color = {.r = 0, .g = 0, .b = 0, .a = 0.3f}}},
+                      .atlas = std::move(atlas)};
+    for (int i = 0; i < 1000; ++i) {
+      const Vec2 corner(20 + i % 50 * 30, 20 + i / 50 * 50);
+      scene_.overlay.quads.push_back({.min = corner,
+                                      .max = corner + Vec2(24, 32),
+                                      .uv_max = Vec2(24, 32) / 2048.0f,
+                                      .is_glyph = true});
+    }
     return OkStatus();
   }
 

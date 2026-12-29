@@ -12,6 +12,7 @@
 #include "moengine/renderer/render_scene.h"
 #include "moengine/runtime/engine.h"
 #include "moengine/runtime/physics_system.h"
+#include "moengine/runtime/ui_system.h"
 #include "moengine/scene/scene.h"
 
 namespace moengine {
@@ -30,8 +31,9 @@ class RenderSystem : public System {
   // Usually Renderer::Render. An error ends the game.
   using Draw = std::function<Status(const RenderScene&)>;
 
-  // `physics` must outlive this, and may be null. Add it to the engine first.
-  RenderSystem(Draw draw, const PhysicsSystem* physics);
+  // `physics` and `ui` must outlive this, and may be null. Add them to the
+  // engine first.
+  RenderSystem(Draw draw, const PhysicsSystem* physics, UiSystem* ui);
 
   std::string_view name() const override { return "renderer"; }
   Status Present(const Scene& scene, float interpolation) override;
@@ -39,6 +41,7 @@ class RenderSystem : public System {
  private:
   const Draw draw_;
   const PhysicsSystem* const physics_;
+  UiSystem* const ui_;
 };
 
 }  // namespace moengine

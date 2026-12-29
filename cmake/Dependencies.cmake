@@ -68,6 +68,12 @@ foreach(name IN ITEMS stb xxhash)
   add_library(${name} INTERFACE)
   target_include_directories(${name} SYSTEM INTERFACE "${${name}_SOURCE_DIR}")
 endforeach()
+add_library(stb_truetype STATIC EXCLUDE_FROM_ALL
+            "${CMAKE_CURRENT_LIST_DIR}/stb_truetype.c")
+target_link_libraries(stb_truetype PUBLIC stb)
+if(UNIX)
+  target_link_libraries(stb_truetype PRIVATE m)
+endif()
 # MikkTSpace rotates bits with a shift by 32, which is undefined, whenever its
 # random number ends in five zeros. Compile a copy where the shift is by 0, which
 # is what processors do anyway, so that tangents stay the same as elsewhere.
@@ -164,6 +170,10 @@ if(MOENGINE_BUILD_TESTS)
   set(gtest_force_shared_crt ON CACHE INTERNAL "")
   FetchContent_MakeAvailable(googletest)
 endif()
+
+# The font of the game's UI.
+moengine_declare_dependency(roboto)
+FetchContent_MakeAvailable(roboto)
 
 # Only the single source file is needed, not the project. It decodes Ogg Vorbis if
 # it finds stb_vorbis.

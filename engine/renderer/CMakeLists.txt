@@ -10,6 +10,7 @@ moengine_add_module(
   src/light_clusters.cc
   src/local_shadows.cc
   src/occlusion_pass.cc
+  src/overlay_pass.cc
   src/render_scene.cc
   src/renderer.cc
   src/scene_data.cc
@@ -44,6 +45,9 @@ moengine_target_shaders(
   compute:OcclusionCs
   compute:OcclusionBlurCs)
 
+moengine_target_shaders(
+  moengine_renderer SOURCE "${PROJECT_SOURCE_DIR}/shaders/overlay.slang" ENTRIES
+  vertex:OverlayVs fragment:OverlayPs)
 moengine_target_shaders(
   moengine_renderer
   SOURCE

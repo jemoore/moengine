@@ -4,6 +4,8 @@
 #ifndef MOENGINE_RENDERER_RENDER_SCENE_H_
 #define MOENGINE_RENDERER_RENDER_SCENE_H_
 
+#include <cstdint>
+#include <memory>
 #include <optional>
 #include <unordered_map>
 #include <vector>
@@ -57,6 +59,33 @@ struct RenderLocalLight {
   float outer_angle = 0;
 };
 
+// A rectangle in front of the scene.
+struct OverlayQuad {
+  Vec2 min = Vec2(0);  // The top left corner. +Y is down.
+  Vec2 max = Vec2(0);
+  Vec2 uv_min = Vec2(0);
+  Vec2 uv_max = Vec2(1);
+  Color color;
+  AssetId texture;        // Multiplied with the color. Nil for only the color.
+  bool is_glyph = false;  // Takes its shape from the atlas, and no texture.
+};
+
+// How much of each pixel is covered by the shapes of letters. Never changed:
+// new shapes come in a new atlas.
+struct OverlayAtlas {
+  uint32_t width = 0;
+  uint32_t height = 0;
+  std::vector<uint8_t> pixels;
+};
+
+struct RenderOverlay {
+  // The size of the picture that the quads were made for. It is stretched to
+  // that of the target.
+  Vec2 size = Vec2(0);
+  std::vector<OverlayQuad> quads;  // From back to front.
+  std::shared_ptr<const OverlayAtlas> atlas;
+};
+
 struct RenderScene {
   // Nothing if the scene has no usable camera.
   std::optional<RenderCamera> camera;
@@ -64,6 +93,8 @@ struct RenderScene {
   std::vector<RenderObject> objects;
   std::vector<RenderDirectionalLight> directional_lights;
   std::vector<RenderLocalLight> local_lights;
+  // Drawn with exactly these colors, whatever the exposure is.
+  RenderOverlay overlay;
 };
 
 // Changes in world space of where entities are drawn. Each also applies to

@@ -11,8 +11,9 @@ description: Add a step to the moengine renderer, such as a compute pass or a fu
 1. Find the place of the pass in `docs/design/02-renderer.md`, section 3, and
    its budget in section 10. If it is not there, update the design first.
 2. Write the shader in `shaders/`. Structures shared with C++ need equal offsets:
-   in a constant buffer, a `float3` starts at a multiple of 16 bytes, so pad with
-   single `float`s. Assert the size in C++.
+   in constant and structured buffers, a `float3` or `uint3` starts at a multiple
+   of 16 bytes, so pad with single numbers. Assert the size in C++, and test a
+   buffer with more than one element.
 3. Add its entry points to `engine/renderer/CMakeLists.txt` with
    `moengine_target_shaders`.
 4. Write the class in `src/`. It owns its pipelines, textures and binding sets,
