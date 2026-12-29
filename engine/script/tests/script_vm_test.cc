@@ -162,6 +162,51 @@ TEST_F(ScriptVmTest, FunctionsAreFreedAgain) {
   keep_many();  // 10 MB in total.
 }
 
+TEST_F(ScriptVmTest, TablesWithAMetatableAreNotCopied) {
+  EXPECT_EQ(Eval("(function() local object = setmetatable({}, {}) "
+                 "return Test.echo(object) == object end)()"),
+            ScriptValue(true));
+  EXPECT_EQ(Eval("(function() local list = {} "
+                 "return Test.echo(list) == list end)()"),
+            ScriptValue(false));
+  EXPECT_THAT(Error("Test.fail(setmetatable({}, {}))"),
+              HasSubstr("must be a string, not object"));
+}
+
+TEST_F(ScriptVmTest, LoadsWithoutRunning) {
+  const StatusOr<ScriptFunction> chunk = vm().Load("return ...", "a.lua");
+  ASSERT_TRUE(chunk.ok()) << chunk.status();
+  EXPECT_EQ(*vm().Call(*chunk, {7}), ScriptValue(7));
+  EXPECT_THAT(vm().Load("x =", "a.lua").status().message(),
+              StartsWith("a.lua:1: "));
+}
+
+TEST_F(ScriptVmTest, PropertiesOfModules) {
+  double scale = 1;
+  functions_.AddProperty(
+      "Clock.scale", "", [&] { return scale; },
+      [&](double value) -> Status {
+        if (value < 0) {
+          return Status(StatusCode::kInvalidArgument, "must not be negative");
+        }
+        scale = value;
+        return OkStatus();
+      });
+  functions_.AddProperty("Clock.now", "", [] { return 5; });
+  EXPECT_EQ(Eval("Clock.scale + Clock.now"), ScriptValue(6.0));
+  ASSERT_TRUE(Run("Clock.scale = 0.5").ok());
+  EXPECT_EQ(scale, 0.5);
+  EXPECT_THAT(Error("Clock.scale = -1"),
+              StartsWith("test.lua:1: Clock.scale: must not be negative"));
+  EXPECT_THAT(Error("Clock.scale = 'x'"),
+              HasSubstr("argument 1 (value) must be a number, not string"));
+  EXPECT_THAT(Error("Clock.now = 1"), HasSubstr("Clock.now cannot be changed"));
+  EXPECT_THAT(Error("return Clock.sclae"), HasSubstr("Clock has no \"sclae\""));
+  EXPECT_THAT(Error("Clock.sclae = 1"), HasSubstr("cannot be changed"));
+  EXPECT_THAT(Error("Test.fial('x')"), HasSubstr("Test has no \"fial\""));
+  EXPECT_THAT(Error("return Clock()"), HasSubstr("cannot be created"));
+}
+
 // ---- Errors ----------------------------------------------------------------
 
 TEST_F(ScriptVmTest, ErrorsSayWhere) {

@@ -48,6 +48,10 @@ std::optional<Trs> DecomposeTrs(const Mat4& matrix);
 Quat QuatFromEulerDegrees(const Vec3& degrees);
 Vec3 EulerDegreesFromQuat(const Quat& rotation);
 
+// The rotation of something that looks along `forward`, whose top points to
+// `up` as far as possible. Nothing if they are zero or on one line.
+std::optional<Quat> LookRotation(const Vec3& forward, const Vec3& up);
+
 // Linear RGB, not sRGB. Channels may exceed 1 for light; alpha may not.
 struct Color {
   float r = 1.0f;

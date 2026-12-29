@@ -40,8 +40,12 @@ bool operator==(const ScriptTable& a, const ScriptTable& b) {
 std::string_view TypeNameOf(const ScriptValue& value) {
   constexpr auto kNames = std::to_array<std::string_view>(
       {"nil", "boolean", "number", "number", "string", "Vec2", "Vec3", "Vec4",
-       "Quat", "Color", "Entity", "function", "list", "table"});
+       "Quat", "Color", "Entity", "component", "function", "object", "list",
+       "table"});
   static_assert(kNames.size() == std::variant_size_v<ScriptValue::Variant>);
+  if (const auto* const component = std::get_if<ComponentRef>(&value)) {
+    return component->type->name;
+  }
   return kNames.at(value.index());
 }
 

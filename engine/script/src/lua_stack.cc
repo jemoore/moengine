@@ -19,7 +19,11 @@ constexpr int kMaxDepth = 32;
 constexpr int kStackPerLevel = 6;
 
 constexpr std::array<const char*, kBoxKindCount> kBoxNames = {
-    "Vec2", "Vec3", "Vec4", "Quat", "Color", "Entity"};
+    "Vec2", "Vec3", "Vec4", "Quat", "Color", "Entity", "Component"};
+
+// Their addresses are keys in Lua's registry.
+constexpr char kModules = 0;   // The tables of modules, by name.
+constexpr char kEntities = 0;  // The userdata of entities, by handle.
 
 // ---- Userdata --------------------------------------------------------------
 
@@ -31,6 +35,7 @@ constexpr BoxKind KindOf() {
   if constexpr (std::is_same_v<T, Quat>) return BoxKind::kQuat;
   if constexpr (std::is_same_v<T, Color>) return BoxKind::kColor;
   if constexpr (std::is_same_v<T, Entity>) return BoxKind::kEntity;
+  if constexpr (std::is_same_v<T, ComponentRef>) return BoxKind::kComponent;
 }
 
 template <typename T>
@@ -42,6 +47,19 @@ void PushBox(lua_State* lua, const T& value) {
   lua_rawgetp(lua, LUA_REGISTRYINDEX,
               StateOf(lua).metatables[static_cast<size_t>(kKind)]);
   lua_setmetatable(lua, -2);
+}
+
+// An entity is always the same userdata, so that it can be a key of a table.
+void PushEntity(lua_State* lua, Entity entity) {
+  const auto key = static_cast<lua_Integer>(entity);
+  lua_rawgetp(lua, LUA_REGISTRYINDEX, &kEntities);
+  if (lua_rawgeti(lua, -1, key) == LUA_TNIL) {
+    lua_pop(lua, 1);
+    PushBox(lua, entity);
+    lua_pushvalue(lua, -1);
+    lua_rawseti(lua, -3, key);
+  }
+  lua_remove(lua, -2);
 }
 
 template <typename T>
@@ -71,6 +89,8 @@ std::optional<ScriptValue> ReadUserdata(lua_State* lua, int index) {
       return ReadBox<Color>(lua, index);
     case BoxKind::kEntity:
       return ReadBox<Entity>(lua, index);
+    case BoxKind::kComponent:
+      return ReadBox<ComponentRef>(lua, index);
   }
   return std::nullopt;
 }
@@ -235,33 +255,128 @@ std::optional<float> FieldOf(const ScriptValue& value, char name) {
   return std::nullopt;
 }
 
-// Fields, and functions of the type's table, which is an upvalue.
+// Pushes a function of a module or type, if there is one with the name on top
+// of the stack, which stays there.
+bool PushFunction(lua_State* lua, std::string_view module) {
+  lua_rawgetp(lua, LUA_REGISTRYINDEX, &kModules);
+  lua_pushlstring(lua, module.data(), module.size());
+  if (lua_rawget(lua, -2) == LUA_TTABLE) {
+    lua_pushvalue(lua, -3);
+    if (lua_rawget(lua, -2) != LUA_TNIL) return true;
+    lua_pop(lua, 1);
+  }
+  lua_pop(lua, 2);
+  return false;
+}
+
+// Components have the functions and properties of their own type, and those of
+// all components.
+std::string_view BaseOf(const ScriptValue& value) {
+  return std::holds_alternative<ComponentRef>(value) ? "Component"
+                                                     : TypeNameOf(value);
+}
+
+Status NoField(const ScriptValue& value, std::string_view name) {
+  return Status(StatusCode::kNotFound, std::format("a {} has no field \"{}\"",
+                                                   TypeNameOf(value), name));
+}
+
+// value[name]
 StatusOr<int> Index(lua_State* lua) {
   MO_ASSIGN_OR_RETURN(const ScriptValue value, ReadValue(lua, 1));
   const std::optional<std::string_view> name = ReadString(lua, 2);
-  if (name && name->size() == 1) {
+  if (!name) return NoField(value, "?");
+  if (name->size() == 1) {
     if (const std::optional<float> field = FieldOf(value, name->front())) {
       lua_pushnumber(lua, static_cast<double>(*field));
       return 1;
     }
   }
-  lua_pushvalue(lua, 2);
-  if (!lua_isnil(lua, 2) &&
-      lua_rawget(lua, lua_upvalueindex(1)) == LUA_TFUNCTION) {
-    return 1;
+  const std::string_view type = TypeNameOf(value);
+  const std::string_view base = BaseOf(value);
+  if (PushFunction(lua, type) || PushFunction(lua, base)) return 1;
+  const FunctionRegistry& functions = *StateOf(lua).functions;
+  StatusOr<ScriptValue> result = ScriptValue();
+  if (const ScriptPropertyInfo* const property =
+          functions.FindProperty(type, true, *name)) {
+    result = property->get(std::span(&value, 1));
+  } else if (const ScriptFieldAccess* const fields =
+                 functions.FindFieldAccess(base)) {
+    result = fields->get(value, *name);
+  } else {
+    return NoField(value, *name);
   }
-  return Status(StatusCode::kNotFound,
-                std::format("a {} has no field \"{}\"", TypeNameOf(value),
-                            name.value_or("?")));
+  MO_RETURN_IF_ERROR(result.status());
+  MO_RETURN_IF_ERROR(PushValue(lua, *result));
+  return 1;
 }
 
-StatusOr<int> RefuseChange(lua_State* lua) {
+// value[name] = new_value
+StatusOr<int> SetIndex(lua_State* lua) {
   MO_ASSIGN_OR_RETURN(const ScriptValue value, ReadValue(lua, 1));
   const std::string_view type = TypeNameOf(value);
-  return Status(
-      StatusCode::kFailedPrecondition,
-      std::format("the fields of a {0} cannot be changed; create another {0}",
-                  type));
+  const FunctionRegistry& functions = *StateOf(lua).functions;
+  const ScriptFieldAccess* const fields =
+      functions.FindFieldAccess(BaseOf(value));
+  if (!fields) {
+    return Status(StatusCode::kFailedPrecondition,
+                  std::format("the fields of a {0} cannot be changed; create "
+                              "another {0}",
+                              type));
+  }
+  const std::optional<std::string_view> name = ReadString(lua, 2);
+  if (!name) return NoField(value, "?");
+  const std::string place = std::format("{}.{}", type, *name);
+  StatusOr<ScriptValue> new_value = ReadValue(lua, 3);
+  if (!new_value.ok()) return new_value.status().WithContext(place);
+  const ScriptPropertyInfo* const property =
+      functions.FindProperty(type, true, *name);
+  if (!property) {
+    MO_RETURN_IF_ERROR(fields->set(value, *name, *new_value));
+    return 0;
+  }
+  if (!property->set) {
+    return Status(StatusCode::kFailedPrecondition,
+                  place + " cannot be changed");
+  }
+  const std::array<ScriptValue, 2> arguments = {value, *std::move(new_value)};
+  MO_RETURN_IF_ERROR(property->set(arguments).status().WithContext(place));
+  return 0;
+}
+
+// Module[name] for names that are not in the table. The name of the module is
+// an upvalue.
+StatusOr<int> IndexModule(lua_State* lua) {
+  const std::string_view module =
+      ReadString(lua, lua_upvalueindex(1)).value_or("");
+  const std::string_view name = ReadString(lua, 2).value_or("?");
+  const ScriptPropertyInfo* const property =
+      StateOf(lua).functions->FindProperty(module, false, name);
+  if (!property) {
+    return Status(StatusCode::kNotFound,
+                  std::format("{} has no \"{}\"", module, name));
+  }
+  MO_ASSIGN_OR_RETURN(const ScriptValue value, property->get({}));
+  MO_RETURN_IF_ERROR(PushValue(lua, value));
+  return 1;
+}
+
+StatusOr<int> SetIndexOfModule(lua_State* lua) {
+  const std::string_view module =
+      ReadString(lua, lua_upvalueindex(1)).value_or("");
+  const std::string_view name = ReadString(lua, 2).value_or("?");
+  const std::string place = std::format("{}.{}", module, name);
+  const ScriptPropertyInfo* const property =
+      StateOf(lua).functions->FindProperty(module, false, name);
+  if (!property || !property->set) {
+    return Status(StatusCode::kFailedPrecondition,
+                  place + " cannot be changed");
+  }
+  const StatusOr<ScriptValue> value = ReadValue(lua, 3);
+  if (!value.ok()) return value.status().WithContext(place);
+  MO_RETURN_IF_ERROR(
+      property->set(std::span(&*value, 1)).status().WithContext(place));
+  return 0;
 }
 
 // `Vec3(1, 2, 3)` calls `Vec3.new(1, 2, 3)`. Has no objects, so it can raise.
@@ -330,17 +445,18 @@ StatusOr<ScriptValue> ReadTable(lua_State* lua, int index, int depth) {
   return ScriptValue(std::move(table));
 }
 
-ScriptFunction ReadFunction(lua_State* lua, int index) {
+// Keeps what is at `index` until the result is gone.
+std::shared_ptr<const int> MakeReference(lua_State* lua, int index) {
   lua_pushvalue(lua, index);
   const int reference = luaL_ref(lua, LUA_REGISTRYINDEX);
   const std::weak_ptr<VmState*> alive = StateOf(lua).alive;
-  return ScriptFunction(std::shared_ptr<const int>(
+  return std::shared_ptr<const int>(
       new int(reference), [alive](const int* released) {
         if (const std::shared_ptr<VmState*> state = alive.lock()) {
           luaL_unref((*state)->lua, LUA_REGISTRYINDEX, *released);
         }
         delete released;
-      }));
+      });
 }
 
 // `index` is not relative to the top.
@@ -359,9 +475,13 @@ StatusOr<ScriptValue> Read(lua_State* lua, int index, int depth) {
     case LUA_TSTRING:
       return ScriptValue(std::string(ReadString(lua, index).value_or("")));
     case LUA_TTABLE:
+      if (lua_getmetatable(lua, index) != 0) {
+        lua_pop(lua, 1);
+        return ScriptValue(ScriptObject(MakeReference(lua, index)));
+      }
       return ReadTable(lua, index, depth);
     case LUA_TFUNCTION:
-      return ScriptValue(ReadFunction(lua, index));
+      return ScriptValue(ScriptFunction(MakeReference(lua, index)));
     case LUA_TUSERDATA:
       if (std::optional<ScriptValue> value = ReadUserdata(lua, index)) {
         return *std::move(value);
@@ -400,9 +520,13 @@ Status Push(lua_State* lua, const ScriptValue& value, int depth) {
   } else if (const auto* const color = std::get_if<Color>(&value)) {
     PushBox(lua, *color);
   } else if (const auto* const entity = std::get_if<Entity>(&value)) {
-    PushBox(lua, *entity);
+    PushEntity(lua, *entity);
+  } else if (const auto* const component = std::get_if<ComponentRef>(&value)) {
+    PushBox(lua, *component);
   } else if (const auto* const function = std::get_if<ScriptFunction>(&value)) {
     lua_rawgeti(lua, LUA_REGISTRYINDEX, *function->reference());
+  } else if (const auto* const object = std::get_if<ScriptObject>(&value)) {
+    lua_rawgeti(lua, LUA_REGISTRYINDEX, *object->reference());
   } else if (const auto* const list = std::get_if<ScriptList>(&value)) {
     lua_createtable(lua, static_cast<int>(list->size()), 0);
     int64_t i = 0;
@@ -461,32 +585,62 @@ void OpenBoxes(lua_State* lua) {
       {"__unm", &CallSafely<Negate>},
       {"__eq", &CallSafely<AreEqual>},
       {"__tostring", &CallSafely<ToText>},
-      {"__newindex", &CallSafely<RefuseChange>},
+      {"__index", &CallSafely<Index>},
+      {"__newindex", &CallSafely<SetIndex>},
       {nullptr, nullptr},
   });
   for (size_t i = 0; i < kBoxKindCount; ++i) {
-    lua_newtable(lua);  // The type's table, with its functions.
-    lua_newtable(lua);  // The metatable of that.
-    lua_pushcfunction(lua, &CallNew);
-    lua_setfield(lua, -2, "__call");
-    lua_pushliteral(lua, "protected");
-    lua_setfield(lua, -2, "__metatable");
-    lua_setmetatable(lua, -2);
-
-    lua_newtable(lua);  // The metatable of values.
+    lua_newtable(lua);
     luaL_setfuncs(lua, kMetamethods.data(), 0);
-    lua_pushvalue(lua, -2);
-    lua_pushcclosure(lua, &CallSafely<Index>, 1);
-    lua_setfield(lua, -2, "__index");
     // What getmetatable returns, so that scripts cannot change it.
     lua_pushstring(lua, kBoxNames[i]);
     lua_setfield(lua, -2, "__metatable");
     const void* const metatable = lua_topointer(lua, -1);
     StateOf(lua).metatables[i] = metatable;
     lua_rawsetp(lua, LUA_REGISTRYINDEX, metatable);
-
-    lua_setglobal(lua, kBoxNames[i]);
   }
+
+  lua_newtable(lua);
+  lua_rawsetp(lua, LUA_REGISTRYINDEX, &kModules);
+
+  // Does not keep its values alive.
+  lua_newtable(lua);
+  lua_newtable(lua);
+  lua_pushliteral(lua, "v");
+  lua_setfield(lua, -2, "__mode");
+  lua_setmetatable(lua, -2);
+  lua_rawsetp(lua, LUA_REGISTRYINDEX, &kEntities);
+}
+
+void PushModule(lua_State* lua, std::string_view name) {
+  lua_rawgetp(lua, LUA_REGISTRYINDEX, &kModules);
+  lua_pushlstring(lua, name.data(), name.size());
+  if (lua_rawget(lua, -2) == LUA_TNIL) {
+    lua_pop(lua, 1);
+    lua_newtable(lua);
+    lua_newtable(lua);  // Its metatable.
+    lua_pushcfunction(lua, &CallNew);
+    lua_setfield(lua, -2, "__call");
+    lua_pushlstring(lua, name.data(), name.size());
+    lua_pushcclosure(lua, &CallSafely<IndexModule>, 1);
+    lua_setfield(lua, -2, "__index");
+    lua_pushlstring(lua, name.data(), name.size());
+    lua_pushcclosure(lua, &CallSafely<SetIndexOfModule>, 1);
+    lua_setfield(lua, -2, "__newindex");
+    lua_pushliteral(lua, "protected");
+    lua_setfield(lua, -2, "__metatable");
+    lua_setmetatable(lua, -2);
+
+    lua_pushlstring(lua, name.data(), name.size());
+    lua_pushvalue(lua, -2);
+    lua_rawset(lua, -4);
+    lua_pushglobaltable(lua);
+    lua_pushlstring(lua, name.data(), name.size());
+    lua_pushvalue(lua, -3);
+    lua_rawset(lua, -3);
+    lua_pop(lua, 1);
+  }
+  lua_remove(lua, -2);
 }
 
 }  // namespace moengine

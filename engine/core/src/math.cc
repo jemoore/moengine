@@ -100,6 +100,17 @@ Vec3 EulerDegreesFromQuat(const Quat& rotation) {
   return glm::degrees(radians);
 }
 
+std::optional<Quat> LookRotation(const Vec3& forward, const Vec3& up) {
+  if (!(glm::length(forward) > 0) || !(glm::length(up) > 0)) {
+    return std::nullopt;
+  }
+  const Vec3 back = -glm::normalize(forward);
+  const Vec3 right = glm::cross(glm::normalize(up), back);
+  if (!(glm::length(right) > 1e-6f)) return std::nullopt;
+  const Vec3 x = glm::normalize(right);
+  return glm::normalize(glm::quat_cast(Mat3(x, glm::cross(back, x), back)));
+}
+
 float LinearFromSrgb(float value) {
   return value <= 0.04045f ? value / 12.92f
                            : std::pow((value + 0.055f) / 1.055f, 2.4f);

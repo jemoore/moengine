@@ -83,6 +83,22 @@ TEST(FunctionRegistryTest, NamesWrongArguments) {
   }
 }
 
+TEST(FunctionRegistryTest, DescribesProperties) {
+  FunctionRegistry functions;
+  functions.AddProperty("Thing:size", "How big.",
+                        [](Entity) { return std::optional<float>(); });
+  const ScriptPropertyInfo& info = functions.properties().at("Thing:size");
+  EXPECT_EQ(info.module, "Thing");
+  EXPECT_EQ(info.name, "size");
+  EXPECT_TRUE(info.is_method);
+  EXPECT_EQ(info.doc, "How big.");
+  EXPECT_EQ(info.type, "number");
+  EXPECT_TRUE(info.can_be_nil);
+  EXPECT_FALSE(info.set);
+  EXPECT_EQ(functions.FindProperty("Thing", true, "size"), &info);
+  EXPECT_EQ(functions.FindProperty("Thing", false, "size"), nullptr);
+}
+
 TEST(FunctionRegistryTest, ConvertsLists) {
   using Numbers = ScriptType<std::vector<double>>;
   EXPECT_THAT(*Numbers::From(ScriptList{1, 2.5}), ElementsAre(1, 2.5));
@@ -108,6 +124,8 @@ TEST(FunctionRegistryDeathTest, CatchesMisuse) {
   EXPECT_DEATH(functions.Add("Test.f", {}, "", [] {}), "taken");
   EXPECT_DEATH(functions.Add("Test:f", {"self"}, "", [](int) {}), "taken");
   EXPECT_DEATH(functions.AddConstant("Test.f", "", 1), "taken");
+  EXPECT_DEATH(functions.AddProperty("Test:f", "", [](int x) { return x; }),
+               "taken");
   EXPECT_DEATH(functions.Add("f", {}, "", [] {}), "module");
   EXPECT_DEATH(functions.Add("Test.g", {}, "", [](int) {}), "name");
   EXPECT_DEATH(functions.Add("Test:g", {}, "", [] {}), "method");
