@@ -11,6 +11,34 @@
 
 namespace moengine {
 
+enum class Projection { kPerspective, kOrthographic };
+
+// How light of any brightness is mapped to what a display can show.
+enum class Tonemapper {
+  kNeutral,  // Khronos PBR Neutral: keeps the colors of materials.
+  kAces,     // Like film, with more contrast.
+  kNone,     // Cuts off everything above 1.
+};
+
+// Looks along the -Z axis of its entity, with +Y up. Scale has no effect.
+struct Camera {
+  Projection projection = Projection::kPerspective;
+  float fov = 1.0472f;      // Vertical, in radians. For kPerspective.
+  float ortho_size = 5;     // Half the visible height, for kOrthographic.
+  float near_plane = 0.1f;  // Meters. Nothing closer is visible.
+  float exposure = 0;       // Each step of 1 doubles the brightness.
+  Tonemapper tonemapper = Tonemapper::kNeutral;
+  int priority = 0;  // The camera with the highest one is used.
+};
+
+// Light from all around. A scene uses the first one in its hierarchy.
+struct Environment {
+  AssetRef hdri;       // Without one, a neutral gradient is used.
+  float rotation = 0;  // Around +Y, in radians.
+  float intensity = 1;
+  bool sky_visible = true;  // Otherwise the background is black.
+};
+
 struct MeshRenderer {
   AssetRef mesh;
   // By material slot of the mesh. Missing ones use a plain gray material.
@@ -44,6 +72,9 @@ struct SpotLight {
   float outer_angle = 0.5f;
   bool cast_shadows = false;
 };
+
+// What an orthographic camera sees ends at this distance, in meters.
+inline constexpr float kOrthographicDepth = 10'000;
 
 inline constexpr float kMaxLightRange = 1e6f;
 inline constexpr float kMaxLightIntensity = 1e9f;

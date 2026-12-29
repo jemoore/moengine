@@ -18,6 +18,10 @@ TEST(RendererComponentsTest, SurviveSaving) {
             MeshRenderer{
                 .mesh = mesh, .materials = {{}, mesh}, .cast_shadows = false});
   scene.Set(a, DirectionalLight{.intensity = 7});
+  scene.Set(a, Camera{.projection = Projection::kOrthographic,
+                      .tonemapper = Tonemapper::kAces,
+                      .priority = 3});
+  scene.Set(a, Environment{.hdri = mesh, .rotation = 2});
   const Entity b = scene.Create("b");
   scene.Set(b, PointLight{.color = {1, 0, 0.5f}});
   scene.Set(b, SpotLight{.inner_angle = 0.1f, .outer_angle = 1.5f});
