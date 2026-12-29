@@ -75,7 +75,7 @@ class GpuAssetsTest : public testing::Test {
     Mesh mesh;
     mesh.vertices.resize(3);
     for (uint32_t i = 0; i < triangles * 3; ++i) mesh.indices.push_back(i % 3);
-    mesh.submeshes = {{.index_count = triangles * 3}};
+    mesh.submeshes.push_back({.index_count = triangles * 3});
     return EncodeMesh(mesh);
   }
   static std::string TextureFile(uint32_t size) {

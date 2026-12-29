@@ -1,3 +1,7 @@
+# Seconds for a test program to list its tests, which happens during the build.
+# CMake's default of 5 is not enough when a CI machine is overloaded.
+set(MOENGINE_DISCOVERY_TIMEOUT 60)
+
 # moengine_add_module(<name> SOURCES ... [TESTS ...] [DEPENDS ...]
 #                     [PRIVATE_DEPENDS ...])
 #
@@ -31,7 +35,10 @@ function(moengine_add_module name)
                                PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     # Only to notice tests that hang. The fuzz tests take a minute in debug builds
     # on busy CI machines.
-    gtest_discover_tests(${target}_tests TEST_PREFIX "${name}."
-                         PROPERTIES TIMEOUT 180)
+    gtest_discover_tests(
+      ${target}_tests
+      TEST_PREFIX "${name}."
+      DISCOVERY_TIMEOUT ${MOENGINE_DISCOVERY_TIMEOUT}
+      PROPERTIES TIMEOUT 180)
   endif()
 endfunction()
