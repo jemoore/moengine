@@ -1,0 +1,71 @@
+prefab
+  "EmissiveStrengthTest"
+    "Cube4"
+        MeshRenderer {materials: [material/Emit4], mesh: mesh/Cube}
+    "MeterGrid"
+        MeshRenderer {materials: [material/FlatBackdrop], mesh: mesh/Plane}
+        Transform {position: [0, 0, -2]}
+    "Cube2"
+        MeshRenderer {materials: [material/Emit2], mesh: mesh/Cube.001}
+        Transform {position: [-3, 0, 0]}
+    "Cube1"
+        MeshRenderer {materials: [material/Emit1], mesh: mesh/Cube.002}
+        Transform {position: [-6, 0, 0]}
+    "Cube8"
+        MeshRenderer {materials: [material/Emit8], mesh: mesh/Cube.003}
+        Transform {position: [3, 0, 0]}
+    "Cube16"
+        MeshRenderer {materials: [material/Emit16], mesh: mesh/Cube.004}
+        Transform {position: [6, 0, 0]}
+material/Emit1
+  base_color: [0, 0, 0, 1]
+  emissive: [0.1, 0.5, 0.9]
+  roughness: 0.8
+material/Emit16
+  base_color: [0, 0, 0, 1]
+  emissive: [0.1, 0.5, 0.9]
+  emissive_strength: 16
+  roughness: 0.8
+material/Emit2
+  base_color: [0, 0, 0, 1]
+  emissive: [0.1, 0.5, 0.9]
+  emissive_strength: 2
+  roughness: 0.8
+material/Emit4
+  base_color: [0, 0, 0, 1]
+  emissive: [0.1, 0.5, 0.9]
+  emissive_strength: 4
+  roughness: 0.8
+material/Emit8
+  base_color: [0, 0, 0, 1]
+  emissive: [0.1, 0.5, 0.9]
+  emissive_strength: 8
+  roughness: 0.8
+material/FlatBackdrop
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/PlainGrid.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  roughness: 0.5
+mesh/Cube: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (1, 1, 1)
+mesh/Cube.001: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (1, 1, 1)
+mesh/Cube.002: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (1, 1, 1)
+mesh/Cube.003: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (1, 1, 1)
+mesh/Cube.004: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (1, 1, 1)
+mesh/Plane: 68 vertices
+  slot 0: 30 triangles, 30 face their normals, area 391.102
+    bounds (-8.003, -6.001, 0) to (8.001, 4.009, 3.999)
+    averages: normal (0, 0.085, 0.133), tangent (0.219, 0, 0), uv (10.516, -5.995), color (1, 1, 1)
+texture/PlainGrid.color: 256 x 256, sRGB

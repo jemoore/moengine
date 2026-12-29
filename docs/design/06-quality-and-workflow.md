@@ -23,6 +23,8 @@ All use GoogleTest and run through CTest.
 | Fuzz | Scene JSON, cooked formats, packages, glTF import, JSON-RPC messages | No |
 | Performance | Benchmark scenes against the budgets in 02 §10 | Yes |
 
+**Sample models.** 25 models from the Khronos glTF samples are in `editor/tests/gltf_samples/`. A text file for each describes the expected import: hierarchy, components, materials, and for meshes triangles, area, bounds and average vertex data. When they were added, a separate program that reads the files on its own confirmed the values. Golden images of the models follow with the renderer in M4.
+
 **Golden images.** Each scene renders at 512×512. GPUs round differently and place edges a little differently, so a pixel counts as different only if no neighbor in the other image matches it within 8 of 255 levels, or within 16 for a pixel that blends the colors around it. More than 0.1% of such pixels is a failure. A failure saves the actual, expected and difference images. Goldens change only with an explicit command, and the new images are looked at in review. If one tolerance can't cover all drivers, there may be one golden set per platform.
 
 **Coverage.** At least 85% of lines in `core`, `reflect`, `scene`, `script`, `assets` and the editor commands. Coverage is a floor, not evidence of quality.

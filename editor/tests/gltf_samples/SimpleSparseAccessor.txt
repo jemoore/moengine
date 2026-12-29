@@ -1,0 +1,8 @@
+prefab
+  "SimpleSparseAccessor"
+    "Node 0"
+        MeshRenderer {materials: [null], mesh: mesh/#0}
+mesh/#0: 14 vertices
+  slot 0: 12 triangles, 12 face their normals, area 12
+    bounds (0, 0, 0) to (6, 4, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)

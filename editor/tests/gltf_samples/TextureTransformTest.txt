@@ -1,0 +1,97 @@
+prefab
+  "TextureTransformTest"
+    "Offset U"
+        MeshRenderer {materials: [material/Offset U], mesh: mesh/Offset U}
+        Transform {position: [-1.1, 0.55, 0]}
+    "Offset V"
+        MeshRenderer {materials: [material/Offset V], mesh: mesh/Offset V}
+        Transform {position: [0, 0.55, 0]}
+    "Offset UV"
+        MeshRenderer {materials: [material/Offset UV], mesh: mesh/Offset UV}
+        Transform {position: [1.1, 0.55, 0]}
+    "Rotation"
+        MeshRenderer {materials: [material/Rotation], mesh: mesh/Rotation}
+        Transform {position: [-1.1, -0.55, 0]}
+      "Rotation - Correct"
+          MeshRenderer {materials: [material/Correct], mesh: mesh/Correct Marker}
+          Transform {position: [-0.079, -0.516, 0.01], scale: [0.15, 0.15, 0.15]}
+      "Rotation - Not Supported"
+          MeshRenderer {materials: [material/NotSupported], mesh: mesh/Not Supported Marker}
+          Transform {position: [0.278, -0.278, 0.01], scale: [0.15, 0.15, 0.15]}
+      "Rotation - Error"
+          MeshRenderer {materials: [material/Error], mesh: mesh/Error Marker}
+          Transform {position: [0.516, 0.079, 0.01], scale: [0.15, 0.15, 0.15]}
+    "Scale"
+        MeshRenderer {materials: [material/Scale], mesh: mesh/Scale}
+        Transform {position: [0, -0.55, 0]}
+      "Scale - Correct"
+          MeshRenderer {materials: [material/Correct], mesh: mesh/Correct Marker}
+          Transform {position: [0.019, -0.019, 0.01], scale: [0.1, 0.1, 0.1]}
+      "Scale - Not Supported"
+          MeshRenderer {materials: [material/NotSupported], mesh: mesh/Not Supported Marker}
+          Transform {position: [0.278, -0.278, 0.01], scale: [0.15, 0.15, 0.15]}
+    "All"
+        MeshRenderer {materials: [material/All], mesh: mesh/All}
+        Transform {position: [1.1, -0.55, 0]}
+      "All - Correct"
+          MeshRenderer {materials: [material/Correct], mesh: mesh/Correct Marker}
+          Transform {position: [-0.07, -0.25, 0.01], scale: [0.1, 0.1, 0.1]}
+material/All
+  base_color_texture: {filter: "linear", offset: [-0.2, -0.1], rotation: 0.3, scale: [1.5, 1.5], texture: texture/Arrow.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+material/Correct
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/Correct.png.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+material/Error
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/Error.png.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+material/NotSupported
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/NotSupported.png.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+material/Offset U
+  base_color_texture: {filter: "linear", offset: [0.5, 0], rotation: 0, scale: [1, 1], texture: texture/UV.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+material/Offset UV
+  base_color_texture: {filter: "linear", offset: [0.5, 0.5], rotation: 0, scale: [1, 1], texture: texture/UV.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+material/Offset V
+  base_color_texture: {filter: "linear", offset: [0, 0.5], rotation: 0, scale: [1, 1], texture: texture/UV.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+material/Rotation
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0.393, scale: [1, 1], texture: texture/Arrow.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+material/Scale
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1.5, 1.5], texture: texture/Arrow.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+mesh/All: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/Correct Marker: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/Error Marker: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/Not Supported Marker: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/Offset U: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.25, 0.25), color (1, 1, 1)
+mesh/Offset UV: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.25, 0.25), color (1, 1, 1)
+mesh/Offset V: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.25, 0.25), color (1, 1, 1)
+mesh/Rotation: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/Scale: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+texture/Arrow.png.color: 128 x 128, sRGB
+texture/Correct.png.color: 128 x 128, sRGB
+texture/Error.png.color: 128 x 128, sRGB
+texture/NotSupported.png.color: 128 x 128, sRGB
+texture/UV.png.color: 256 x 256, sRGB

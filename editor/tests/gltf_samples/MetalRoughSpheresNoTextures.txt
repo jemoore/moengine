@@ -1,0 +1,1257 @@
+prefab
+  "MetalRoughSpheresNoTextures"
+    "Gray Spheres"
+      "m0%"
+        "m0%_r0%"
+            MeshRenderer {materials: [material/mat_0], mesh: mesh/Sphere#0}
+        "m0%_r16%"
+            MeshRenderer {materials: [material/mat_1], mesh: mesh/Sphere#1}
+            Transform {position: [0.001, 0, 0]}
+        "m0%_r33%"
+            MeshRenderer {materials: [material/mat_2], mesh: mesh/Sphere#2}
+            Transform {position: [0.002, 0, 0]}
+        "m0%_r50%"
+            MeshRenderer {materials: [material/mat_3], mesh: mesh/Sphere#3}
+            Transform {position: [0.003, 0, 0]}
+        "m0%_r66%"
+            MeshRenderer {materials: [material/mat_4], mesh: mesh/Sphere#4}
+            Transform {position: [0.004, 0, 0]}
+        "m0%_r83%"
+            MeshRenderer {materials: [material/mat_5], mesh: mesh/Sphere#5}
+            Transform {position: [0.005, 0, 0]}
+        "m0%_r100%"
+            MeshRenderer {materials: [material/mat_6], mesh: mesh/Sphere#6}
+            Transform {position: [0.006, 0, 0]}
+      "m16%"
+        "m16%_r0%"
+            MeshRenderer {materials: [material/mat_7], mesh: mesh/Sphere#7}
+            Transform {position: [0, 0.001, 0]}
+        "m16%_r16%"
+            MeshRenderer {materials: [material/mat_8], mesh: mesh/Sphere#8}
+            Transform {position: [0.001, 0.001, 0]}
+        "m16%_r33%"
+            MeshRenderer {materials: [material/mat_9], mesh: mesh/Sphere#9}
+            Transform {position: [0.002, 0.001, 0]}
+        "m16%_r50%"
+            MeshRenderer {materials: [material/mat_10], mesh: mesh/Sphere#10}
+            Transform {position: [0.003, 0.001, 0]}
+        "m16%_r66%"
+            MeshRenderer {materials: [material/mat_11], mesh: mesh/Sphere#11}
+            Transform {position: [0.004, 0.001, 0]}
+        "m16%_r83%"
+            MeshRenderer {materials: [material/mat_12], mesh: mesh/Sphere#12}
+            Transform {position: [0.005, 0.001, 0]}
+        "m16%_r100%"
+            MeshRenderer {materials: [material/mat_13], mesh: mesh/Sphere#13}
+            Transform {position: [0.006, 0.001, 0]}
+      "m33%"
+        "m33%_r0%"
+            MeshRenderer {materials: [material/mat_14], mesh: mesh/Sphere#14}
+            Transform {position: [0, 0.002, 0]}
+        "m33%_r16%"
+            MeshRenderer {materials: [material/mat_15], mesh: mesh/Sphere#15}
+            Transform {position: [0.001, 0.002, 0]}
+        "m33%_r33%"
+            MeshRenderer {materials: [material/mat_16], mesh: mesh/Sphere#16}
+            Transform {position: [0.002, 0.002, 0]}
+        "m33%_r50%"
+            MeshRenderer {materials: [material/mat_17], mesh: mesh/Sphere#17}
+            Transform {position: [0.003, 0.002, 0]}
+        "m33%_r66%"
+            MeshRenderer {materials: [material/mat_18], mesh: mesh/Sphere#18}
+            Transform {position: [0.004, 0.002, 0]}
+        "m33%_r83%"
+            MeshRenderer {materials: [material/mat_19], mesh: mesh/Sphere#19}
+            Transform {position: [0.005, 0.002, 0]}
+        "m33%_r100%"
+            MeshRenderer {materials: [material/mat_20], mesh: mesh/Sphere#20}
+            Transform {position: [0.006, 0.002, 0]}
+      "m50%"
+        "m50%_r0%"
+            MeshRenderer {materials: [material/mat_21], mesh: mesh/Sphere#21}
+            Transform {position: [0, 0.003, 0]}
+        "m50%_r16%"
+            MeshRenderer {materials: [material/mat_22], mesh: mesh/Sphere#22}
+            Transform {position: [0.001, 0.003, 0]}
+        "m50%_r33%"
+            MeshRenderer {materials: [material/mat_23], mesh: mesh/Sphere#23}
+            Transform {position: [0.002, 0.003, 0]}
+        "m50%_r50%"
+            MeshRenderer {materials: [material/mat_24], mesh: mesh/Sphere#24}
+            Transform {position: [0.003, 0.003, 0]}
+        "m50%_r66%"
+            MeshRenderer {materials: [material/mat_25], mesh: mesh/Sphere#25}
+            Transform {position: [0.004, 0.003, 0]}
+        "m50%_r83%"
+            MeshRenderer {materials: [material/mat_26], mesh: mesh/Sphere#26}
+            Transform {position: [0.005, 0.003, 0]}
+        "m50%_r100%"
+            MeshRenderer {materials: [material/mat_27], mesh: mesh/Sphere#27}
+            Transform {position: [0.006, 0.003, 0]}
+      "m66%"
+        "m66%_r0%"
+            MeshRenderer {materials: [material/mat_28], mesh: mesh/Sphere#28}
+            Transform {position: [0, 0.004, 0]}
+        "m66%_r16%"
+            MeshRenderer {materials: [material/mat_29], mesh: mesh/Sphere#29}
+            Transform {position: [0.001, 0.004, 0]}
+        "m66%_r33%"
+            MeshRenderer {materials: [material/mat_30], mesh: mesh/Sphere#30}
+            Transform {position: [0.002, 0.004, 0]}
+        "m66%_r50%"
+            MeshRenderer {materials: [material/mat_31], mesh: mesh/Sphere#31}
+            Transform {position: [0.003, 0.004, 0]}
+        "m66%_r66%"
+            MeshRenderer {materials: [material/mat_32], mesh: mesh/Sphere#32}
+            Transform {position: [0.004, 0.004, 0]}
+        "m66%_r83%"
+            MeshRenderer {materials: [material/mat_33], mesh: mesh/Sphere#33}
+            Transform {position: [0.005, 0.004, 0]}
+        "m66%_r100%"
+            MeshRenderer {materials: [material/mat_34], mesh: mesh/Sphere#34}
+            Transform {position: [0.006, 0.004, 0]}
+      "m83%"
+        "m83%_r0%"
+            MeshRenderer {materials: [material/mat_35], mesh: mesh/Sphere#35}
+            Transform {position: [0, 0.005, 0]}
+        "m83%_r16%"
+            MeshRenderer {materials: [material/mat_36], mesh: mesh/Sphere#36}
+            Transform {position: [0.001, 0.005, 0]}
+        "m83%_r33%"
+            MeshRenderer {materials: [material/mat_37], mesh: mesh/Sphere#37}
+            Transform {position: [0.002, 0.005, 0]}
+        "m83%_r50%"
+            MeshRenderer {materials: [material/mat_38], mesh: mesh/Sphere#38}
+            Transform {position: [0.003, 0.005, 0]}
+        "m83%_r66%"
+            MeshRenderer {materials: [material/mat_39], mesh: mesh/Sphere#39}
+            Transform {position: [0.004, 0.005, 0]}
+        "m83%_r83%"
+            MeshRenderer {materials: [material/mat_40], mesh: mesh/Sphere#40}
+            Transform {position: [0.005, 0.005, 0]}
+        "m83%_r100%"
+            MeshRenderer {materials: [material/mat_41], mesh: mesh/Sphere#41}
+            Transform {position: [0.006, 0.005, 0]}
+      "m100%"
+        "m100%_r0%"
+            MeshRenderer {materials: [material/mat_42], mesh: mesh/Sphere#42}
+            Transform {position: [0, 0.006, 0]}
+        "m100%_r16%"
+            MeshRenderer {materials: [material/mat_43], mesh: mesh/Sphere#43}
+            Transform {position: [0.001, 0.006, 0]}
+        "m100%_r33%"
+            MeshRenderer {materials: [material/mat_44], mesh: mesh/Sphere#44}
+            Transform {position: [0.002, 0.006, 0]}
+        "m100%_r50%"
+            MeshRenderer {materials: [material/mat_45], mesh: mesh/Sphere#45}
+            Transform {position: [0.003, 0.006, 0]}
+        "m100%_r66%"
+            MeshRenderer {materials: [material/mat_46], mesh: mesh/Sphere#46}
+            Transform {position: [0.004, 0.006, 0]}
+        "m100%_r83%"
+            MeshRenderer {materials: [material/mat_47], mesh: mesh/Sphere#47}
+            Transform {position: [0.005, 0.006, 0]}
+        "m100%_r100%"
+            MeshRenderer {materials: [material/mat_48], mesh: mesh/Sphere#48}
+            Transform {position: [0.006, 0.006, 0]}
+    "Golden Spheres"
+      "g_m0%"
+        "g_m0%_r0%"
+            MeshRenderer {materials: [material/mat_49], mesh: mesh/Sphere#49}
+            Transform {position: [0, 0, -0.003]}
+        "g_m0%_r16%"
+            MeshRenderer {materials: [material/mat_50], mesh: mesh/Sphere#50}
+            Transform {position: [0.001, 0, -0.003]}
+        "g_m0%_r33%"
+            MeshRenderer {materials: [material/mat_51], mesh: mesh/Sphere#51}
+            Transform {position: [0.002, 0, -0.003]}
+        "g_m0%_r50%"
+            MeshRenderer {materials: [material/mat_52], mesh: mesh/Sphere#52}
+            Transform {position: [0.003, 0, -0.003]}
+        "g_m0%_r66%"
+            MeshRenderer {materials: [material/mat_53], mesh: mesh/Sphere#53}
+            Transform {position: [0.004, 0, -0.003]}
+        "g_m0%_r83%"
+            MeshRenderer {materials: [material/mat_54], mesh: mesh/Sphere#54}
+            Transform {position: [0.005, 0, -0.003]}
+        "g_m0%_r100%"
+            MeshRenderer {materials: [material/mat_55], mesh: mesh/Sphere#55}
+            Transform {position: [0.006, 0, -0.003]}
+      "g_m16%"
+        "g_m16%_r0%"
+            MeshRenderer {materials: [material/mat_56], mesh: mesh/Sphere#56}
+            Transform {position: [0, 0.001, -0.003]}
+        "g_m16%_r16%"
+            MeshRenderer {materials: [material/mat_57], mesh: mesh/Sphere#57}
+            Transform {position: [0.001, 0.001, -0.003]}
+        "g_m16%_r33%"
+            MeshRenderer {materials: [material/mat_58], mesh: mesh/Sphere#58}
+            Transform {position: [0.002, 0.001, -0.003]}
+        "g_m16%_r50%"
+            MeshRenderer {materials: [material/mat_59], mesh: mesh/Sphere#59}
+            Transform {position: [0.003, 0.001, -0.003]}
+        "g_m16%_r66%"
+            MeshRenderer {materials: [material/mat_60], mesh: mesh/Sphere#60}
+            Transform {position: [0.004, 0.001, -0.003]}
+        "g_m16%_r83%"
+            MeshRenderer {materials: [material/mat_61], mesh: mesh/Sphere#61}
+            Transform {position: [0.005, 0.001, -0.003]}
+        "g_m16%_r100%"
+            MeshRenderer {materials: [material/mat_62], mesh: mesh/Sphere#62}
+            Transform {position: [0.006, 0.001, -0.003]}
+      "g_m33%"
+        "g_m33%_r0%"
+            MeshRenderer {materials: [material/mat_63], mesh: mesh/Sphere#63}
+            Transform {position: [0, 0.002, -0.003]}
+        "g_m33%_r16%"
+            MeshRenderer {materials: [material/mat_64], mesh: mesh/Sphere#64}
+            Transform {position: [0.001, 0.002, -0.003]}
+        "g_m33%_r33%"
+            MeshRenderer {materials: [material/mat_65], mesh: mesh/Sphere#65}
+            Transform {position: [0.002, 0.002, -0.003]}
+        "g_m33%_r50%"
+            MeshRenderer {materials: [material/mat_66], mesh: mesh/Sphere#66}
+            Transform {position: [0.003, 0.002, -0.003]}
+        "g_m33%_r66%"
+            MeshRenderer {materials: [material/mat_67], mesh: mesh/Sphere#67}
+            Transform {position: [0.004, 0.002, -0.003]}
+        "g_m33%_r83%"
+            MeshRenderer {materials: [material/mat_68], mesh: mesh/Sphere#68}
+            Transform {position: [0.005, 0.002, -0.003]}
+        "g_m33%_r100%"
+            MeshRenderer {materials: [material/mat_69], mesh: mesh/Sphere#69}
+            Transform {position: [0.006, 0.002, -0.003]}
+      "g_m50%"
+        "g_m50%_r0%"
+            MeshRenderer {materials: [material/mat_70], mesh: mesh/Sphere#70}
+            Transform {position: [0, 0.003, -0.003]}
+        "g_m50%_r16%"
+            MeshRenderer {materials: [material/mat_71], mesh: mesh/Sphere#71}
+            Transform {position: [0.001, 0.003, -0.003]}
+        "g_m50%_r33%"
+            MeshRenderer {materials: [material/mat_72], mesh: mesh/Sphere#72}
+            Transform {position: [0.002, 0.003, -0.003]}
+        "g_m50%_r50%"
+            MeshRenderer {materials: [material/mat_73], mesh: mesh/Sphere#73}
+            Transform {position: [0.003, 0.003, -0.003]}
+        "g_m50%_r66%"
+            MeshRenderer {materials: [material/mat_74], mesh: mesh/Sphere#74}
+            Transform {position: [0.004, 0.003, -0.003]}
+        "g_m50%_r83%"
+            MeshRenderer {materials: [material/mat_75], mesh: mesh/Sphere#75}
+            Transform {position: [0.005, 0.003, -0.003]}
+        "g_m50%_r100%"
+            MeshRenderer {materials: [material/mat_76], mesh: mesh/Sphere#76}
+            Transform {position: [0.006, 0.003, -0.003]}
+      "g_m66%"
+        "g_m66%_r0%"
+            MeshRenderer {materials: [material/mat_77], mesh: mesh/Sphere#77}
+            Transform {position: [0, 0.004, -0.003]}
+        "g_m66%_r16%"
+            MeshRenderer {materials: [material/mat_78], mesh: mesh/Sphere#78}
+            Transform {position: [0.001, 0.004, -0.003]}
+        "g_m66%_r33%"
+            MeshRenderer {materials: [material/mat_79], mesh: mesh/Sphere#79}
+            Transform {position: [0.002, 0.004, -0.003]}
+        "g_m66%_r50%"
+            MeshRenderer {materials: [material/mat_80], mesh: mesh/Sphere#80}
+            Transform {position: [0.003, 0.004, -0.003]}
+        "g_m66%_r66%"
+            MeshRenderer {materials: [material/mat_81], mesh: mesh/Sphere#81}
+            Transform {position: [0.004, 0.004, -0.003]}
+        "g_m66%_r83%"
+            MeshRenderer {materials: [material/mat_82], mesh: mesh/Sphere#82}
+            Transform {position: [0.005, 0.004, -0.003]}
+        "g_m66%_r100%"
+            MeshRenderer {materials: [material/mat_83], mesh: mesh/Sphere#83}
+            Transform {position: [0.006, 0.004, -0.003]}
+      "g_m83%"
+        "g_m83%_r0%"
+            MeshRenderer {materials: [material/mat_84], mesh: mesh/Sphere#84}
+            Transform {position: [0, 0.005, -0.003]}
+        "g_m83%_r16%"
+            MeshRenderer {materials: [material/mat_85], mesh: mesh/Sphere#85}
+            Transform {position: [0.001, 0.005, -0.003]}
+        "g_m83%_r33%"
+            MeshRenderer {materials: [material/mat_86], mesh: mesh/Sphere#86}
+            Transform {position: [0.002, 0.005, -0.003]}
+        "g_m83%_r50%"
+            MeshRenderer {materials: [material/mat_87], mesh: mesh/Sphere#87}
+            Transform {position: [0.003, 0.005, -0.003]}
+        "g_m83%_r66%"
+            MeshRenderer {materials: [material/mat_88], mesh: mesh/Sphere#88}
+            Transform {position: [0.004, 0.005, -0.003]}
+        "g_m83%_r83%"
+            MeshRenderer {materials: [material/mat_89], mesh: mesh/Sphere#89}
+            Transform {position: [0.005, 0.005, -0.003]}
+        "g_m83%_r100%"
+            MeshRenderer {materials: [material/mat_90], mesh: mesh/Sphere#90}
+            Transform {position: [0.006, 0.005, -0.003]}
+      "g_m100%"
+        "g_m100%_r0%"
+            MeshRenderer {materials: [material/mat_91], mesh: mesh/Sphere#91}
+            Transform {position: [0, 0.006, -0.003]}
+        "g_m100%_r16%"
+            MeshRenderer {materials: [material/mat_92], mesh: mesh/Sphere#92}
+            Transform {position: [0.001, 0.006, -0.003]}
+        "g_m100%_r33%"
+            MeshRenderer {materials: [material/mat_93], mesh: mesh/Sphere#93}
+            Transform {position: [0.002, 0.006, -0.003]}
+        "g_m100%_r50%"
+            MeshRenderer {materials: [material/mat_94], mesh: mesh/Sphere#94}
+            Transform {position: [0.003, 0.006, -0.003]}
+        "g_m100%_r66%"
+            MeshRenderer {materials: [material/mat_95], mesh: mesh/Sphere#95}
+            Transform {position: [0.004, 0.006, -0.003]}
+        "g_m100%_r83%"
+            MeshRenderer {materials: [material/mat_96], mesh: mesh/Sphere#96}
+            Transform {position: [0.005, 0.006, -0.003]}
+        "g_m100%_r100%"
+            MeshRenderer {materials: [material/mat_97], mesh: mesh/Sphere#97}
+            Transform {position: [0.006, 0.006, -0.003]}
+    "Labels"
+      "Metal"
+          MeshRenderer {materials: [null], mesh: mesh/Metal}
+          Transform {position: [-0.001, 0.007, 0], rotation: [-0.5, 0.5, 0.5, -0.5]}
+      "Non-metal"
+          MeshRenderer {materials: [null], mesh: mesh/Non-metal}
+          Transform {position: [-0.001, -0.001, 0], rotation: [-0.5, 0.5, 0.5, -0.5]}
+      "Smooth"
+          MeshRenderer {materials: [null], mesh: mesh/Smooth}
+          Transform {position: [-0.001, -0.001, 0], rotation: [0.707, 0, 0, 0.707]}
+      "Rough"
+          MeshRenderer {materials: [null], mesh: mesh/Rough}
+          Transform {position: [0.007, -0.001, 0], rotation: [0.707, 0, 0, 0.707]}
+material/mat_0
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  roughness: 0
+material/mat_1
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  roughness: 0.167
+material/mat_10
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.167
+  roughness: 0.5
+material/mat_11
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.167
+  roughness: 0.667
+material/mat_12
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.167
+  roughness: 0.833
+material/mat_13
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.167
+material/mat_14
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.333
+  roughness: 0
+material/mat_15
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.333
+  roughness: 0.167
+material/mat_16
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.333
+  roughness: 0.333
+material/mat_17
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.333
+  roughness: 0.5
+material/mat_18
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.333
+  roughness: 0.667
+material/mat_19
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.333
+  roughness: 0.833
+material/mat_2
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  roughness: 0.333
+material/mat_20
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.333
+material/mat_21
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.5
+  roughness: 0
+material/mat_22
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.5
+  roughness: 0.167
+material/mat_23
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.5
+  roughness: 0.333
+material/mat_24
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.5
+  roughness: 0.5
+material/mat_25
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.5
+  roughness: 0.667
+material/mat_26
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.5
+  roughness: 0.833
+material/mat_27
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.5
+material/mat_28
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.667
+  roughness: 0
+material/mat_29
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.667
+  roughness: 0.167
+material/mat_3
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  roughness: 0.5
+material/mat_30
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.667
+  roughness: 0.333
+material/mat_31
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.667
+  roughness: 0.5
+material/mat_32
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.667
+  roughness: 0.667
+material/mat_33
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.667
+  roughness: 0.833
+material/mat_34
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.667
+material/mat_35
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.833
+  roughness: 0
+material/mat_36
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.833
+  roughness: 0.167
+material/mat_37
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.833
+  roughness: 0.333
+material/mat_38
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.833
+  roughness: 0.5
+material/mat_39
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.833
+  roughness: 0.667
+material/mat_4
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  roughness: 0.667
+material/mat_40
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.833
+  roughness: 0.833
+material/mat_41
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.833
+material/mat_42
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 1
+  roughness: 0
+material/mat_43
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 1
+  roughness: 0.167
+material/mat_44
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 1
+  roughness: 0.333
+material/mat_45
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 1
+  roughness: 0.5
+material/mat_46
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 1
+  roughness: 0.667
+material/mat_47
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 1
+  roughness: 0.833
+material/mat_48
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 1
+material/mat_49
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  roughness: 0
+material/mat_5
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  roughness: 0.833
+material/mat_50
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  roughness: 0.167
+material/mat_51
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  roughness: 0.333
+material/mat_52
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  roughness: 0.5
+material/mat_53
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  roughness: 0.667
+material/mat_54
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  roughness: 0.833
+material/mat_55
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+material/mat_56
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.167
+  roughness: 0
+material/mat_57
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.167
+  roughness: 0.167
+material/mat_58
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.167
+  roughness: 0.333
+material/mat_59
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.167
+  roughness: 0.5
+material/mat_6
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+material/mat_60
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.167
+  roughness: 0.667
+material/mat_61
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.167
+  roughness: 0.833
+material/mat_62
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.167
+material/mat_63
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.333
+  roughness: 0
+material/mat_64
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.333
+  roughness: 0.167
+material/mat_65
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.333
+  roughness: 0.333
+material/mat_66
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.333
+  roughness: 0.5
+material/mat_67
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.333
+  roughness: 0.667
+material/mat_68
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.333
+  roughness: 0.833
+material/mat_69
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.333
+material/mat_7
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.167
+  roughness: 0
+material/mat_70
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.5
+  roughness: 0
+material/mat_71
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.5
+  roughness: 0.167
+material/mat_72
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.5
+  roughness: 0.333
+material/mat_73
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.5
+  roughness: 0.5
+material/mat_74
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.5
+  roughness: 0.667
+material/mat_75
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.5
+  roughness: 0.833
+material/mat_76
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.5
+material/mat_77
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.667
+  roughness: 0
+material/mat_78
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.667
+  roughness: 0.167
+material/mat_79
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.667
+  roughness: 0.333
+material/mat_8
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.167
+  roughness: 0.167
+material/mat_80
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.667
+  roughness: 0.5
+material/mat_81
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.667
+  roughness: 0.667
+material/mat_82
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.667
+  roughness: 0.833
+material/mat_83
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.667
+material/mat_84
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.833
+  roughness: 0
+material/mat_85
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.833
+  roughness: 0.167
+material/mat_86
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.833
+  roughness: 0.333
+material/mat_87
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.833
+  roughness: 0.5
+material/mat_88
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.833
+  roughness: 0.667
+material/mat_89
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.833
+  roughness: 0.833
+material/mat_9
+  base_color: [0.604, 0.604, 0.604, 1]
+  double_sided: true
+  metallic: 0.167
+  roughness: 0.333
+material/mat_90
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 0.833
+material/mat_91
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 1
+  roughness: 0
+material/mat_92
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 1
+  roughness: 0.167
+material/mat_93
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 1
+  roughness: 0.333
+material/mat_94
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 1
+  roughness: 0.5
+material/mat_95
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 1
+  roughness: 0.667
+material/mat_96
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 1
+  roughness: 0.833
+material/mat_97
+  base_color: [0.604, 0.44, 0.012, 1]
+  double_sided: true
+  metallic: 1
+mesh/Metal: 289 vertices
+  slot 0: 43 triangles, 43 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 82 triangles, 82 face their normals, area 0
+    bounds (0, 0, 0) to (0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 49 triangles, 49 face their normals, area 0
+    bounds (0.001, 0, 0) to (0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 92 triangles, 92 face their normals, area 0
+    bounds (0.001, 0, 0) to (0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 17 triangles, 17 face their normals, area 0
+    bounds (0.001, 0, 0) to (0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Non-metal: 502 vertices
+  slot 0: 33 triangles, 33 face their normals, area 0
+    bounds (-0.003, 0, 0) to (-0.002, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 86 triangles, 86 face their normals, area 0
+    bounds (-0.002, 0, 0) to (-0.002, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 59 triangles, 59 face their normals, area 0
+    bounds (-0.002, 0, 0) to (-0.002, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 2 triangles, 2 face their normals, area 0
+    bounds (-0.002, 0, 0) to (-0.002, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 70 triangles, 70 face their normals, area 0
+    bounds (-0.001, 0, 0) to (-0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 82 triangles, 82 face their normals, area 0
+    bounds (-0.001, 0, 0) to (-0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 49 triangles, 49 face their normals, area 0
+    bounds (-0.001, 0, 0) to (-0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 92 triangles, 92 face their normals, area 0
+    bounds (-0.001, 0, 0) to (0, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 17 triangles, 17 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Rough: 373 vertices
+  slot 0: 80 triangles, 80 face their normals, area 0
+    bounds (-0.001, 0, 0) to (-0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 86 triangles, 86 face their normals, area 0
+    bounds (-0.001, 0, 0) to (-0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 48 triangles, 48 face their normals, area 0
+    bounds (-0.001, 0, 0) to (-0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 96 triangles, 96 face their normals, area 0
+    bounds (-0.001, 0, 0) to (0, 0, 0.001)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 59 triangles, 59 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Smooth: 475 vertices
+  slot 0: 117 triangles, 117 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 70 triangles, 70 face their normals, area 0
+    bounds (0, 0, 0) to (0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 86 triangles, 86 face their normals, area 0
+    bounds (0.001, 0, 0) to (0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 86 triangles, 86 face their normals, area 0
+    bounds (0.001, 0, 0) to (0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 49 triangles, 49 face their normals, area 0
+    bounds (0.001, 0, 0) to (0.001, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+  slot 0: 59 triangles, 59 face their normals, area 0
+    bounds (0.002, 0, 0) to (0.002, 0, 0)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#0: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#1: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#10: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#11: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#12: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#13: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#14: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#15: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#16: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#17: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#18: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#19: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#2: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#20: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#21: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#22: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#23: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#24: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#25: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#26: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#27: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#28: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#29: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#3: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#30: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#31: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#32: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#33: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#34: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#35: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#36: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#37: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#38: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#39: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#4: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#40: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#41: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#42: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#43: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#44: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#45: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#46: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#47: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#48: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#49: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#5: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#50: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#51: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#52: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#53: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#54: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#55: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#56: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#57: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#58: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#59: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#6: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#60: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#61: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#62: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#63: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#64: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#65: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#66: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#67: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#68: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#69: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#7: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#70: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#71: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#72: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#73: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#74: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#75: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#76: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#77: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#78: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#79: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#8: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#80: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#81: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#82: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#83: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#84: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#85: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#86: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#87: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#88: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#89: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#9: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#90: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#91: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#92: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#93: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#94: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#95: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#96: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/Sphere#97: 5374 vertices
+  slot 0: 10600 triangles, 10598 face their normals, area 0
+    bounds (0, 0, 0) to (0, 0, 0)
+    averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)

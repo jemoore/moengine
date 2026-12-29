@@ -1,0 +1,167 @@
+prefab
+  "TextureEncodingTest"
+    "Node 0"
+        Transform {position: [-4.75, -6, 0]}
+      "Node 1"
+          MeshRenderer {materials: [material/#0], mesh: mesh/#0}
+          Transform {position: [2, 8, 0]}
+      "Node 2"
+          MeshRenderer {materials: [material/#1], mesh: mesh/#1}
+          Transform {position: [5, 8, 0]}
+      "Node 3"
+          MeshRenderer {materials: [material/#2], mesh: mesh/#2}
+          Transform {position: [8, 8, 0]}
+      "Node 4"
+          MeshRenderer {materials: [material/#3], mesh: mesh/#3}
+          Transform {position: [11, 8, 0]}
+      "Node 5"
+          MeshRenderer {materials: [material/#4], mesh: mesh/#4}
+          Transform {position: [2, 5, 0]}
+      "Node 6"
+          MeshRenderer {materials: [material/#5], mesh: mesh/#5}
+          Transform {position: [5, 5, 0]}
+      "Node 7"
+          MeshRenderer {materials: [material/#6], mesh: mesh/#6}
+          Transform {position: [8, 5, 0]}
+      "Node 8"
+          MeshRenderer {materials: [material/#7], mesh: mesh/#7}
+          Transform {position: [11, 5, 0]}
+      "Node 9"
+          MeshRenderer {materials: [material/#8], mesh: mesh/#8}
+          Transform {position: [2, 2, 0]}
+      "Node 10"
+          MeshRenderer {materials: [material/#9], mesh: mesh/#9}
+          Transform {position: [5, 2, 0]}
+      "Node 11"
+          MeshRenderer {materials: [material/#10], mesh: mesh/#10}
+          Transform {position: [8, 2, 0]}
+      "Node 12"
+          MeshRenderer {materials: [material/#11], mesh: mesh/#11}
+          Transform {position: [11, 2, 0]}
+      "Node 13"
+          MeshRenderer {materials: [material/#12], mesh: mesh/#12}
+          Transform {position: [0.5, 9, -1], scale: [12, 3, 1]}
+      "Node 14"
+          MeshRenderer {materials: [material/#13], mesh: mesh/#13}
+          Transform {position: [0, 0, -1], rotation: [0, 0, 0.707, 0.707], scale: [12, 3, 1]}
+material/#0
+  base_color: [0, 0.246, 0, 1]
+  metallic: 1
+material/#1
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#0.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  metallic: 1
+material/#10
+  metallic: 1
+  metallic_roughness_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#4.data, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+material/#11
+  metallic: 1
+  metallic_roughness_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#5.data, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+material/#12
+  alpha_mode: "mask"
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#6.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+  double_sided: true
+  emissive: [1, 1, 1]
+  emissive_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#6.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+  metallic: 1
+material/#13
+  alpha_mode: "mask"
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#7.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  double_sided: true
+  emissive: [1, 1, 1]
+  emissive_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#7.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  metallic: 1
+material/#2
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#1.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  metallic: 1
+material/#3
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#2.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  metallic: 1
+material/#4
+  base_color: [0, 0, 0, 1]
+  emissive: [0, 0.246, 0]
+  metallic: 1
+material/#5
+  base_color: [0, 0, 0, 1]
+  emissive: [1, 1, 1]
+  emissive_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#0.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  metallic: 1
+material/#6
+  base_color: [0, 0, 0, 1]
+  emissive: [1, 1, 1]
+  emissive_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#1.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  metallic: 1
+material/#7
+  base_color: [0, 0, 0, 1]
+  emissive: [1, 1, 1]
+  emissive_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#2.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  metallic: 1
+material/#8
+  metallic: 1
+  roughness: 0.533
+material/#9
+  metallic: 1
+  metallic_roughness_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#3.data, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+mesh/#0: 162 vertices
+  slot 0: 320 triangles, 320 face their normals, area 12.329
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0.785, 0.01, 0), uv (0, 0), color (1, 1, 1)
+mesh/#1: 205 vertices
+  slot 0: 320 triangles, 320 face their normals, area 12.329
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0, 0, 0), uv (0.5, 0.764), color (1, 1, 1)
+mesh/#10: 205 vertices
+  slot 0: 320 triangles, 320 face their normals, area 12.329
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0, 0, 0), uv (0.5, 0.764), color (1, 1, 1)
+mesh/#11: 205 vertices
+  slot 0: 320 triangles, 320 face their normals, area 12.329
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0, 0, 0), uv (0.5, 0.764), color (1, 1, 1)
+mesh/#12: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (0, 0, 0) to (1, 1, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/#13: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (0, 0, 0) to (1, 1, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/#2: 205 vertices
+  slot 0: 320 triangles, 320 face their normals, area 12.329
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0, 0, 0), uv (0.5, 0.764), color (1, 1, 1)
+mesh/#3: 205 vertices
+  slot 0: 320 triangles, 320 face their normals, area 12.329
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0, 0, 0), uv (0.5, 0.764), color (1, 1, 1)
+mesh/#4: 162 vertices
+  slot 0: 320 triangles, 320 face their normals, area 12.329
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0.785, 0.01, 0), uv (0, 0), color (1, 1, 1)
+mesh/#5: 205 vertices
+  slot 0: 320 triangles, 320 face their normals, area 12.329
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0, 0, 0), uv (0.5, 0.764), color (1, 1, 1)
+mesh/#6: 205 vertices
+  slot 0: 320 triangles, 320 face their normals, area 12.329
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0, 0, 0), uv (0.5, 0.764), color (1, 1, 1)
+mesh/#7: 205 vertices
+  slot 0: 320 triangles, 320 face their normals, area 12.329
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0, 0, 0), uv (0.5, 0.764), color (1, 1, 1)
+mesh/#8: 162 vertices
+  slot 0: 320 triangles, 320 face their normals, area 12.329
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0.785, 0.01, 0), uv (0, 0), color (1, 1, 1)
+mesh/#9: 205 vertices
+  slot 0: 320 triangles, 320 face their normals, area 12.329
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0, 0, 0), uv (0.5, 0.764), color (1, 1, 1)
+texture/#0.color: 1 x 1, sRGB
+texture/#1.color: 1 x 1, sRGB
+texture/#2.color: 1 x 1, sRGB
+texture/#3.data: 1 x 1, linear
+texture/#4.data: 1 x 1, linear
+texture/#5.data: 1 x 1, linear
+texture/#6.color: 1024 x 256, sRGB
+texture/#7.color: 1024 x 256, sRGB

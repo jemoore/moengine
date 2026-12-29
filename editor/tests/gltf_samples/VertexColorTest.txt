@@ -1,0 +1,25 @@
+prefab
+  "VertexColorTest"
+    "Labels"
+        MeshRenderer {materials: [material/Label_Mat], mesh: mesh/LabelMesh}
+        Transform {position: [0, 0, 0.913], rotation: [0.707, 0, 0, 0.707]}
+    "VertexColorTest"
+        MeshRenderer {materials: [material/VC_Checks_Mat], mesh: mesh/VertexColorTestMesh}
+        Transform {scale: [1, 1, 0.074]}
+material/Label_Mat
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#0.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  double_sided: true
+  roughness: 0.9
+material/VC_Checks_Mat
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#1.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  roughness: 0.9
+mesh/LabelMesh: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 0.517
+    bounds (-0.705, -0.851, -0.961) to (0.755, -0.851, 0.975)
+    averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0.312, 0.464), color (1, 1, 1)
+mesh/VertexColorTestMesh: 48 vertices
+  slot 0: 24 triangles, 24 face their normals, area 12.033
+    bounds (-1, -1, -0.172) to (1, 1, 0.487)
+    averages: normal (0, 0, 0.5), tangent (0.833, 0.167, 0), uv (0.623, 0.608), color (0.647, 0.647, 0.647)
+texture/#0.color: 256 x 256, sRGB
+texture/#1.color: 256 x 256, sRGB

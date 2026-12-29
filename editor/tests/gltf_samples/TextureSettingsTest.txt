@@ -1,0 +1,98 @@
+prefab
+  "TextureSettingsTest"
+    "Node 0"
+        Transform {rotation: [-0.707, 0, 0, 0.707]}
+      "Node 10"
+          MeshRenderer {materials: [material/LabelMaterial], mesh: mesh/LabelMesh}
+      "Node 9"
+          MeshRenderer {materials: [material/SingleSidedMaterial], mesh: mesh/SingleSidedMesh}
+      "Node 8"
+          MeshRenderer {materials: [material/DoubleSidedMaterial], mesh: mesh/DoubleSidedMesh}
+      "Node 7"
+          MeshRenderer {materials: [material/TextureClampMaterialS], mesh: mesh/TextureClampMeshS}
+      "Node 6"
+          MeshRenderer {materials: [material/TextureRepeatMaterialS], mesh: mesh/TextureRepeatMeshS}
+      "Node 5"
+          MeshRenderer {materials: [material/BackgroundMaterial], mesh: mesh/BackgroundMesh}
+      "Node 4"
+          MeshRenderer {materials: [material/TextureClampMaterialT], mesh: mesh/TextureClampMeshT}
+      "Node 3"
+          MeshRenderer {materials: [material/TextureRepeatMaterialT], mesh: mesh/TextureRepeatMeshT}
+      "Node 2"
+          MeshRenderer {materials: [material/TextureMirrorMaterialS], mesh: mesh/TextureMirrorMeshS}
+      "Node 1"
+          MeshRenderer {materials: [material/TextureMirrorMaterialT], mesh: mesh/TextureMirrorMeshT}
+material/BackgroundMaterial
+  base_color: [0.089, 0.179, 0.64, 1]
+  roughness: 0.9
+material/DoubleSidedMaterial
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#1.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  double_sided: true
+  roughness: 0.9
+material/LabelMaterial
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#2.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  roughness: 0.9
+material/SingleSidedMaterial
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#1.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  roughness: 0.9
+material/TextureClampMaterialS
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#1.color, uv_set: 0, wrap_u: "clamp", wrap_v: "repeat"}
+  roughness: 0.9
+material/TextureClampMaterialT
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#0.color, uv_set: 0, wrap_u: "repeat", wrap_v: "clamp"}
+  roughness: 0.9
+material/TextureMirrorMaterialS
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#1.color, uv_set: 0, wrap_u: "mirror", wrap_v: "repeat"}
+  roughness: 0.9
+material/TextureMirrorMaterialT
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#0.color, uv_set: 0, wrap_u: "repeat", wrap_v: "mirror"}
+  roughness: 0.9
+material/TextureRepeatMaterialS
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#1.color, uv_set: 0, wrap_u: "repeat", wrap_v: "clamp"}
+  roughness: 0.9
+material/TextureRepeatMaterialT
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#0.color, uv_set: 0, wrap_u: "clamp", wrap_v: "repeat"}
+  roughness: 0.9
+mesh/BackgroundMesh: 8 vertices
+  slot 0: 4 triangles, 4 face their normals, area 207.955
+    bounds (-5.162, 0.1, -5.619) to (5.162, 0.15, 4.454)
+    averages: normal (0, 0, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/DoubleSidedMesh: 12 vertices
+  slot 0: 6 triangles, 6 face their normals, area 2.43
+    bounds (0.005, -0.1, 1.07) to (3.051, 0, 1.97)
+    averages: normal (0, -0.333, 0), tangent (1, 0, 0), uv (0.451, 0.688), color (1, 1, 1)
+mesh/LabelMesh: 64 vertices
+  slot 0: 32 triangles, 32 face their normals, area 26.07
+    bounds (-4.567, 0, -5.088) to (4.655, 0, 3.96)
+    averages: normal (0, -1, 0), tangent (1, 0, 0), uv (0.524, 0.532), color (1, 1, 1)
+mesh/SingleSidedMesh: 12 vertices
+  slot 0: 6 triangles, 6 face their normals, area 2.43
+    bounds (0.005, -0.1, 2.095) to (3.051, 0, 2.995)
+    averages: normal (0, -0.333, 0), tangent (0.333, 0, 0), uv (0.45, 0.685), color (1, 1, 1)
+mesh/TextureClampMeshS: 8 vertices
+  slot 0: 4 triangles, 4 face their normals, area 1.62
+    bounds (0.005, 0, 0.017) to (3.051, 0, 0.917)
+    averages: normal (0, -1, 0), tangent (1, 0, 0), uv (1.244, 0.29), color (1, 1, 1)
+mesh/TextureClampMeshT: 8 vertices
+  slot 0: 4 triangles, 4 face their normals, area 1.62
+    bounds (0.005, 0, -1.02) to (3.051, 0, -0.12)
+    averages: normal (0, -1, 0), tangent (1, 0, 0), uv (0.332, -0.245), color (1, 1, 1)
+mesh/TextureMirrorMeshS: 8 vertices
+  slot 0: 4 triangles, 4 face their normals, area 1.62
+    bounds (0.005, 0, -4.128) to (3.051, 0, -3.228)
+    averages: normal (0, -1, 0), tangent (0, 0, 0), uv (0.999, 0.686), color (1, 1, 1)
+mesh/TextureMirrorMeshT: 8 vertices
+  slot 0: 4 triangles, 4 face their normals, area 1.62
+    bounds (0.005, 0, -5.165) to (3.051, 0, -4.265)
+    averages: normal (0, -1, 0), tangent (1, 0, 0), uv (0.671, 0.002), color (1, 1, 1)
+mesh/TextureRepeatMeshS: 8 vertices
+  slot 0: 4 triangles, 4 face their normals, area 1.62
+    bounds (0.005, 0, -2.054) to (3.051, 0, -1.154)
+    averages: normal (0, -1, 0), tangent (1, 0, 0), uv (0.841, 0.685), color (1, 1, 1)
+mesh/TextureRepeatMeshT: 8 vertices
+  slot 0: 4 triangles, 4 face their normals, area 1.62
+    bounds (0.005, 0, -3.091) to (3.051, 0, -2.191)
+    averages: normal (0, -1, 0), tangent (1, 0, 0), uv (0.669, 0.167), color (1, 1, 1)
+texture/#0.color: 512 x 512, sRGB
+texture/#1.color: 512 x 512, sRGB
+texture/#2.color: 256 x 256, sRGB

@@ -1,0 +1,24 @@
+prefab
+  "UnlitTest"
+    "Orange Object"
+        MeshRenderer {materials: [material/Orange], mesh: mesh/Orange Mesh}
+        Transform {position: [-1.2, 0, 0]}
+    "Blue Object"
+        MeshRenderer {materials: [material/Blue], mesh: mesh/Blue Mesh}
+        Transform {position: [1.2, 0, 0]}
+material/Blue
+  base_color: [0, 0.218, 1, 1]
+  metallic: 1
+  unlit: true
+material/Orange
+  base_color: [1, 0.218, 0, 1]
+  metallic: 1
+  unlit: true
+mesh/Blue Mesh: 96 vertices
+  slot 0: 44 triangles, 44 face their normals, area 18.979
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0.769, 0.091, 0), uv (0, 0), color (1, 1, 1)
+mesh/Orange Mesh: 96 vertices
+  slot 0: 44 triangles, 44 face their normals, area 18.979
+    bounds (-1, -1, -1) to (1, 1, 1)
+    averages: normal (0, 0, 0), tangent (0.769, 0.091, 0), uv (0, 0), color (1, 1, 1)

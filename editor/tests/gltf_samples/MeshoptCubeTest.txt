@@ -1,0 +1,307 @@
+warning: skins and animations are not supported yet
+prefab
+  "MeshoptCubeTest"
+    "RowLabel_0"
+        MeshRenderer {materials: [material/RowLabel_0_Mat], mesh: mesh/RowLabel_0_Mesh}
+        Transform {position: [-4.5, 16, 0], scale: [3.2, 1.6, 1]}
+    "RowLabel_1"
+        MeshRenderer {materials: [material/RowLabel_1_Mat], mesh: mesh/RowLabel_1_Mesh}
+        Transform {position: [-4.5, 12, 0], scale: [3.2, 1.6, 1]}
+    "RowLabel_2"
+        MeshRenderer {materials: [material/RowLabel_2_Mat], mesh: mesh/RowLabel_2_Mesh}
+        Transform {position: [-4.5, 8, 0], scale: [3.2, 1.6, 1]}
+    "RowLabel_3"
+        MeshRenderer {materials: [material/RowLabel_3_Mat], mesh: mesh/RowLabel_3_Mesh}
+        Transform {position: [-4.5, 4, 0], scale: [3.2, 1.6, 1]}
+    "RowLabel_4"
+        MeshRenderer {materials: [material/RowLabel_4_Mat], mesh: mesh/RowLabel_4_Mesh}
+        Transform {position: [-4.5, 0, 0], scale: [3.2, 1.6, 1]}
+    "ColLabel_0"
+        MeshRenderer {materials: [material/ColLabel_0_Mat], mesh: mesh/ColLabel_0_Mesh}
+        Transform {position: [0, 19, 0], scale: [3.2, 1.6, 1]}
+    "ColLabel_1"
+        MeshRenderer {materials: [material/ColLabel_1_Mat], mesh: mesh/ColLabel_1_Mesh}
+        Transform {position: [4, 19, 0], scale: [3.2, 1.6, 1]}
+    "ColLabel_2"
+        MeshRenderer {materials: [material/ColLabel_2_Mat], mesh: mesh/ColLabel_2_Mesh}
+        Transform {position: [8, 19, 0], scale: [3.2, 1.6, 1]}
+    "ColLabel_3"
+        MeshRenderer {materials: [material/ColLabel_3_Mat], mesh: mesh/ColLabel_3_Mesh}
+        Transform {position: [12, 19, 0], scale: [3.2, 1.6, 1]}
+    "ColLabel_4"
+        MeshRenderer {materials: [material/ColLabel_4_Mat], mesh: mesh/ColLabel_4_Mesh}
+        Transform {position: [16, 19, 0], scale: [3.2, 1.6, 1]}
+    "Cube_0_interleaved_u8norm_u8color_u16index"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_0_interleaved_u8norm_u8color_u16index}
+        Transform {position: [0, 16, 0]}
+    "Cube_1_deinterleaved_u8norm_u8color_u16index"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_1_deinterleaved_u8norm_u8color_u16index}
+        Transform {position: [4, 16, 0]}
+    "Cube_2_deinterleaved_u16norm_u16color_u16index"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_2_deinterleaved_u16norm_u16color_u16index}
+        Transform {position: [8, 16, 0]}
+    "Cube_3_deinterleaved_u8norm_u8color_u32index"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_3_deinterleaved_u8norm_u8color_u32index}
+        Transform {position: [12, 16, 0]}
+    "Cube_4_animated_rotation"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_4_animated_rotation}
+        Transform {position: [16, 16, 0]}
+    "Cube_5_interleaved_u8norm_u8color_u16index_compressed_indices"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_5_interleaved_u8norm_u8color_u16index_compressed_indices}
+        Transform {position: [0, 12, 0]}
+    "Cube_6_deinterleaved_u8norm_u8color_u16index_compressed_indices"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_6_deinterleaved_u8norm_u8color_u16index_compressed_indices}
+        Transform {position: [4, 12, 0]}
+    "Cube_7_deinterleaved_u16norm_u16color_u16index_compressed_indices"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_7_deinterleaved_u16norm_u16color_u16index_compressed_indices}
+        Transform {position: [8, 12, 0]}
+    "Cube_8_deinterleaved_u8norm_u8color_u32index_compressed_indices"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_8_deinterleaved_u8norm_u8color_u32index_compressed_indices}
+        Transform {position: [12, 12, 0]}
+    "Cube_9_animated_rotation_compressed_indices"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_9_animated_rotation_compressed_indices}
+        Transform {position: [16, 12, 0]}
+    "Cube_10_interleaved_u8norm_u8color_u16index_compressed_triangles"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_10_interleaved_u8norm_u8color_u16index_compressed_triangles}
+        Transform {position: [0, 8, 0]}
+    "Cube_11_deinterleaved_u8norm_u8color_u16index_compressed_triangles"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_11_deinterleaved_u8norm_u8color_u16index_compressed_triangles}
+        Transform {position: [4, 8, 0]}
+    "Cube_12_deinterleaved_u16norm_u16color_u16index_compressed_triangles"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_12_deinterleaved_u16norm_u16color_u16index_compressed_triangles}
+        Transform {position: [8, 8, 0]}
+    "Cube_13_deinterleaved_u8norm_u8color_u32index_compressed_triangles"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_13_deinterleaved_u8norm_u8color_u32index_compressed_triangles}
+        Transform {position: [12, 8, 0]}
+    "Cube_14_animated_rotation_compressed_triangles"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_14_animated_rotation_compressed_triangles}
+        Transform {position: [16, 8, 0]}
+    "Cube_15_interleaved_u8norm_u8color_u16index_compressed_filtered"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_15_interleaved_u8norm_u8color_u16index_compressed_filtered}
+        Transform {position: [0, 4, 0]}
+    "Cube_16_deinterleaved_u8norm_u8color_u16index_compressed_filtered"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_16_deinterleaved_u8norm_u8color_u16index_compressed_filtered}
+        Transform {position: [4, 4, 0]}
+    "Cube_17_deinterleaved_u16norm_u16color_u16index_compressed_filtered"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_17_deinterleaved_u16norm_u16color_u16index_compressed_filtered}
+        Transform {position: [8, 4, 0]}
+    "Cube_18_deinterleaved_u8norm_u8color_u32index_compressed_filtered"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_18_deinterleaved_u8norm_u8color_u32index_compressed_filtered}
+        Transform {position: [12, 4, 0]}
+    "Cube_19_animated_rotation_compressed_filtered"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_19_animated_rotation_compressed_filtered}
+        Transform {position: [16, 4, 0]}
+    "Cube_20_interleaved_u8norm_u8color_u16index_compressed_filtered_v1"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_20_interleaved_u8norm_u8color_u16index_compressed_filtered_v1}
+    "Cube_21_deinterleaved_u8norm_u8color_u16index_compressed_filtered_v1"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_21_deinterleaved_u8norm_u8color_u16index_compressed_filtered_v1}
+        Transform {position: [4, 0, 0]}
+    "Cube_22_deinterleaved_u16norm_u16color_u16index_compressed_filtered_v1"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_22_deinterleaved_u16norm_u16color_u16index_compressed_filtered_v1}
+        Transform {position: [8, 0, 0]}
+    "Cube_23_deinterleaved_u8norm_u8color_u32index_compressed_filtered_v1"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_23_deinterleaved_u8norm_u8color_u32index_compressed_filtered_v1}
+        Transform {position: [12, 0, 0]}
+    "Cube_24_animated_rotation_compressed_filtered_v1"
+        MeshRenderer {materials: [null], mesh: mesh/Cube_24_animated_rotation_compressed_filtered_v1}
+        Transform {position: [16, 0, 0]}
+material/ColLabel_0_Mat
+  alpha_cutoff: 0.001
+  alpha_mode: "mask"
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/col0.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+  double_sided: true
+material/ColLabel_1_Mat
+  alpha_cutoff: 0.001
+  alpha_mode: "mask"
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/col1.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+  double_sided: true
+material/ColLabel_2_Mat
+  alpha_cutoff: 0.001
+  alpha_mode: "mask"
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/col2.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+  double_sided: true
+material/ColLabel_3_Mat
+  alpha_cutoff: 0.001
+  alpha_mode: "mask"
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/col3.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+  double_sided: true
+material/ColLabel_4_Mat
+  alpha_cutoff: 0.001
+  alpha_mode: "mask"
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/col4.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+  double_sided: true
+material/RowLabel_0_Mat
+  alpha_cutoff: 0.001
+  alpha_mode: "mask"
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/row0.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+  double_sided: true
+material/RowLabel_1_Mat
+  alpha_cutoff: 0.001
+  alpha_mode: "mask"
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/row1.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+  double_sided: true
+material/RowLabel_2_Mat
+  alpha_cutoff: 0.001
+  alpha_mode: "mask"
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/row2.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+  double_sided: true
+material/RowLabel_3_Mat
+  alpha_cutoff: 0.001
+  alpha_mode: "mask"
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/row3.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+  double_sided: true
+material/RowLabel_4_Mat
+  alpha_cutoff: 0.001
+  alpha_mode: "mask"
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/row4.png.color, uv_set: 0, wrap_u: "clamp", wrap_v: "clamp"}
+  double_sided: true
+mesh/ColLabel_0_Mesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, -1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/ColLabel_1_Mesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, -1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/ColLabel_2_Mesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, -1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/ColLabel_3_Mesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, -1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/ColLabel_4_Mesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, -1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/Cube_0_interleaved_u8norm_u8color_u16index: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_10_interleaved_u8norm_u8color_u16index_compressed_triangles: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_11_deinterleaved_u8norm_u8color_u16index_compressed_triangles: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_12_deinterleaved_u16norm_u16color_u16index_compressed_triangles: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.833, 0.833, 0.833)
+mesh/Cube_13_deinterleaved_u8norm_u8color_u32index_compressed_triangles: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_14_animated_rotation_compressed_triangles: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (1, 1, 1)
+mesh/Cube_15_interleaved_u8norm_u8color_u16index_compressed_filtered: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_16_deinterleaved_u8norm_u8color_u16index_compressed_filtered: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_17_deinterleaved_u16norm_u16color_u16index_compressed_filtered: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.833, 0.833, 0.833)
+mesh/Cube_18_deinterleaved_u8norm_u8color_u32index_compressed_filtered: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_19_animated_rotation_compressed_filtered: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (1, 1, 1)
+mesh/Cube_1_deinterleaved_u8norm_u8color_u16index: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_20_interleaved_u8norm_u8color_u16index_compressed_filtered_v1: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_21_deinterleaved_u8norm_u8color_u16index_compressed_filtered_v1: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_22_deinterleaved_u16norm_u16color_u16index_compressed_filtered_v1: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.833, 0.833, 0.833)
+mesh/Cube_23_deinterleaved_u8norm_u8color_u32index_compressed_filtered_v1: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_24_animated_rotation_compressed_filtered_v1: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (1, 1, 1)
+mesh/Cube_2_deinterleaved_u16norm_u16color_u16index: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.833, 0.833, 0.833)
+mesh/Cube_3_deinterleaved_u8norm_u8color_u32index: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_4_animated_rotation: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (1, 1, 1)
+mesh/Cube_5_interleaved_u8norm_u8color_u16index_compressed_indices: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_6_deinterleaved_u8norm_u8color_u16index_compressed_indices: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_7_deinterleaved_u16norm_u16color_u16index_compressed_indices: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.833, 0.833, 0.833)
+mesh/Cube_8_deinterleaved_u8norm_u8color_u32index_compressed_indices: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (0.834, 0.834, 0.834)
+mesh/Cube_9_animated_rotation_compressed_indices: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (1, 1, 1)
+mesh/RowLabel_0_Mesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, -1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/RowLabel_1_Mesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, -1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/RowLabel_2_Mesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, -1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/RowLabel_3_Mesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, -1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+mesh/RowLabel_4_Mesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-0.5, -0.5, 0) to (0.5, 0.5, 0)
+    averages: normal (0, 0, -1), tangent (1, 0, 0), uv (0.5, 0.5), color (1, 1, 1)
+texture/col0.png.color: 256 x 128, sRGB
+texture/col1.png.color: 256 x 128, sRGB
+texture/col2.png.color: 256 x 128, sRGB
+texture/col3.png.color: 256 x 128, sRGB
+texture/col4.png.color: 256 x 128, sRGB
+texture/row0.png.color: 256 x 128, sRGB
+texture/row1.png.color: 256 x 128, sRGB
+texture/row2.png.color: 256 x 128, sRGB
+texture/row3.png.color: 256 x 128, sRGB
+texture/row4.png.color: 256 x 128, sRGB

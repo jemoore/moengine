@@ -1,0 +1,32 @@
+warning: points and lines are left out
+warning: a mesh without triangles is left out
+prefab
+  "MeshPrimitiveModes"
+    "Node 0"
+        Transform {position: [0, 3, 0]}
+    "Node 1"
+        Transform {position: [-2, 0, 0]}
+    "Node 2"
+    "Node 3"
+        Transform {position: [2, 0, 0]}
+    "Node 4"
+        MeshRenderer {materials: [null], mesh: mesh/mesh with TRIANGLES}
+        Transform {position: [-2, -3, 0]}
+    "Node 5"
+        MeshRenderer {materials: [null], mesh: mesh/mesh with GL_TRIANGLE_STRIP}
+        Transform {position: [0, -3, 0]}
+    "Node 6"
+        MeshRenderer {materials: [null], mesh: mesh/mesh with GL_TRIANGLE_FAN}
+        Transform {position: [2, -3, 0]}
+mesh/mesh with GL_TRIANGLE_FAN: 7 vertices
+  slot 0: 6 triangles, 6 face their normals, area 2.598
+    bounds (-0.866, -1, 0) to (0.866, 1, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/mesh with GL_TRIANGLE_STRIP: 6 vertices
+  slot 0: 4 triangles, 4 face their normals, area 2.598
+    bounds (-0.866, -1, 0) to (0.866, 1, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/mesh with TRIANGLES: 7 vertices
+  slot 0: 6 triangles, 6 face their normals, area 2.598
+    bounds (-0.866, -1, 0) to (0.866, 1, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)

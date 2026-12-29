@@ -3,3 +3,5 @@
 *.png binary
 *.glb binary
 *.hdr binary
+*.bin binary
+*.gltf -text
