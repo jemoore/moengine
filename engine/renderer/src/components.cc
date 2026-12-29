@@ -89,7 +89,10 @@ void RegisterRendererComponents(ComponentRegistry& components) {
       .Field("range", &PointLight::range)
       .Range(kSmallestRange, kMaxLightRange)
       .Unit("m")
-      .Field("cast_shadows", &PointLight::cast_shadows);
+      .Field("cast_shadows", &PointLight::cast_shadows)
+      .Field("shadow_bias", &PointLight::shadow_bias)
+      .Doc("Raise it if surfaces show dark speckles.")
+      .Range(0, 10);
   components.Component<SpotLight>("SpotLight")
       .Doc("Shines a cone along the -Z axis.")
       .Field("color", &SpotLight::color)
@@ -108,7 +111,10 @@ void RegisterRendererComponents(ComponentRegistry& components) {
       .Doc("From the middle to where the light ends.")
       .Range(0, kHalfPi)
       .Unit("rad")
-      .Field("cast_shadows", &SpotLight::cast_shadows);
+      .Field("cast_shadows", &SpotLight::cast_shadows)
+      .Field("shadow_bias", &SpotLight::shadow_bias)
+      .Doc("Raise it if surfaces show dark speckles.")
+      .Range(0, 10);
 }
 
 }  // namespace moengine

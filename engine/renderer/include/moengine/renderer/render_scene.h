@@ -47,6 +47,7 @@ struct RenderLocalLight {
   Vec3 intensity = Vec3(0);  // Candela, for each color.
   float range = 0;
   bool cast_shadows = false;
+  float shadow_bias = 2;  // As in DirectionalLight.
 
   bool is_spot = false;
   Vec3 direction = kWorldForward;

@@ -107,7 +107,8 @@ RenderScene ExtractRenderScene(const Scene& scene) {
         result.local_lights.push_back({.position = Vec3(world[3]),
                                        .intensity = intensity,
                                        .range = point->range,
-                                       .cast_shadows = point->cast_shadows});
+                                       .cast_shadows = point->cast_shadows,
+                                       .shadow_bias = point->shadow_bias});
       }
     }
     if (spot && forward) {
@@ -118,6 +119,7 @@ RenderScene ExtractRenderScene(const Scene& scene) {
              .intensity = intensity,
              .range = spot->range,
              .cast_shadows = spot->cast_shadows,
+             .shadow_bias = spot->shadow_bias,
              .is_spot = true,
              .direction = *forward,
              .inner_angle = std::min(spot->inner_angle, spot->outer_angle),

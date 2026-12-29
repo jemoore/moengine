@@ -123,11 +123,15 @@ HDRIs from Poly Haven (CC0) are imported from `.hdr` files. The importer produce
 
 **Spot and point**
 
-- Share one 4096² atlas. A spot light uses one tile, a point light six. Tile size follows the light's size on screen.
-- Fixed-radius 16-sample filtering.
-- When the atlas is full, the least important lights lose their shadows and a warning is logged.
+- Share one 4096² atlas. A spot light uses one tile, a point light six. A spot light wider than 60° to each side also uses six, since a single view would get too coarse.
+- Tiles have 128 to 1024 texels to a side, in powers of two, following the light's size on screen. Lights that reach nothing visible get none.
+- Each view ends at the light's `range`, so objects beyond it cost nothing. Objects closer than 2 cm to the light cast no shadow, so that a lamp's own bulb can surround it.
+- 16 samples with a fixed radius: 1% of half the view, but at least 1.5 texels.
+- When the atlas is full, all tiles get smaller. Beyond 256 views, the lights that look smallest lose their shadows and a warning is logged.
 
 **No false shadows:** each sample is compared with the depth that the surface itself has at that place, following its slope, so wide blurs work on slanted surfaces. A texel stores the depth at its center, which is off by up to one texel times the slope. Moving the point along the surface normal by `shadow_bias` texels covers that at every angle, so one number per light is enough; the default is 2.
+
+Where two walls meet, samples beside a point on one wall see the other wall. A sample therefore counts only what is at least 4 times as far above the surface as the sample is from the point. This keeps corners bright if light meets both walls at 15° or more; below that, a thin line in the corner can be darker. In return, a shadow starts slightly away from a low step. The position of a pixel is interpolated at a covered sample (`centroid`), or it could lie behind the next wall.
 
 **What casts shadows:** both sides of every surface, so that a wall with only a front still keeps light out. Alpha-tested materials cast shadows with holes, and blended ones none.
 

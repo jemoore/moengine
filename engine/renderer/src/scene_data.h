@@ -15,7 +15,7 @@ namespace moengine {
 
 struct DrawPush {
   uint32_t first_instance = 0;
-  uint32_t cascade = 0;  // Only when drawing shadow maps.
+  uint32_t shadow_view = 0;  // Only when drawing shadow maps.
 };
 
 struct SceneBuffers {
@@ -23,6 +23,8 @@ struct SceneBuffers {
   nvrhi::BufferHandle instances;
   // Which instance to draw, for each draw one after the other.
   nvrhi::BufferHandle instance_ids;
+  // The cascades, then the views of local lights.
+  nvrhi::BufferHandle shadow_views;
 
   friend bool operator==(const SceneBuffers&, const SceneBuffers&) = default;
 };
@@ -36,7 +38,7 @@ nvrhi::InputLayoutHandle CreateVertexLayout(nvrhi::IDevice* device);
 // `state` has everything but the buffers of the mesh.
 void DrawMeshBatch(nvrhi::ICommandList* commands, nvrhi::GraphicsState& state,
                    const GpuMesh& mesh, const DrawBatch& batch,
-                   uint32_t cascade);
+                   uint32_t shadow_view);
 
 }  // namespace moengine
 

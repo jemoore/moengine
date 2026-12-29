@@ -62,9 +62,23 @@ struct GpuLocalLight {
   Vec4 position_range;
   Vec4 intensity_is_spot;
   Vec4 direction_cos_outer;
-  Vec4 spot_scale;
+  float cone_scale;
+  int32_t first_view;
+  uint32_t is_cube;
+  float shadow_bias;
 };
 static_assert(sizeof(GpuLocalLight) == 64);
+
+struct GpuShadowView {
+  Mat4 clip_from_world;
+  Vec2 atlas_offset;
+  float atlas_scale;
+  float size;
+  float half_extent;
+  float depth_scale;
+  Vec2 unused;
+};
+static_assert(sizeof(GpuShadowView) == 96);
 
 // ---------------------------------------------------------------------------
 
@@ -100,7 +114,8 @@ GpuInstance InstanceOf(const RenderObject& object) {
   return result;
 }
 
-GpuLocalLight LocalLightOf(const RenderLocalLight& light) {
+GpuLocalLight LocalLightOf(const RenderLocalLight& light,
+                           const std::optional<LocalShadow>& shadow) {
   const float cos_inner = std::cos(light.inner_angle);
   const float cos_outer = std::cos(light.outer_angle);
   return {
@@ -108,7 +123,27 @@ GpuLocalLight LocalLightOf(const RenderLocalLight& light) {
       .intensity_is_spot = Vec4(light.intensity, light.is_spot ? 1.0f : 0.0f),
       .direction_cos_outer = Vec4(light.direction, cos_outer),
       // With equal angles, the edge is sharp.
-      .spot_scale = Vec4(1 / std::max(cos_inner - cos_outer, 1e-4f), 0, 0, 0)};
+      .cone_scale = 1 / std::max(cos_inner - cos_outer, 1e-4f),
+      .first_view =
+          shadow ? static_cast<int32_t>(kShadowCascades + shadow->first_view)
+                 : -1,
+      .is_cube = shadow && shadow->is_cube ? 1u : 0u,
+      .shadow_bias = light.shadow_bias};
+}
+
+Mat4 ClipFromWorld(const DrawView& view) {
+  return view.clip_from_view * view.view_from_world;
+}
+
+GpuShadowView ShadowViewOf(const LocalShadowView& view) {
+  constexpr float kTexel = 1.0f / kShadowAtlasSize;
+  return {.clip_from_world = ClipFromWorld(view.view),
+          .atlas_offset = Vec2(view.x, view.y) * kTexel,
+          .atlas_scale = static_cast<float>(view.size) * kTexel,
+          .size = static_cast<float>(view.size),
+          .half_extent = view.half_extent,
+          .depth_scale = view.depth_scale,
+          .unused = {}};
 }
 
 // Makes `buffer` large enough for `count` elements.
@@ -158,6 +193,8 @@ SceneRenderer::SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets,
           .addItem(Item::Texture_SRV(4))
           .addItem(Item::Texture_SRV(5))
           .addItem(Item::Texture_SRV(6))
+          .addItem(Item::Texture_SRV(7))
+          .addItem(Item::StructuredBuffer_SRV(8))
           .addItem(Item::Sampler(0))
           .addItem(Item::Sampler(1)));
   CreateScenePipelines();
@@ -304,7 +341,7 @@ void SceneRenderer::WriteFrame(nvrhi::ICommandList* commands,
                                const std::optional<SunShadows>& shadows) {
   const bool orthographic = camera.projection == Projection::kOrthographic;
   FrameConstants frame{};
-  frame.clip_from_world = view.clip_from_view * view.view_from_world;
+  frame.clip_from_world = ClipFromWorld(view);
   frame.world_from_view = glm::inverse(view.view_from_world);
   if (!orthographic) {
     frame.view_scale = Vec4(view_from_clip[0][0], view_from_clip[1][1], 0, 0);
@@ -336,8 +373,7 @@ void SceneRenderer::WriteFrame(nvrhi::ICommandList* commands,
     frame.shadow_bias = settings.shadow_bias;
     for (size_t i = 0; i < kShadowCascades; ++i) {
       const ShadowCascade& cascade = shadows->cascades[i];
-      frame.cascades[i] = {.clip_from_world = cascade.view.clip_from_view *
-                                              cascade.view.view_from_world,
+      frame.cascades[i] = {.clip_from_world = ClipFromWorld(cascade.view),
                            .blend_start = cascade.blend_start,
                            .end = cascade.end,
                            .texel_size = cascade.texel_size,
@@ -391,22 +427,52 @@ void SceneRenderer::WriteInstances(nvrhi::ICommandList* commands,
 }
 
 void SceneRenderer::WriteLights(nvrhi::ICommandList* commands,
-                                const RenderScene& scene) {
+                                const RenderScene& scene,
+                                const LocalShadows& shadows) {
   std::vector<GpuLocalLight> data;
-  for (const RenderLocalLight& light : scene.local_lights) {
-    if (data.size() == kMaxLocalLights) break;
-    data.push_back(LocalLightOf(light));
+  data.reserve(shadows.lights.size());
+  for (size_t i = 0; i < shadows.lights.size(); ++i) {
+    data.push_back(LocalLightOf(scene.local_lights[i], shadows.lights[i]));
   }
-  if (data.empty()) return;
-  commands->writeBuffer(local_lights_, data.data(),
-                        data.size() * sizeof(GpuLocalLight));
+  if (!data.empty()) {
+    commands->writeBuffer(local_lights_, data.data(),
+                          data.size() * sizeof(GpuLocalLight));
+  }
+  if (shadows.left_out > 0 && !reported_shadows_) {
+    logger_.Warning("renderer", "Too many lights have shadows",
+                    {{"without_shadows", std::to_string(shadows.left_out)}});
+  }
+  reported_shadows_ = shadows.left_out > 0;
+}
+
+void SceneRenderer::WriteShadowViews(
+    nvrhi::ICommandList* commands, const std::optional<SunShadows>& sun_shadows,
+    const LocalShadows& local_shadows) {
+  std::vector<GpuShadowView> data(kShadowCascades);
+  if (sun_shadows) {
+    for (size_t i = 0; i < kShadowCascades; ++i) {
+      data[i].clip_from_world = ClipFromWorld(sun_shadows->cascades[i].view);
+    }
+  }
+  for (const LocalShadowView& view : local_shadows.views) {
+    data.push_back(ShadowViewOf(view));
+  }
+  Grow(device_, buffers_.shadow_views, sizeof(GpuShadowView), data.size(),
+       "Shadow views");
+  commands->writeBuffer(buffers_.shadow_views, data.data(),
+                        data.size() * sizeof(GpuShadowView));
 }
 
 void SceneRenderer::UpdateBindings(const GpuEnvironment& environment,
-                                   nvrhi::ITexture* shadow_map) {
-  const std::array<nvrhi::ResourceHandle, 5> needed = {
-      buffers_.instances.Get(), buffers_.instance_ids.Get(),
-      environment.sky.Get(), environment.specular.Get(), shadow_map};
+                                   const ShadowPass::Maps& shadow_maps) {
+  const std::array<nvrhi::ResourceHandle, 7> needed = {
+      buffers_.instances.Get(),
+      buffers_.instance_ids.Get(),
+      buffers_.shadow_views.Get(),
+      environment.sky.Get(),
+      environment.specular.Get(),
+      shadow_maps.cascades,
+      shadow_maps.atlas};
   if (frame_bindings_ && bound_ == needed) return;
   bound_ = needed;
   using Item = nvrhi::BindingSetItem;
@@ -420,7 +486,9 @@ void SceneRenderer::UpdateBindings(const GpuEnvironment& environment,
           .addItem(Item::Texture_SRV(3, environment.sky))
           .addItem(Item::Texture_SRV(4, environment.specular))
           .addItem(Item::Texture_SRV(5, brdf_table_))
-          .addItem(Item::Texture_SRV(6, shadow_map))
+          .addItem(Item::Texture_SRV(6, shadow_maps.cascades))
+          .addItem(Item::Texture_SRV(7, shadow_maps.atlas))
+          .addItem(Item::StructuredBuffer_SRV(8, buffers_.shadow_views))
           .addItem(Item::Sampler(0, linear_sampler_))
           .addItem(Item::Sampler(1, shadow_sampler_)),
       frame_layout_);
@@ -455,26 +523,45 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
       static_cast<float>(info.width) / static_cast<float>(info.height);
   const DrawView view = {.view_from_world = camera.view_from_world,
                          .clip_from_view = camera.ClipFromView(aspect)};
-  const std::optional<SunShadows> shadows = FitSunShadows(scene, aspect);
-  std::array<DrawList, kShadowCascades> shadow_lists;
-  if (shadows) {
+  const std::optional<SunShadows> sun_shadows = FitSunShadows(scene, aspect);
+  std::array<DrawList, kShadowCascades> cascade_lists;
+  if (sun_shadows) {
     for (size_t i = 0; i < kShadowCascades; ++i) {
-      shadow_lists[i] =
-          BuildShadowList(scene.objects, shadows->cascades[i].view, assets_);
+      cascade_lists[i] = BuildShadowList(
+          scene.objects, sun_shadows->cascades[i].view, assets_);
     }
+  }
+  const LocalShadows local_shadows = PlaceLocalShadows(
+      camera, aspect,
+      std::span(scene.local_lights)
+          .first(std::min(scene.local_lights.size(), kMaxLocalLights)));
+  std::vector<DrawList> atlas_lists;
+  atlas_lists.reserve(local_shadows.views.size());
+  for (const LocalShadowView& shadow_view : local_shadows.views) {
+    atlas_lists.push_back(
+        BuildShadowList(scene.objects, shadow_view.view, assets_));
   }
   DrawList list = BuildDrawList(scene.objects, view, assets_);
   const GpuEnvironment& environment =
       assets_.FindEnvironment(scene.environment.hdri.id);
   WriteFrame(commands, scene, environment, glm::inverse(view.clip_from_view),
-             view, camera.settings, shadows);
+             view, camera.settings, sun_shadows);
   std::vector<DrawList*> lists = {&list};
-  for (DrawList& shadow_list : shadow_lists) lists.push_back(&shadow_list);
+  for (DrawList& other : cascade_lists) lists.push_back(&other);
+  for (DrawList& other : atlas_lists) lists.push_back(&other);
   WriteInstances(commands, scene, lists);
-  WriteLights(commands, scene);
+  WriteLights(commands, scene, local_shadows);
+  WriteShadowViews(commands, sun_shadows, local_shadows);
   UpdateBindings(environment,
-                 shadow_pass_.PrepareMap(commands, shadows.has_value()));
-  if (shadows) shadow_pass_.Draw(commands, buffers_, shadow_lists);
+                 shadow_pass_.PrepareMaps(commands, sun_shadows.has_value(),
+                                          !local_shadows.views.empty()));
+  if (sun_shadows) {
+    shadow_pass_.DrawCascades(commands, buffers_, cascade_lists);
+  }
+  if (!local_shadows.views.empty()) {
+    shadow_pass_.DrawAtlas(commands, buffers_, local_shadows.views,
+                           atlas_lists);
+  }
 
   commands->beginMarker("Scene");
   commands->clearTextureFloat(color_, nvrhi::AllSubresources,

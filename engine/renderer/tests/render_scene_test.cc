@@ -119,11 +119,20 @@ TEST_F(RenderSceneTest, CopiesLights) {
   const Transform down{.position = {0, 3, 0},
                        .rotation = QuatFromEulerDegrees({-90, 0, 0}),
                        .scale = Vec3(7)};
-  scene().Set(Create(down),
-              DirectionalLight{.color = {1, 0.5f, 0}, .intensity = 4});
-  scene().Set(Create(down), PointLight{.intensity = 2, .range = 5});
-  scene().Set(Create(down),
-              SpotLight{.inner_angle = 0.9f, .outer_angle = 0.6f});
+  scene().Set(Create(down), DirectionalLight{.color = {1, 0.5f, 0},
+                                             .intensity = 4,
+                                             .angular_size = 0.2f,
+                                             .cast_shadows = false,
+                                             .shadow_distance = 50,
+                                             .shadow_bias = 3});
+  scene().Set(
+      Create(down),
+      PointLight{
+          .intensity = 2, .range = 5, .cast_shadows = true, .shadow_bias = 4});
+  scene().Set(Create(down), SpotLight{.inner_angle = 0.9f,
+                                      .outer_angle = 0.6f,
+                                      .cast_shadows = true,
+                                      .shadow_bias = 5});
   // Without light.
   scene().Set(Create(down), DirectionalLight{.intensity = 0});
   scene().Set(Create(down), PointLight{.color = Vec3(0)});
@@ -133,7 +142,15 @@ TEST_F(RenderSceneTest, CopiesLights) {
   ASSERT_EQ(result.directional_lights.size(), 1);
   ExpectNear(result.directional_lights[0].direction, {0, -1, 0});
   ExpectNear(result.directional_lights[0].illuminance, {4, 2, 0});
+  EXPECT_EQ(result.directional_lights[0].angular_size, 0.2f);
+  EXPECT_FALSE(result.directional_lights[0].cast_shadows);
+  EXPECT_EQ(result.directional_lights[0].shadow_distance, 50);
+  EXPECT_EQ(result.directional_lights[0].shadow_bias, 3);
   ASSERT_EQ(result.local_lights.size(), 2);
+  EXPECT_TRUE(result.local_lights[0].cast_shadows);
+  EXPECT_EQ(result.local_lights[0].shadow_bias, 4);
+  EXPECT_TRUE(result.local_lights[1].cast_shadows);
+  EXPECT_EQ(result.local_lights[1].shadow_bias, 5);
   EXPECT_FALSE(result.local_lights[0].is_spot);
   ExpectNear(result.local_lights[0].position, {0, 3, 0});
   ExpectNear(result.local_lights[0].intensity, Vec3(2));
