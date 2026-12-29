@@ -48,6 +48,8 @@ RenderScene
  10  Overlay                game UI; in the editor: grid, gizmo, outline, ImGui
 ```
 
+The overlay is a list of rectangles, each with a color, a texture or the shape of a letter. It is blended after tonemapping, so its colors are shown exactly as given, whatever the exposure is. Neighbors with the same texture are drawn together. While a texture loads, its rectangle is left out.
+
 Passes are an ordered list of small classes, each with `Resize` and `Execute`. NVRHI tracks resource states, so a general render graph isn't justified for ten passes.
 
 **Formats**
@@ -181,6 +183,7 @@ The total stays. The split is revised, since depth and tonemapping need less tha
 | Occlusion | 1.1 ms | 1.1 ms |
 | Scene | 3.2 ms | 3.7 ms |
 | Tonemap | 0.1 ms | 0.1 ms |
+| Overlay: 1,000 letters on a panel | under 0.01 ms | under 0.01 ms |
 | **Total** | **6.2 ms** | **7.1 ms** |
 
 **No M1 or GTX 1060 was available, so whether they meet the budget is an estimate.** By published Geekbench 6 Metal scores (about 66,900 and 33,000), an M1 takes twice as long: 12.6 ms for the scene above. With 8 local lights that cast shadows it would take about 14 ms, which is over the budget but still within the 16.7 ms of a frame at 60 fps. Measure again once such a machine is available.

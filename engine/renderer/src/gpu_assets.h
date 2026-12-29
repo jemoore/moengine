@@ -94,6 +94,10 @@ class GpuAssets : public DrawSource {
   // Valid until the next call.
   const GpuEnvironment& FindEnvironment(const AssetId& id);
 
+  // White if `id` is nil, and magenta if it cannot be loaded. Null until it is
+  // loaded.
+  nvrhi::ITexture* FindTexture(const AssetId& id);
+
   const GpuMaterial& material(uint32_t index) const {
     return materials_[index];
   }
@@ -139,6 +143,8 @@ class GpuAssets : public DrawSource {
   // False while it is loading. Then its texture is that of the last version.
   bool UpdateTexture(const AssetId& id);
 
+  // The textures of one color, unless they exist.
+  void CreateColors();
   GpuMesh Upload(const Mesh& mesh);
   GpuMaterial Upload(const Material& material);
   nvrhi::TextureHandle Upload(const Texture& texture);

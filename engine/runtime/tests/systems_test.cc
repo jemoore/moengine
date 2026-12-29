@@ -58,7 +58,7 @@ class SystemsTest : public testing::Test {
           drawn_ = scene;
           return draw_status_;
         },
-        physics_));
+        physics_, nullptr));
   }
 
   Entity AddObject(Scene& scene, const Vec3& position,

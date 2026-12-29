@@ -71,9 +71,13 @@ miniaudio's engine API, with a device of our own.
 
 A small overlay for scores, messages and menus:
 
-- `UiText` and `UiImage`, placed relative to one of nine screen anchors, scaled from a 1080-pixel reference height.
-- UTF-8 text with a bundled default font. Right-to-left and complex scripts are not supported in version 1.
-- Clickable areas through `Ui.is_hovered(entity)` and `Ui.is_clicked(entity)`.
+- `UiText` and `UiImage`, placed relative to one of nine screen anchors, scaled from a 1080-pixel reference height. The anchor is also the point of the element that is placed there, so an element at `bottom_right` with offset 0 touches both edges.
+- Elements are drawn in the order of the hierarchy, later ones in front. An entity's image is behind its text. The transforms of entities do not matter.
+- UTF-8 text with a bundled default font, Roboto, which also fills in for letters that another font lacks. It has Latin, Greek and Cyrillic letters. Right-to-left and complex scripts are not supported in version 1, and lines break only at `\n`.
+- Letters are drawn once for each size and kept in one image of 2048 by 2048 pixels. When it is full, it starts again with what is on the screen. If that is too much, some letters are missing and a warning is logged.
+- stb_truetype trusts its input, so a font is refused unless its list of tables and all checksums are right. This finds damage. It does not protect from a font that was made to do harm, so fonts must come from the makers of the game.
+- Clickable areas through `Ui.is_hovered(entity)` and `Ui.is_clicked(entity)`. An element counts even if another one is in front of it.
+- Without a window, the screen is 1920 by 1080.
 
 ## 6. Lua runtime
 

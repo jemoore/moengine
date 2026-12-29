@@ -6,6 +6,7 @@ add_subdirectory(assets)
 add_subdirectory(renderer)
 add_subdirectory(physics)
 add_subdirectory(audio)
+add_subdirectory(ui)
 add_subdirectory(script)
 add_subdirectory(runtime)
 
@@ -16,4 +17,5 @@ target_link_libraries(
   moengine
   INTERFACE moengine::core moengine::platform moengine::reflect moengine::scene
             moengine::assets moengine::renderer moengine::physics
-            moengine::audio moengine::script moengine::runtime)
+            moengine::audio moengine::ui moengine::script
+            moengine::runtime)

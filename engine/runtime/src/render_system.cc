@@ -26,8 +26,9 @@ DrawOffsets InterpolateMotions(const Scene& scene,
   return offsets;
 }
 
-RenderSystem::RenderSystem(Draw draw, const PhysicsSystem* physics)
-    : draw_(std::move(draw)), physics_(physics) {
+RenderSystem::RenderSystem(Draw draw, const PhysicsSystem* physics,
+                           UiSystem* ui)
+    : draw_(std::move(draw)), physics_(physics), ui_(ui) {
   MO_CHECK(draw_, "there is nothing to draw with");
 }
 
@@ -37,7 +38,9 @@ Status RenderSystem::Present(const Scene& scene, float interpolation) {
     offsets =
         InterpolateMotions(scene, physics_->world().motions(), interpolation);
   }
-  return draw_(ExtractRenderScene(scene, offsets));
+  RenderScene drawn = ExtractRenderScene(scene, offsets);
+  if (ui_) drawn.overlay = ui_->Draw(scene);
+  return draw_(drawn);
 }
 
 }  // namespace moengine

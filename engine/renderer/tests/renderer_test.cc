@@ -1810,6 +1810,85 @@ TEST_F(RendererTest, LocalShadowsMatchGolden) {
   ExpectMatchesGolden(Render(512), "local_shadows");
 }
 
+// ---- Overlay ---------------------------------------------------------------
+
+TEST_F(RendererTest, OverlayHasExactColors) {
+  AddObject(quad_, Add(Unlit({0.2f, 0.4f, 0.6f})));
+  scene_.camera->settings.exposure = 1;
+  scene_.camera->settings.tonemapper = Tonemapper::kNeutral;
+  scene_.overlay.size = Vec2(16, 9);  // Is stretched to the target.
+  const Vec3 behind(0.1f, 0.3f, 0.5f);
+  const Vec3 front(0.9f, 0.6f, 0);
+  // The upper half, and the lower right quarter half transparent before it.
+  scene_.overlay.quads = {
+      {.max = Vec2(16, 9), .color = {behind.r, behind.g, behind.b, 1}},
+      {.min = Vec2(8, 4.5f),
+       .max = Vec2(16, 9),
+       .color = {front.r, front.g, front.b, 0.5f}}};
+  const Image image = Render();
+  ExpectColor(image, 0.25f, 0.25f, behind);
+  ExpectColor(image, 0.75f, 0.25f, behind);
+  ExpectColor(image, 0.25f, 0.75f, behind);
+  ExpectColor(image, 0.75f, 0.75f, (behind + front) * 0.5f);
+  ExpectColor(image, 0.52f, 0.52f, (behind + front) * 0.5f);
+  ExpectColor(image, 0.48f, 0.52f, behind);
+  EXPECT_EQ(image.at(kSize * 3 / 4, kSize * 3 / 4)[3], 255);
+}
+
+TEST_F(RendererTest, OverlayDrawsImagesAndGlyphs) {
+  constexpr std::array<uint8_t, 4> kRed = {255, 0, 0, 255};
+  constexpr std::array<uint8_t, 4> kGreen = {0, 255, 0, 255};
+  constexpr std::array<uint8_t, 4> kBlue = {0, 0, 255, 255};
+  constexpr std::array<uint8_t, 4> kClear = {255, 255, 255, 0};
+  const AssetId image = AddTexture(2, {kRed, kGreen, kBlue, kClear}).texture.id;
+  const AssetId missing = AssetId::Random();
+  const auto atlas = std::make_shared<OverlayAtlas>(
+      OverlayAtlas{.width = 2, .height = 1, .pixels = {255, 0}});
+  scene_.overlay = {
+      .size = Vec2(4, 4),
+      .quads = {{.max = Vec2(4, 4), .color = {1, 1, 1, 1}},
+                {.max = Vec2(2, 2), .color = {0.5f, 1, 1, 1}, .texture = image},
+                {.min = Vec2(2, 0),
+                 .max = Vec2(4, 2),
+                 .uv_max = Vec2(2, 1),
+                 .color = {0, 0, 0.5f, 1},
+                 .is_glyph = true},
+                {.min = Vec2(0, 2), .max = Vec2(2, 4), .texture = missing},
+                // Only the left half of the picture, which is red over blue.
+                {.min = Vec2(2, 2),
+                 .max = Vec2(4, 4),
+                 .uv_max = Vec2(0, 1),
+                 .texture = image}},
+      .atlas = atlas};
+  Image result = Render();
+  ExpectColor(result, 0.05f, 0.05f, {0.5f, 0, 0});
+  ExpectColor(result, 0.45f, 0.05f, {0, 1, 0});
+  ExpectColor(result, 0.05f, 0.45f, {0, 0, 1});
+  ExpectColor(result, 0.45f, 0.45f, {1, 1, 1});
+  ExpectColor(result, 0.52f, 0.25f, {0, 0, 0.5f});
+  ExpectColor(result, 0.95f, 0.25f, {1, 1, 1});
+  ExpectColor(result, 0.25f, 0.75f, {1, 0, 1});
+  ExpectColor(result, 0.75f, 0.55f, {1, 0, 0});
+  ExpectColor(result, 0.75f, 0.95f, {0, 0, 1});
+  EXPECT_EQ(loads_[missing], 1);
+  const AssetId later = AddTexture(1, {kRed}).texture.id;
+  RenderScene next = scene_;
+  next.overlay.quads = {{.max = Vec2(4, 4), .texture = later}};
+  EXPECT_EQ(renderer_->Preload(next), OkStatus());
+  EXPECT_EQ(loads_[later], 1);
+
+  // A larger atlas with other shapes, then none, and no quads.
+  scene_.overlay.atlas = std::make_shared<OverlayAtlas>(
+      OverlayAtlas{.width = 4, .height = 1, .pixels = {0, 0, 255, 255}});
+  result = Render();
+  ExpectColor(result, 0.52f, 0.25f, {1, 1, 1});
+  ExpectColor(result, 0.95f, 0.25f, {0, 0, 0.5f});
+  scene_.overlay.atlas = nullptr;
+  ExpectColor(Render(), 0.52f, 0.25f, {1, 1, 1});
+  scene_.overlay = {};
+  ExpectColor(Render(), 0.25f, 0.25f, {0, 0, 0});
+}
+
 TEST_F(RendererTest, MatchesGolden) {
   // Metallic from left to right in the upper row, and not in the lower one,
   // with rising roughness.

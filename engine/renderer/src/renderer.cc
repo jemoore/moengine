@@ -10,6 +10,7 @@
 #include "gpu_timers.h"
 #include "graphics_device.h"
 #include "moengine/core/check.h"
+#include "overlay_pass.h"
 #include "scene_renderer.h"
 
 namespace moengine {
@@ -37,6 +38,7 @@ class Renderer::Impl {
         timers_(graphics_->nvrhi()),
         scene_renderer_(graphics_->nvrhi(), assets_, timers_, logger_,
                         options.antialiasing ? 4 : 1),
+        overlay_pass_(graphics_->nvrhi(), assets_),
         commands_(graphics_->nvrhi()->createCommandList()) {}
 
   Status Render(const RenderScene& scene) {
@@ -55,6 +57,7 @@ class Renderer::Impl {
       }
     }
     reported_camera_ = !scene.camera;
+    DrawOverlay(scene.overlay, target);
     commands_->close();
     is_recording_ = false;
     graphics_->nvrhi()->executeCommandList(commands_);
@@ -84,6 +87,7 @@ class Renderer::Impl {
         nvrhi::FramebufferDesc().addColorAttachment(target));
     StartRecording(GpuAssets::Mode::kWait);
     scene_renderer_.Draw(commands_, scene, framebuffer);
+    DrawOverlay(scene.overlay, framebuffer);
     commands_->copyTexture(staging, {}, target, {});
     commands_->close();
     is_recording_ = false;
@@ -122,13 +126,21 @@ class Renderer::Impl {
     return OkStatus();
   }
 
-  bool is_usable() const { return scene_renderer_.is_usable(); }
+  bool is_usable() const {
+    return scene_renderer_.is_usable() && overlay_pass_.is_usable();
+  }
   GpuAssets& assets() { return assets_; }
   const GpuAssets& assets() const { return assets_; }
   const GpuTimers& timers() const { return timers_; }
   int problem_count() const { return graphics_->problem_count(); }
 
  private:
+  void DrawOverlay(const RenderOverlay& overlay, nvrhi::IFramebuffer* target) {
+    if (overlay.quads.empty()) return;
+    timers_.Measure(commands_, "Overlay",
+                    [&] { overlay_pass_.Draw(commands_, overlay, target); });
+  }
+
   void StartRecording(GpuAssets::Mode mode) {
     // If the driver threw during the last frame, that list cannot be used.
     if (is_recording_) commands_ = graphics_->nvrhi()->createCommandList();
@@ -144,6 +156,7 @@ class Renderer::Impl {
   GpuAssets assets_;
   GpuTimers timers_;
   SceneRenderer scene_renderer_;
+  OverlayPass overlay_pass_;
   nvrhi::CommandListHandle commands_;
   bool is_recording_ = false;
   bool reported_camera_ = false;
