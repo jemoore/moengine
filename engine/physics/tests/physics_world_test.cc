@@ -631,8 +631,9 @@ TEST_F(PhysicsWorldTest, SurvivesAnyTransform) {
                            [&](Transform& t) {
                              (random() % 2 == 0 ? t.position : t.scale) =
                                  Vec3(pick(), pick(), pick());
-                             if (random() % 4 == 0)
+                             if (random() % 4 == 0) {
                                t.rotation = {pick(), pick(), pick(), pick()};
+                             }
                            });
     Step(1);
     world().Raycast({pick(), pick(), pick()}, {pick(), pick(), pick()}, pick());
