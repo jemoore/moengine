@@ -27,15 +27,18 @@ The camera with the highest `priority` renders; among equals, the first in the h
 
 ## 2. Physics
 
-Jolt, stepped at the engine's fixed rate.
+Jolt, stepped at the engine's fixed rate. `PhysicsWorld` simulates one scene. Before each step or query it compares its bodies with the components, if the scene has changed at all, and creates, moves or removes what differs. Systems therefore only edit components, and queries always see the current scene.
 
 - A `RigidBody` plus one or more colliders on the entity or its children forms one body. Colliders without a `RigidBody` are static.
-- Mesh colliders on dynamic bodies must be convex. Validation reports this in the editor.
-- Scale is baked into the shape. Shear and zero scale are rejected with an explanation.
+- Mesh colliders on dynamic bodies must be convex. Validation reports this in the editor; a running game logs it and uses the convex shape.
+- Scale is baked into the shape. Shear and zero scale are rejected with an explanation. With uneven scale, spheres and capsules use the largest radius.
+- Friction, restitution, layer and `is_trigger` belong to each collider, not to the body, so a body can have solid parts and triggers. Triggers do not add to its mass.
 - **Who controls the transform:** physics for dynamic bodies, the game for the rest. Setting a dynamic body's transform from script is a teleport: it wakes the body and skips interpolation. Kinematic bodies are moved with velocity, so they push others properly.
-- Dynamic bodies must be root entities, because a parent's transform and the simulation would conflict. This is validated.
+- Dynamic bodies must be root entities, because a parent's transform and the simulation would conflict. This is validated; a running game logs it and keeps the body still.
 - 16 named layers with a collision matrix in `project.json`.
-- Contacts are collected during the step and delivered to Lua afterwards on the main thread, sorted by entity ID so order is stable.
+- Contacts are collected during the step and delivered to Lua afterwards on the main thread, in the order in which the bodies were created. Entity IDs would not do, since those of spawned entities are random. A body that falls asleep still touches what it touched.
+- The result does not depend on the number of threads.
+- Bodies move at most 500 m/s, and must be within 1,000 km of the origin.
 - Joints are left for after 1.0.
 
 ## 3. Audio

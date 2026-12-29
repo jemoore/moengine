@@ -3,6 +3,8 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <cstdint>
+#include <utility>
 #include <vector>
 
 #include "test_components.h"
@@ -49,6 +51,41 @@ TEST_F(SceneTest, CreatesAndFindsEntities) {
   EXPECT_EQ(scene_.CreateWithId(EntityId(), "C").status().code(),
             StatusCode::kInvalidArgument);
   EXPECT_EQ(scene_.size(), 2);
+}
+
+TEST_F(SceneTest, VersionChangesWithEverything) {
+  uint64_t last = scene_.version();
+  const auto changed = [&] {
+    return std::exchange(last, scene_.version()) != last;
+  };
+  const Entity a = scene_.Create("A");
+  EXPECT_TRUE(changed());
+  const Entity b = scene_.Create("B");
+  EXPECT_TRUE(changed());
+  ASSERT_EQ(scene_.SetParent(b, a), OkStatus());
+  EXPECT_TRUE(changed());
+  Move(b, {1, 0, 0});
+  EXPECT_TRUE(changed());
+  scene_.Set(b, Health());
+  EXPECT_TRUE(changed());
+  scene_.Remove<Health>(b);
+  EXPECT_TRUE(changed());
+  ASSERT_EQ(scene_.AddComponent(b, Type("Health")), OkStatus());
+  EXPECT_TRUE(changed());
+  ASSERT_EQ(scene_.SetComponent(b, Type("Health"), {{"points", 1}}),
+            OkStatus());
+  EXPECT_TRUE(changed());
+  ASSERT_EQ(scene_.RemoveComponent(b, Type("Health")), OkStatus());
+  EXPECT_TRUE(changed());
+  scene_.QueueDestroy(b);
+  EXPECT_FALSE(changed());  // Nothing has happened yet.
+  scene_.ApplyQueuedDestroys();
+  EXPECT_TRUE(changed());
+
+  // Reading is no change.
+  scene_.WorldMatrix(a);
+  scene_.ForEach<Name>([](Entity, const Name&) {});
+  EXPECT_FALSE(changed());
 }
 
 TEST_F(SceneTest, RecognizesHandlesOfDestroyedEntities) {

@@ -33,11 +33,13 @@ StatusOr<Entity> Scene::CreateWithId(EntityId id, std::string_view name,
   storage_.emplace<Transform>(entity);
   ids_.emplace(id, entity);
   ChildList(parent).push_back(entity);
+  ++version_;
   return entity;
 }
 
 void Scene::Destroy(Entity entity) {
   CheckNotIterating();
+  ++version_;
   std::erase(ChildList(Parent(entity)), entity);
   std::vector<Entity> remaining = {entity};
   while (!remaining.empty()) {
@@ -119,6 +121,7 @@ Status Scene::SetParent(Entity entity, Entity parent, Keep keep) {
   ChildList(parent).push_back(entity);
   node.parent = parent;
   storage_.remove<MissingParent>(entity);
+  ++version_;
   MarkWorldOutdated(entity);
   return OkStatus();
 }
@@ -191,6 +194,7 @@ Status Scene::AddComponent(Entity entity, const StructInfo& type,
     MO_RETURN_IF_ERROR(CheckReferences(type, value.get()));
   }
   type.move_assign(components_.Access(type).add(storage_, entity), value.get());
+  ++version_;
   return OkStatus();
 }
 
@@ -212,6 +216,7 @@ Status Scene::SetComponent(Entity entity, const StructInfo& type,
   }
   // The scene owns the component and is not const here.
   type.move_assign(const_cast<void*>(current), changed.get());
+  ++version_;
   if (&type == components_.types().Find<Transform>()) MarkWorldOutdated(entity);
   return OkStatus();
 }
@@ -236,6 +241,7 @@ Status Scene::RemoveComponent(Entity entity, const StructInfo& type) {
     return Status(StatusCode::kNotFound, "the entity has no " + type.name);
   }
   components_.Access(type).remove(storage_, entity);
+  ++version_;
   return OkStatus();
 }
 

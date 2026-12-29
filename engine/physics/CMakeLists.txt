@@ -1,0 +1,19 @@
+moengine_add_module(
+  physics
+  SOURCES
+  src/body_shapes.cc
+  src/collider_records.cc
+  src/components.cc
+  src/contacts.cc
+  src/jolt_jobs.cc
+  src/physics_world.cc
+  TESTS
+  tests/components_test.cc
+  tests/physics_world_test.cc
+  DEPENDS
+  moengine::assets
+  moengine::core
+  moengine::reflect
+  moengine::scene
+  PRIVATE_DEPENDS
+  Jolt)
