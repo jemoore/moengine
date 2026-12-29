@@ -13,12 +13,14 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <span>
 #include <unordered_map>
 #include <vector>
 
+#include "character.h"
 #include "collider_records.h"
 #include "moengine/physics/physics_world.h"
 
@@ -36,6 +38,10 @@ struct SimulatedBody {
   // For kinematic bodies: where the last step ended.
   Trs stepped_pose;
   bool is_moving = false;
+  // Null if it is none.
+  std::unique_ptr<Character> character;
+  // The character does not know yet what is around it.
+  bool must_look_around = false;
   uint64_t last_seen = 0;
 };
 

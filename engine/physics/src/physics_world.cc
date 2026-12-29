@@ -23,10 +23,12 @@
 #include <cstddef>
 #include <format>
 #include <map>
+#include <optional>
 #include <unordered_map>
 #include <utility>
 
 #include "body_shapes.h"
+#include "character.h"
 #include "collider_records.h"
 #include "contacts.h"
 #include "jolt_jobs.h"
@@ -267,7 +269,13 @@ class PhysicsWorld::Impl {
   void Step(float delta) {
     MO_CHECK(delta > 0 && std::isfinite(delta), "time must go forward");
     Sync();
-    for (const auto& body : bodies_) MoveKinematic(*body, delta);
+    for (const auto& body : bodies_) {
+      if (!body->character) MoveKinematic(*body, delta);
+    }
+    // Afterwards, so that they move with what they stand on.
+    for (const auto& body : bodies_) {
+      if (body->character) MoveCharacter(*body, delta);
+    }
     const JPH::EPhysicsUpdateError error =
         system_.Update(delta, /*inCollisionSteps=*/1, &memory_, jobs_.get());
     if (error != JPH::EPhysicsUpdateError::None && !reported_overflow_) {
@@ -359,6 +367,21 @@ class PhysicsWorld::Impl {
                     "the entity has no dynamic RigidBody that can move");
     }
     return it->second->id;
+  }
+
+  // Fails unless the entity is a character that can move.
+  StatusOr<Character*> FindCharacter(Entity entity) {
+    if (!scene_.IsAlive(entity)) {
+      return Status(StatusCode::kNotFound, "the entity was destroyed");
+    }
+    Sync();
+    const auto it = by_entity_.find(entity);
+    if (it == by_entity_.end() || !it->second->character) {
+      return Status(StatusCode::kFailedPrecondition,
+                    "the entity has no CharacterController that can move");
+    }
+    FollowTeleport(*it->second);
+    return it->second->character.get();
   }
 
   // Splits something that acts at a point into what moves the body and what
@@ -567,6 +590,8 @@ class PhysicsWorld::Impl {
     body.stepped_pose = wanted.pose;
     body.is_moving = false;
     body.colliders.clear();
+    const std::unique_ptr<Character> previous = std::move(body.character);
+    Character::Options character = {.serial = body.serial, .pose = wanted.pose};
     std::vector<ShapeRef> parts;
     const bool only_triggers =
         std::ranges::all_of(wanted.colliders, &ColliderRecord::is_trigger);
@@ -577,6 +602,13 @@ class PhysicsWorld::Impl {
         AddBuildProblem(body,
                         "a collider is left out: " + part.status().message());
         continue;
+      }
+      if (collider.is_character) {
+        character.shape = *part;
+        character.padding = CharacterPadding(collider);
+        character.radius = CapsuleRadius(collider);
+        character.layer = kMovingBit | 1u << collider.layer;
+        character.collider_layer = collider.layer;
       }
       parts.push_back(*std::move(part));
       body.colliders.push_back(collider);
@@ -652,6 +684,13 @@ class PhysicsWorld::Impl {
     if (body.id.IsInvalid()) {
       body.colliders.clear();
       AddBuildProblem(body, "there are too many bodies; it has none");
+      return;
+    }
+    if (wanted.character && character.shape) {
+      body.character =
+          std::make_unique<Character>(system_, layers_, memory_, character);
+      if (previous) body.character->ContinueFrom(*previous);
+      body.must_look_around = true;
     }
   }
 
@@ -689,6 +728,27 @@ class PhysicsWorld::Impl {
     }
   }
 
+  // Characters that the game has put elsewhere do not push anything on the way.
+  void FollowTeleport(SimulatedBody& body) {
+    const Vec3& position = body.wanted.pose.position;
+    if (!body.must_look_around && position == body.stepped_pose.position) {
+      return;
+    }
+    body.must_look_around = false;
+    body.stepped_pose.position = position;
+    body.character->Teleport(body.id, position);
+  }
+
+  void MoveCharacter(SimulatedBody& body, float delta) {
+    const std::optional<CharacterController>& settings = body.wanted.character;
+    if (!settings) return;
+    FollowTeleport(body);
+    Trs& pose = body.wanted.pose;
+    pose.position = body.character->Move(body.id, *settings, pose.rotation,
+                                         gravity_, delta);
+    MoveKinematic(body, delta);
+  }
+
   void MoveKinematic(SimulatedBody& body, float delta) {
     if (body.wanted.settings.type != BodyType::kKinematic ||
         body.id.IsInvalid()) {
@@ -712,6 +772,14 @@ class PhysicsWorld::Impl {
   }
 
   void WriteBack(SimulatedBody& body) {
+    if (body.character) {
+      const Vec3& position = body.wanted.pose.position;
+      const Entity entity = body.wanted.entity;
+      if (scene_.TryGet<Transform>(entity)->position == position) return;
+      scene_.Edit<Transform>(
+          entity, [&](Transform& transform) { transform.position = position; });
+      return;
+    }
     if (body.id.IsInvalid() ||
         Bodies().GetMotionType(body.id) != JPH::EMotionType::Dynamic) {
       return;
@@ -792,6 +860,10 @@ std::span<const ContactEvent> PhysicsWorld::events() const {
 }
 
 StatusOr<Vec3> PhysicsWorld::Velocity(Entity entity) {
+  if (const StatusOr<Character*> character = impl_->FindCharacter(entity);
+      character.ok()) {
+    return (*character)->velocity();
+  }
   MO_ASSIGN_OR_RETURN(const JPH::BodyID id, impl_->FindDynamic(entity));
   return FromJolt(impl_->Bodies().GetLinearVelocity(id));
 }
@@ -860,6 +932,25 @@ Status PhysicsWorld::Sleep(Entity entity) {
 StatusOr<bool> PhysicsWorld::IsAsleep(Entity entity) {
   MO_ASSIGN_OR_RETURN(const JPH::BodyID id, impl_->FindDynamic(entity));
   return !impl_->Bodies().IsActive(id);
+}
+
+Status PhysicsWorld::MoveCharacter(Entity entity, const Vec3& velocity) {
+  MO_RETURN_IF_ERROR(RequireFinite(velocity));
+  MO_ASSIGN_OR_RETURN(Character* const character, impl_->FindCharacter(entity));
+  character->set_velocity(Limit(velocity, 500));
+  return OkStatus();
+}
+
+StatusOr<bool> PhysicsWorld::IsGrounded(Entity entity) {
+  MO_ASSIGN_OR_RETURN(const Character* const character,
+                      impl_->FindCharacter(entity));
+  return character->GroundNormal().has_value();
+}
+
+StatusOr<std::optional<Vec3>> PhysicsWorld::GroundNormal(Entity entity) {
+  MO_ASSIGN_OR_RETURN(const Character* const character,
+                      impl_->FindCharacter(entity));
+  return character->GroundNormal();
 }
 
 namespace {

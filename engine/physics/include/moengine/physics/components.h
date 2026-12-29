@@ -93,6 +93,21 @@ struct MeshCollider {
   bool is_trigger = false;
 };
 
+// Lets the game move an entity like a person, who slides along walls and climbs
+// steps, with PhysicsWorld::MoveCharacter. It is a capsule along the Y axis,
+// and must be a root entity. Replaces a RigidBody. Colliders on the entity and
+// below it move along, but only the capsule is stopped by anything.
+struct CharacterController {
+  // Multiplied by the scale of the entity, as for CapsuleCollider.
+  float height = 1.8f;
+  float radius = 0.3f;
+  Vec3 offset = Vec3(0);
+  float max_slope = 0.8727f;  // Radians. It cannot climb steeper ground.
+  float step_height = 0.3f;   // Meters.
+  float push_force = 500;     // The most it pushes with, in newtons.
+  std::string layer = "default";
+};
+
 void RegisterPhysicsComponents(ComponentRegistry& components);
 
 }  // namespace moengine

@@ -36,9 +36,28 @@ StatusOr<ShapeRef> FromResult(const JPH::Shape::ShapeResult& result) {
 float Smallest(const Vec3& v) { return std::min({v.x, v.y, v.z}); }
 float Largest(const Vec3& v) { return std::max({v.x, v.y, v.z}); }
 
+struct CapsuleSize {
+  float radius = 0;
+  float height = 0;
+};
+CapsuleSize ScaledCapsule(const ColliderRecord& collider) {
+  const Vec3 scale = glm::abs(collider.body_from_collider.scale);
+  return {.radius = collider.size.x * std::max(scale.x, scale.z),
+          .height = collider.size.y * scale.y};
+}
+
 bool IsInRange(float size) { return size >= kMinSize && size <= kMaxSize; }
 
 }  // namespace
+
+float CharacterPadding(const ColliderRecord& collider) {
+  // Less than the distance at which Jolt reports contacts, 2 cm.
+  return std::min(0.01f, 0.1f * ScaledCapsule(collider).radius);
+}
+
+float CapsuleRadius(const ColliderRecord& collider) {
+  return ScaledCapsule(collider).radius;
+}
 
 StatusOr<ShapeRef> BodyShapes::Build(const ColliderRecord& collider,
                                      bool weightless) {
@@ -82,9 +101,13 @@ StatusOr<ShapeRef> BodyShapes::BuildUnplaced(const ColliderRecord& collider,
       break;
     }
     case ColliderRecord::Kind::kCapsule: {
-      const float radius = collider.size.x * std::max(scale.x, scale.z);
-      const float height = collider.size.y * scale.y;
+      auto [radius, height] = ScaledCapsule(collider);
       if (!IsInRange(radius) || !IsInRange(height)) return wrong_size;
+      if (collider.is_character) {
+        const float padding = CharacterPadding(collider);
+        radius -= padding;
+        height -= 2 * padding;
+      }
       const float half_middle = height / 2 - radius;
       if (half_middle < kMinSize) {
         shape = new JPH::SphereShape(radius);

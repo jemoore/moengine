@@ -101,6 +101,34 @@ void RegisterPhysicsComponents(ComponentRegistry& components) {
           "required "
           "for dynamic bodies.");
   AddCommonFields(mesh);
+  components.Component<CharacterController>("CharacterController")
+      .Doc(
+          "Lets the game move the entity like a person, who slides along walls "
+          "and climbs steps. Must be a root entity.")
+      .Field("height", &CharacterController::height)
+      .Doc("Including both round ends.")
+      .Range(kMinSize, kMaxSize)
+      .Unit("m")
+      .Field("radius", &CharacterController::radius)
+      .Range(kMinSize, kMaxSize)
+      .Unit("m")
+      .Field("offset", &CharacterController::offset)
+      .Doc("Of the middle. The position of the entity is there if it is 0.")
+      .Unit("m")
+      .Field("max_slope", &CharacterController::max_slope)
+      .Doc("It cannot climb steeper ground.")
+      .Range(0, 1.5707)
+      .Unit("rad")
+      .Field("step_height", &CharacterController::step_height)
+      .Doc("How high the steps are that it can climb.")
+      .Range(0, 100)
+      .Unit("m")
+      .Field("push_force", &CharacterController::push_force)
+      .Doc("How hard it can push dynamic bodies.")
+      .Range(0, 1e6)
+      .Unit("N")
+      .Field("layer", &CharacterController::layer)
+      .Doc("Decides what it collides with. Layers are set up in the project.");
 }
 
 }  // namespace moengine

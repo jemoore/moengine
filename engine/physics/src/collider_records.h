@@ -4,6 +4,7 @@
 #define MOENGINE_PHYSICS_SRC_COLLIDER_RECORDS_H_
 
 #include <functional>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -28,6 +29,7 @@ struct ColliderRecord {
   float restitution = 0;
   int layer = 0;
   bool is_trigger = false;
+  bool is_character = false;  // The capsule of a CharacterController.
 };
 
 // Whether the shape is the same, or differs only by rounding.
@@ -39,6 +41,8 @@ struct BodyRecord {
   // In world space, without scale, exactly as in the scene. The rotation may
   // not have length 1.
   Trs pose;
+  // If it has one and can be moved. The body is then kinematic.
+  std::optional<CharacterController> character;
   std::vector<ColliderRecord> colliders;
 };
 
