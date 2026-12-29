@@ -42,6 +42,8 @@ if(MOENGINE_COVERAGE)
   if(MSVC)
     message(FATAL_ERROR "MOENGINE_COVERAGE supports Clang and GCC only.")
   endif()
-  add_compile_options(--coverage)
+  # Threads that count at the same time would otherwise lose counts, and gcov then
+  # reports impossible numbers.
+  add_compile_options(--coverage -fprofile-update=atomic)
   add_link_options(--coverage)
 endif()

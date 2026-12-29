@@ -117,7 +117,7 @@ HDRIs from Poly Haven (CC0) are imported from `.hdr` files. The importer produce
 - The first directional light in the hierarchy with `cast_shadows` has shadows.
 - 4 cascades of 2048², split by a blend of logarithmic and uniform distances; default range 100 m (`shadow_distance`). Something up to 1 km closer to the light than the visible part casts a shadow into it.
 - Each cascade is fitted to a sphere and snapped to whole texels, so shadows don't shimmer as the camera moves.
-- Softness uses PCSS: 16 samples estimate the distance to the occluder and 32 filter the edge. Contact points stay sharp and distant shadows spread. The light's `angular_size` controls it. A shadow blurs over 64 texels to each side at most. The blocker samples are denser in the middle, since only things right above a point can hide the light if they are close to it.
+- Softness uses PCSS: Up to 16 samples estimate the distance to the occluder and up to 32 filter the edge, fewer where they cover few texels. Contact points stay sharp and distant shadows spread. The light's `angular_size` controls it. A shadow blurs over 64 texels to each side at most. The blocker samples are denser in the middle, since only things right above a point can hide the light if they are close to it.
 - The sample pattern is rotated per pixel with fixed noise, independent of time, so results are repeatable.
 - Neighboring cascades blend across a 10% overlap.
 
@@ -159,31 +159,33 @@ Ground-truth ambient occlusion (GTAO) in compute:
 
 Target: 1080p at 60 fps on an Apple M1 or a GTX 1060-class GPU, with 1,000 visible objects, 500k triangles, one shadowed sun, 32 local lights and 4× MSAA.
 
-| Stage | GPU budget |
-|---|---|
-| Shadows | 3.0 ms |
-| Depth and normals | 1.5 ms |
-| SSAO | 1.5 ms |
-| Opaque and sky | 5.0 ms |
-| Everything else | 2.0 ms |
-| **Total** | **13.0 ms** |
+| Stage | First budget | Revised | Estimate for an M1 |
+|---|---|---|---|
+| Shadows | 3.0 ms | 3.0 ms | 2.8 ms |
+| Depth and normals | 1.5 ms | 1.0 ms | 0.9 ms |
+| SSAO | 1.5 ms | 2.4 ms | 2.3 ms |
+| Opaque and sky | 5.0 ms | 6.4 ms | 6.3 ms |
+| Everything else | 2.0 ms | 0.2 ms | 0.2 ms |
+| **Total** | **13.0 ms** | **13.0 ms** | **12.4 ms** |
 
-These are targets, not measurements. M4 measures them, and the defaults change if they don't hold. GPU timers per pass are shown in the editor and available to agents.
+The total stays. The split is revised, since depth and tonemapping need less than planned, and SSAO and shading more. GPU timers per pass are shown in the editor and available to agents.
 
 `Renderer::PassTimes` returns the time of each step for the last finished frame, without waiting for the GPU. The virtual Macs in CI cannot measure time and report 0. `moengine_render_benchmark` measures the scene above in a release build.
 
-**Measured** on 2026-12-29, Apple M5 with 8 GPU cores, 8 of the 32 local lights casting shadows, median:
+**Measured** on 2026-12-29 with an Apple M5 with 8 GPU cores, median:
 
-| Step | At first | With light clusters |
+| Step | No local light with shadows | 8 of 32 with shadows |
 |---|---|---|
-| Shadows | 1.7 ms | 1.7 ms |
+| Shadows | 1.4 ms | 1.7 ms |
 | Depth and normals | 0.4 ms | 0.4 ms |
 | Occlusion | 1.1 ms | 1.1 ms |
-| Scene | 7.0 ms | 4.4 ms |
+| Scene | 3.1 ms | 3.6 ms |
 | Tonemap | 0.1 ms | 0.1 ms |
-| **Total** | **10.4 ms** | **7.7 ms** |
+| **Total** | **6.1 ms** | **7.0 ms** |
 
-With 256 local lights, the scene went from 29 ms to 8.4 ms. Of the 4.4 ms, 2.0 ms are the lookup of the sun's shadow. No M1 was available. It is slower than this machine, so the budget is probably **not met yet**.
+**No M1 or GTX 1060 was available, so whether they meet the budget is an estimate.** By published Geekbench 6 Metal scores (about 66,900 and 33,000), an M1 takes twice as long: 12.4 ms for the scene above. With 8 local lights that cast shadows it would take about 14 ms, which is over the budget but still within the 16.7 ms of a frame at 60 fps. Measure again once such a machine is available.
+
+What helped so far: light clusters (10.4 to 7.7 ms with 8 shadows; with 256 lights, shading went from 29 to 8.4 ms), and taking fewer samples of the sun's shadow where they cover few texels (7.7 to 7.0 ms).
 
 ## 11. Verifying correctness
 

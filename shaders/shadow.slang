@@ -9,6 +9,7 @@
 // Depth is 1 close to the light.
 Texture2DArray<float> shadow_map : register(t6);
 
+// At most. Where the area covers few texels, fewer samples see all of them.
 static const uint kBlockerSamples = 16;
 static const uint kFilterSamples = 32;
 static const float kMaxShadowBlur = 64;  // As in shadow_cascades.h.
@@ -49,12 +50,14 @@ float CascadeLight(ShadowCascade cascade, uint layer, float3 position,
   const float max_radius = kMaxShadowBlur * texel;
   const float search_radius =
       min(frame.light_radius * kSoftDistance, max_radius);
+  const uint blocker_samples =
+      uint(clamp(ceil(search_radius / texel * 0.25), 6, kBlockerSamples));
   float distance_sum = 0;
   float blockers = 0;
-  for (uint i = 0; i < kBlockerSamples; ++i) {
+  for (uint i = 0; i < blocker_samples; ++i) {
     // Much closer together in the middle: only there can things near the
     // surface hide the light.
-    const float share = (i + 0.5) / kBlockerSamples;
+    const float share = (i + 0.5) / blocker_samples;
     const float radius = search_radius * share * share;
     const float2 offset = SpiralDirection(i, turn) * radius;
     const int2 pixel = int2((center + offset * uv_per_meter) * size);
@@ -75,16 +78,18 @@ float CascadeLight(ShadowCascade cascade, uint layer, float3 position,
       clamp(distance_sum / blockers * frame.light_radius, 1.5 * texel,
             max_radius);
   const float rise = kRiseToCount / cascade.depth_range;
+  const uint filter_samples =
+      uint(clamp(ceil(filter_radius / texel * 4), 8, kFilterSamples));
   float shadow = 0;
-  for (uint i = 0; i < kFilterSamples; ++i) {
-    const float side = filter_radius * sqrt((i + 0.5) / kFilterSamples);
+  for (uint i = 0; i < filter_samples; ++i) {
+    const float side = filter_radius * sqrt((i + 0.5) / filter_samples);
     const float2 offset = SpiralDirection(i, turn) * side;
     shadow += shadow_map.SampleCmpLevelZero(
         shadow_sampler, float3(center + offset * uv_per_meter, layer),
         SurfaceDepth(clip.z + side * rise, offset,
                      depth_per_meter));
   }
-  return 1 - shadow / kFilterSamples;
+  return 1 - shadow / filter_samples;
 }
 
 // How much of the directional light arrives, from 0 to 1. `normal` is that of
