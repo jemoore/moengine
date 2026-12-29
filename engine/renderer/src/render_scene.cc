@@ -95,7 +95,10 @@ RenderScene ExtractRenderScene(const Scene& scene) {
         result.directional_lights.push_back(
             {.direction = *forward,
              .illuminance = illuminance,
-             .cast_shadows = sun->cast_shadows});
+             .angular_size = sun->angular_size,
+             .cast_shadows = sun->cast_shadows,
+             .shadow_distance = sun->shadow_distance,
+             .shadow_bias = sun->shadow_bias});
       }
     }
     if (point) {

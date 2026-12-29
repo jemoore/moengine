@@ -8,12 +8,16 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 #include "draw_list.h"
 #include "gpu_assets.h"
 #include "moengine/core/log.h"
 #include "moengine/renderer/render_scene.h"
+#include "scene_data.h"
+#include "shadow_cascades.h"
+#include "shadow_pass.h"
 
 namespace moengine {
 
@@ -35,15 +39,25 @@ class SceneRenderer {
             nvrhi::IFramebuffer* target);
 
  private:
+  struct SunShadows {
+    size_t light = 0;  // In RenderScene::directional_lights.
+    ShadowCascades cascades;
+  };
+  static std::optional<SunShadows> FitSunShadows(const RenderScene& scene,
+                                                 float aspect);
+
   void CreateScenePipelines();
   void PrepareTargets(const nvrhi::FramebufferInfoEx& info);
   void WriteFrame(nvrhi::ICommandList* commands, const RenderScene& scene,
                   const GpuEnvironment& environment, const Mat4& view_from_clip,
-                  const DrawView& view, const Camera& camera);
+                  const DrawView& view, const Camera& camera,
+                  const std::optional<SunShadows>& shadows);
+  // Changes the lists to refer to places in SceneBuffers::instance_ids.
   void WriteInstances(nvrhi::ICommandList* commands, const RenderScene& scene,
-                      std::span<const uint32_t> instances);
+                      std::span<DrawList* const> lists);
   void WriteLights(nvrhi::ICommandList* commands, const RenderScene& scene);
-  void UpdateBindings(const GpuEnvironment& environment);
+  void UpdateBindings(const GpuEnvironment& environment,
+                      nvrhi::ITexture* shadow_map);
   void DrawBatches(nvrhi::ICommandList* commands,
                    std::span<const DrawBatch> batches);
 
@@ -56,15 +70,16 @@ class SceneRenderer {
   const uint32_t samples_;
   bool reported_lights_ = false;
 
-  nvrhi::BufferHandle frame_;
-  nvrhi::BufferHandle instances_;
+  ShadowPass shadow_pass_;
+  SceneBuffers buffers_;
   nvrhi::BufferHandle local_lights_;
   nvrhi::TextureHandle brdf_table_;
   nvrhi::SamplerHandle linear_sampler_;
+  nvrhi::SamplerHandle shadow_sampler_;
   nvrhi::BindingLayoutHandle frame_layout_;
   nvrhi::BindingSetHandle frame_bindings_;
   // What frame_bindings_ was made for.
-  std::array<nvrhi::ResourceHandle, 3> bound_;
+  std::array<nvrhi::ResourceHandle, 5> bound_;
 
   std::array<nvrhi::GraphicsPipelineHandle, 12> scene_pipelines_;
   nvrhi::GraphicsPipelineHandle sky_pipeline_;

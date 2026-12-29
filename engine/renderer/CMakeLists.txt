@@ -8,7 +8,10 @@ moengine_add_module(
   src/graphics_device.cc
   src/render_scene.cc
   src/renderer.cc
+  src/scene_data.cc
   src/scene_renderer.cc
+  src/shadow_cascades.cc
+  src/shadow_pass.cc
   DEPENDS
   moengine::assets
   moengine::core
@@ -38,6 +41,14 @@ moengine_target_shaders(
   fragment:SceneMaskedPs
   vertex:SkyVs
   fragment:SkyPs)
+moengine_target_shaders(
+  moengine_renderer
+  SOURCE
+  "${PROJECT_SOURCE_DIR}/shaders/shadow_map.slang"
+  ENTRIES
+  vertex:ShadowVs
+  vertex:ShadowMaskedVs
+  fragment:ShadowMaskedPs)
 moengine_target_shaders(
   moengine_renderer SOURCE "${PROJECT_SOURCE_DIR}/shaders/tonemap.slang" ENTRIES
   vertex:TonemapVs fragment:TonemapPs)
@@ -75,7 +86,8 @@ if(MOENGINE_BUILD_TESTS)
   add_executable(
     moengine_renderer_tests
     tests/brdf_test.cc tests/components_test.cc tests/cube_test.cc tests/draw_list_test.cc
-    tests/image_test.cc tests/render_scene_test.cc tests/renderer_test.cc)
+    tests/image_test.cc tests/render_scene_test.cc tests/renderer_test.cc
+    tests/shadow_cascades_test.cc)
   target_link_libraries(
     moengine_renderer_tests PRIVATE moengine_renderer_test_support
                                     moengine_options GTest::gmock_main)

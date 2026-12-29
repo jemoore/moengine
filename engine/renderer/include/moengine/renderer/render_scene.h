@@ -34,7 +34,11 @@ struct RenderObject {
 struct RenderDirectionalLight {
   Vec3 direction = kWorldForward;  // In which the light travels.
   Vec3 illuminance = Vec3(0);      // Lux, for each color.
+  // As in DirectionalLight.
+  float angular_size = 0.0093f;
   bool cast_shadows = true;
+  float shadow_distance = 100;
+  float shadow_bias = 2;
 };
 
 // A point light, or a spot light if it has a cone.

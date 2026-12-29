@@ -114,9 +114,10 @@ HDRIs from Poly Haven (CC0) are imported from `.hdr` files. The importer produce
 
 **Directional: cascaded shadow maps**
 
-- 4 cascades of 2048², split by a blend of logarithmic and uniform distances; default range 100 m.
+- The first directional light in the hierarchy with `cast_shadows` has shadows.
+- 4 cascades of 2048², split by a blend of logarithmic and uniform distances; default range 100 m (`shadow_distance`). Something up to 1 km closer to the light than the visible part casts a shadow into it.
 - Each cascade is fitted to a sphere and snapped to whole texels, so shadows don't shimmer as the camera moves.
-- Softness uses PCSS: 16 samples estimate the distance to the occluder and 32 filter the edge. Contact points stay sharp and distant shadows spread. The light's `angular_size` controls it.
+- Softness uses PCSS: 16 samples estimate the distance to the occluder and 32 filter the edge. Contact points stay sharp and distant shadows spread. The light's `angular_size` controls it. A shadow blurs over 64 texels to each side at most. The blocker samples are denser in the middle, since only things right above a point can hide the light if they are close to it.
 - The sample pattern is rotated per pixel with fixed noise, independent of time, so results are repeatable.
 - Neighboring cascades blend across a 10% overlap.
 
@@ -126,7 +127,9 @@ HDRIs from Poly Haven (CC0) are imported from `.hdr` files. The importer produce
 - Fixed-radius 16-sample filtering.
 - When the atlas is full, the least important lights lose their shadows and a warning is logged.
 
-Light bleeding and acne are controlled with slope-scaled and normal-offset bias, exposed per light with working defaults.
+**No false shadows:** each sample is compared with the depth that the surface itself has at that place, following its slope, so wide blurs work on slanted surfaces. A texel stores the depth at its center, which is off by up to one texel times the slope. Moving the point along the surface normal by `shadow_bias` texels covers that at every angle, so one number per light is enough; the default is 2.
+
+**What casts shadows:** both sides of every surface, so that a wall with only a front still keeps light out. Alpha-tested materials cast shadows with holes, and blended ones none.
 
 ## 8. SSAO
 

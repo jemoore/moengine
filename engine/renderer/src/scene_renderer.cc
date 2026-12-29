@@ -19,11 +19,19 @@ using nvrhi::ResourceStates;
 
 constexpr Format kColorFormat = Format::RGBA16_FLOAT;
 
-// ---- As in scene.slang ----------------------------------------------------
+// ---- As in scene_data.slang and scene.slang ------------------------------
 
 struct GpuDirectionalLight {
   Vec4 to_light;
   Vec4 illuminance;
+};
+
+struct GpuShadowCascade {
+  Mat4 clip_from_world;
+  float blend_start;
+  float end;
+  float texel_size;
+  float depth_range;
 };
 
 struct FrameConstants {
@@ -34,9 +42,15 @@ struct FrameConstants {
   std::array<Vec4, 9> diffuse;
   std::array<GpuDirectionalLight, kMaxDirectionalLights> directional_lights;
   std::array<uint32_t, 4> counts;
+  std::array<GpuShadowCascade, kShadowCascades> cascades;
+  int32_t shadowed_light;
+  float light_radius;
+  float shadow_bias;
+  float unused;
 };
 static_assert(sizeof(FrameConstants) ==
-              size_t{2} * 64 + (2 + 9 + 2 * kMaxDirectionalLights + 1) * 16);
+              size_t{2} * 64 + (2 + 9 + 2 * kMaxDirectionalLights + 1) * 16 +
+                  kShadowCascades * 80 + 16);
 
 struct GpuInstance {
   Mat4 world_from_object;
@@ -53,12 +67,6 @@ struct GpuLocalLight {
 static_assert(sizeof(GpuLocalLight) == 64);
 
 // ---------------------------------------------------------------------------
-
-nvrhi::ShaderHandle CreateShader(nvrhi::IDevice* device, nvrhi::ShaderType type,
-                                 std::span<const uint32_t> code) {
-  return device->createShader(nvrhi::ShaderDesc().setShaderType(type),
-                              code.data(), code.size_bytes());
-}
 
 nvrhi::BufferHandle CreateStructuredBuffer(nvrhi::IDevice* device,
                                            size_t stride, size_t count,
@@ -87,7 +95,8 @@ GpuInstance InstanceOf(const RenderObject& object) {
   normals *= largest > 0 && std::isfinite(largest) ? winding / largest : 0.0f;
   GpuInstance result{.world_from_object = object.world_from_object,
                      .normal_from_object = Mat4(normals)};
-  result.normal_from_object[3] = Vec4(winding, 0, 0, 0);
+  result.normal_from_object[3] =
+      Vec4(winding, object.receive_shadows ? 1 : 0, 0, 0);
   return result;
 }
 
@@ -102,13 +111,26 @@ GpuLocalLight LocalLightOf(const RenderLocalLight& light) {
       .spot_scale = Vec4(1 / std::max(cos_inner - cos_outer, 1e-4f), 0, 0, 0)};
 }
 
+// Makes `buffer` large enough for `count` elements.
+void Grow(nvrhi::IDevice* device, nvrhi::BufferHandle& buffer, size_t stride,
+          size_t count, const char* name) {
+  const size_t capacity = buffer ? buffer->getDesc().byteSize / stride : 0;
+  if (buffer && capacity >= count) return;
+  buffer = CreateStructuredBuffer(
+      device, stride, std::max<size_t>({count, capacity * 2, 256}), name);
+}
+
 }  // namespace
 
 SceneRenderer::SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets,
                              Logger& logger, uint32_t samples)
-    : device_(device), assets_(assets), logger_(logger), samples_(samples) {
+    : device_(device),
+      assets_(assets),
+      logger_(logger),
+      samples_(samples),
+      shadow_pass_(device, assets) {
   MO_CHECK(samples == 1 || samples == 4, "unsupported number of samples");
-  frame_ = device_->createBuffer(
+  buffers_.frame = device_->createBuffer(
       nvrhi::BufferDesc()
           .setByteSize(sizeof(FrameConstants))
           .setIsConstantBuffer(true)
@@ -118,20 +140,26 @@ SceneRenderer::SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets,
                                          kMaxLocalLights, "Local lights");
   linear_sampler_ =
       device_->createSampler(nvrhi::SamplerDesc().setAllFilters(true));
+  shadow_sampler_ = device_->createSampler(
+      nvrhi::SamplerDesc().setAllFilters(true).setReductionType(
+          nvrhi::SamplerReductionType::Comparison));
 
   using Item = nvrhi::BindingLayoutItem;
   frame_layout_ = device_->createBindingLayout(
       nvrhi::BindingLayoutDesc()
           .setVisibility(nvrhi::ShaderType::AllGraphics)
           .setRegisterSpaceAndDescriptorSet(0)
-          .addItem(Item::PushConstants(0, sizeof(uint32_t)))
+          .addItem(Item::PushConstants(0, sizeof(DrawPush)))
           .addItem(Item::ConstantBuffer(1))
           .addItem(Item::StructuredBuffer_SRV(0))
           .addItem(Item::StructuredBuffer_SRV(1))
-          .addItem(Item::Texture_SRV(2))
+          .addItem(Item::StructuredBuffer_SRV(2))
           .addItem(Item::Texture_SRV(3))
           .addItem(Item::Texture_SRV(4))
-          .addItem(Item::Sampler(0)));
+          .addItem(Item::Texture_SRV(5))
+          .addItem(Item::Texture_SRV(6))
+          .addItem(Item::Sampler(0))
+          .addItem(Item::Sampler(1)));
   CreateScenePipelines();
 
   tonemap_layout_ = device_->createBindingLayout(
@@ -146,7 +174,8 @@ SceneRenderer::SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets,
 }
 
 bool SceneRenderer::is_usable() const {
-  return sky_pipeline_ && tonemap_vertex_shader_ && tonemap_pixel_shader_ &&
+  return shadow_pass_.is_usable() && sky_pipeline_ && tonemap_vertex_shader_ &&
+         tonemap_pixel_shader_ &&
          std::ranges::all_of(scene_pipelines_, [](const auto& pipeline) {
            return pipeline != nullptr;
          });
@@ -159,20 +188,6 @@ size_t SceneRenderer::PipelineIndex(AlphaMode alpha_mode, bool double_sided,
 }
 
 void SceneRenderer::CreateScenePipelines() {
-  const auto attribute = [](const char* name, Format format, size_t offset) {
-    return nvrhi::VertexAttributeDesc()
-        .setName(name)
-        .setFormat(format)
-        .setOffset(static_cast<uint32_t>(offset))
-        .setElementStride(sizeof(Vertex));
-  };
-  const std::array attributes = {
-      attribute("POSITION", Format::RGB32_FLOAT, offsetof(Vertex, position)),
-      attribute("NORMAL", Format::RGB32_FLOAT, offsetof(Vertex, normal)),
-      attribute("TANGENT", Format::RGBA32_FLOAT, offsetof(Vertex, tangent)),
-      attribute("TEXCOORD", Format::RGBA32_FLOAT, offsetof(Vertex, uv)),
-      attribute("COLOR", Format::RGBA16_UNORM, offsetof(Vertex, color))};
-
   nvrhi::FramebufferInfo target;
   target.addColorFormat(kColorFormat)
       .setDepthFormat(Format::D32)
@@ -180,8 +195,7 @@ void SceneRenderer::CreateScenePipelines() {
 
   nvrhi::GraphicsPipelineDesc desc;
   desc.VS = CreateShader(device_, nvrhi::ShaderType::Vertex, shaders::kSceneVs);
-  desc.inputLayout = device_->createInputLayout(
-      attributes.data(), static_cast<uint32_t>(attributes.size()));
+  desc.inputLayout = CreateVertexLayout(device_);
   desc.bindingLayouts = {frame_layout_, assets_.material_layout()};
   const nvrhi::ShaderHandle opaque =
       CreateShader(device_, nvrhi::ShaderType::Pixel, shaders::kScenePs);
@@ -267,11 +281,27 @@ void SceneRenderer::PrepareTargets(const nvrhi::FramebufferInfoEx& info) {
       tonemap_layout_);
 }
 
+std::optional<SceneRenderer::SunShadows> SceneRenderer::FitSunShadows(
+    const RenderScene& scene, float aspect) {
+  const size_t count =
+      std::min(scene.directional_lights.size(), kMaxDirectionalLights);
+  for (size_t i = 0; i < count; ++i) {
+    const RenderDirectionalLight& light = scene.directional_lights[i];
+    if (!light.cast_shadows || !scene.camera) continue;
+    const std::optional<ShadowCascades> cascades =
+        FitShadowCascades(*scene.camera, aspect, light);
+    if (!cascades) return std::nullopt;
+    return SunShadows{.light = i, .cascades = *cascades};
+  }
+  return std::nullopt;
+}
+
 void SceneRenderer::WriteFrame(nvrhi::ICommandList* commands,
                                const RenderScene& scene,
                                const GpuEnvironment& environment,
                                const Mat4& view_from_clip, const DrawView& view,
-                               const Camera& camera) {
+                               const Camera& camera,
+                               const std::optional<SunShadows>& shadows) {
   const bool orthographic = camera.projection == Projection::kOrthographic;
   FrameConstants frame{};
   frame.clip_from_world = view.clip_from_view * view.view_from_world;
@@ -296,7 +326,25 @@ void SceneRenderer::WriteFrame(nvrhi::ICommandList* commands,
                   static_cast<uint32_t>(
                       std::min(scene.local_lights.size(), kMaxLocalLights)),
                   orthographic ? 1u : 0u, 0};
-  commands->writeBuffer(frame_, &frame, sizeof(frame));
+  frame.shadowed_light = -1;
+  if (shadows) {
+    const RenderDirectionalLight& settings =
+        scene.directional_lights[shadows->light];
+    frame.shadowed_light = static_cast<int32_t>(shadows->light);
+    frame.light_radius =
+        std::tan(std::clamp(settings.angular_size, 0.0f, 1.0f) / 2);
+    frame.shadow_bias = settings.shadow_bias;
+    for (size_t i = 0; i < kShadowCascades; ++i) {
+      const ShadowCascade& cascade = shadows->cascades[i];
+      frame.cascades[i] = {.clip_from_world = cascade.view.clip_from_view *
+                                              cascade.view.view_from_world,
+                           .blend_start = cascade.blend_start,
+                           .end = cascade.end,
+                           .texel_size = cascade.texel_size,
+                           .depth_range = cascade.depth_range};
+    }
+  }
+  commands->writeBuffer(buffers_.frame, &frame, sizeof(frame));
 
   const bool too_many =
       scene.directional_lights.size() > kMaxDirectionalLights ||
@@ -314,22 +362,32 @@ void SceneRenderer::WriteFrame(nvrhi::ICommandList* commands,
 
 void SceneRenderer::WriteInstances(nvrhi::ICommandList* commands,
                                    const RenderScene& scene,
-                                   std::span<const uint32_t> instances) {
-  const size_t capacity =
-      instances_ ? instances_->getDesc().byteSize / sizeof(GpuInstance) : 0;
-  if (capacity < std::max<size_t>(instances.size(), 1)) {
-    instances_ = CreateStructuredBuffer(
-        device_, sizeof(GpuInstance),
-        std::max<size_t>({instances.size(), capacity * 2, 256}), "Instances");
+                                   std::span<DrawList* const> lists) {
+  constexpr uint32_t kUnused = ~0u;
+  std::vector<uint32_t> places(scene.objects.size(), kUnused);
+  std::vector<GpuInstance> instances;
+  std::vector<uint32_t> ids;
+  for (DrawList* const list : lists) {
+    const auto first = static_cast<uint32_t>(ids.size());
+    for (DrawBatch& batch : list->opaque) batch.first_instance += first;
+    for (DrawBatch& batch : list->blended) batch.first_instance += first;
+    for (const uint32_t object : list->instances) {
+      if (places[object] == kUnused) {
+        places[object] = static_cast<uint32_t>(instances.size());
+        instances.push_back(InstanceOf(scene.objects[object]));
+      }
+      ids.push_back(places[object]);
+    }
   }
-  if (instances.empty()) return;
-  std::vector<GpuInstance> data;
-  data.reserve(instances.size());
-  for (const uint32_t object : instances) {
-    data.push_back(InstanceOf(scene.objects[object]));
-  }
-  commands->writeBuffer(instances_, data.data(),
-                        data.size() * sizeof(GpuInstance));
+  Grow(device_, buffers_.instances, sizeof(GpuInstance), instances.size(),
+       "Instances");
+  Grow(device_, buffers_.instance_ids, sizeof(uint32_t), ids.size(),
+       "Instance ids");
+  if (ids.empty()) return;
+  commands->writeBuffer(buffers_.instances, instances.data(),
+                        instances.size() * sizeof(GpuInstance));
+  commands->writeBuffer(buffers_.instance_ids, ids.data(),
+                        ids.size() * sizeof(uint32_t));
 }
 
 void SceneRenderer::WriteLights(nvrhi::ICommandList* commands,
@@ -344,49 +402,42 @@ void SceneRenderer::WriteLights(nvrhi::ICommandList* commands,
                         data.size() * sizeof(GpuLocalLight));
 }
 
-void SceneRenderer::UpdateBindings(const GpuEnvironment& environment) {
-  const std::array<nvrhi::ResourceHandle, 3> needed = {
-      instances_.Get(), environment.sky.Get(), environment.specular.Get()};
+void SceneRenderer::UpdateBindings(const GpuEnvironment& environment,
+                                   nvrhi::ITexture* shadow_map) {
+  const std::array<nvrhi::ResourceHandle, 5> needed = {
+      buffers_.instances.Get(), buffers_.instance_ids.Get(),
+      environment.sky.Get(), environment.specular.Get(), shadow_map};
   if (frame_bindings_ && bound_ == needed) return;
   bound_ = needed;
   using Item = nvrhi::BindingSetItem;
   frame_bindings_ = device_->createBindingSet(
       nvrhi::BindingSetDesc()
-          .addItem(Item::PushConstants(0, sizeof(uint32_t)))
-          .addItem(Item::ConstantBuffer(1, frame_))
-          .addItem(Item::StructuredBuffer_SRV(0, instances_))
-          .addItem(Item::StructuredBuffer_SRV(1, local_lights_))
-          .addItem(Item::Texture_SRV(2, environment.sky))
-          .addItem(Item::Texture_SRV(3, environment.specular))
-          .addItem(Item::Texture_SRV(4, brdf_table_))
-          .addItem(Item::Sampler(0, linear_sampler_)),
+          .addItem(Item::PushConstants(0, sizeof(DrawPush)))
+          .addItem(Item::ConstantBuffer(1, buffers_.frame))
+          .addItem(Item::StructuredBuffer_SRV(0, buffers_.instances))
+          .addItem(Item::StructuredBuffer_SRV(1, buffers_.instance_ids))
+          .addItem(Item::StructuredBuffer_SRV(2, local_lights_))
+          .addItem(Item::Texture_SRV(3, environment.sky))
+          .addItem(Item::Texture_SRV(4, environment.specular))
+          .addItem(Item::Texture_SRV(5, brdf_table_))
+          .addItem(Item::Texture_SRV(6, shadow_map))
+          .addItem(Item::Sampler(0, linear_sampler_))
+          .addItem(Item::Sampler(1, shadow_sampler_)),
       frame_layout_);
 }
 
 void SceneRenderer::DrawBatches(nvrhi::ICommandList* commands,
                                 std::span<const DrawBatch> batches) {
   for (const DrawBatch& batch : batches) {
-    const GpuMesh& mesh = assets_.mesh(batch.mesh);
     nvrhi::GraphicsState state;
     state.pipeline = scene_pipelines_[PipelineIndex(
         batch.alpha_mode, batch.double_sided, batch.mirrored)];
     state.framebuffer = framebuffer_;
     state.bindings = {frame_bindings_,
                       assets_.material(batch.material).bindings};
-    state.vertexBuffers = {
-        nvrhi::VertexBufferBinding().setBuffer(mesh.vertices)};
-    state.indexBuffer = nvrhi::IndexBufferBinding()
-                            .setBuffer(mesh.indices)
-                            .setFormat(Format::R32_UINT);
     state.viewport.addViewportAndScissorRect(
         framebuffer_->getFramebufferInfo().getViewport());
-    commands->setGraphicsState(state);
-    commands->setPushConstants(&batch.first_instance,
-                               sizeof(batch.first_instance));
-    commands->drawIndexed(nvrhi::DrawArguments()
-                              .setVertexCount(batch.index_count)
-                              .setInstanceCount(batch.instance_count)
-                              .setStartIndexLocation(batch.first_index));
+    DrawMeshBatch(commands, state, assets_.mesh(batch.mesh), batch, 0);
   }
 }
 
@@ -400,18 +451,30 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
   if (!brdf_table_) brdf_table_ = CreateBrdfTable(device_, commands);
   PrepareTargets(info);
 
-  const DrawView view = {
-      .view_from_world = camera.view_from_world,
-      .clip_from_view = camera.ClipFromView(static_cast<float>(info.width) /
-                                            static_cast<float>(info.height))};
-  const DrawList list = BuildDrawList(scene.objects, view, assets_);
+  const float aspect =
+      static_cast<float>(info.width) / static_cast<float>(info.height);
+  const DrawView view = {.view_from_world = camera.view_from_world,
+                         .clip_from_view = camera.ClipFromView(aspect)};
+  const std::optional<SunShadows> shadows = FitSunShadows(scene, aspect);
+  std::array<DrawList, kShadowCascades> shadow_lists;
+  if (shadows) {
+    for (size_t i = 0; i < kShadowCascades; ++i) {
+      shadow_lists[i] =
+          BuildShadowList(scene.objects, shadows->cascades[i].view, assets_);
+    }
+  }
+  DrawList list = BuildDrawList(scene.objects, view, assets_);
   const GpuEnvironment& environment =
       assets_.FindEnvironment(scene.environment.hdri.id);
   WriteFrame(commands, scene, environment, glm::inverse(view.clip_from_view),
-             view, camera.settings);
-  WriteInstances(commands, scene, list.instances);
+             view, camera.settings, shadows);
+  std::vector<DrawList*> lists = {&list};
+  for (DrawList& shadow_list : shadow_lists) lists.push_back(&shadow_list);
+  WriteInstances(commands, scene, lists);
   WriteLights(commands, scene);
-  UpdateBindings(environment);
+  UpdateBindings(environment,
+                 shadow_pass_.PrepareMap(commands, shadows.has_value()));
+  if (shadows) shadow_pass_.Draw(commands, buffers_, shadow_lists);
 
   commands->beginMarker("Scene");
   commands->clearTextureFloat(color_, nvrhi::AllSubresources,
@@ -419,7 +482,6 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
   commands->clearDepthStencilTexture(depth_, nvrhi::AllSubresources, true, 0,
                                      false, 0);
   DrawBatches(commands, list.opaque);
-  const uint32_t unused = 0;
   if (scene.environment.sky_visible) {
     nvrhi::GraphicsState state;
     state.pipeline = sky_pipeline_;
@@ -427,6 +489,7 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
     state.bindings = {frame_bindings_};
     state.viewport.addViewportAndScissorRect(info.getViewport());
     commands->setGraphicsState(state);
+    const DrawPush unused;
     commands->setPushConstants(&unused, sizeof(unused));
     commands->draw(nvrhi::DrawArguments().setVertexCount(3));
   }

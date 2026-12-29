@@ -33,6 +33,53 @@ void AddBatches(std::span<const Item> items, std::vector<DrawBatch>& batches,
   }
 }
 
+DrawList BuildList(std::span<const RenderObject> objects, const DrawView& view,
+                   DrawSource& source, bool only_shadows) {
+  const Mat4 clip_from_world = view.clip_from_view * view.view_from_world;
+  std::vector<Item> opaque;
+  std::vector<Item> blended;
+  for (uint32_t i = 0; i < objects.size(); ++i) {
+    const RenderObject& object = objects[i];
+    if (only_shadows && !object.cast_shadows) continue;
+    const DrawMesh mesh = source.FindMesh(object.mesh);
+    const Mat4 clip_from_object = clip_from_world * object.world_from_object;
+    const bool mirrored = glm::determinant(Mat3(object.world_from_object)) < 0;
+    for (const Submesh& submesh : mesh.submeshes) {
+      if (!MayBeVisible(submesh.bounds, clip_from_object)) continue;
+      const Vec4 center = view.view_from_world * object.world_from_object *
+                          Vec4(submesh.bounds.Center(), 1);
+      // Too far away or too large for the numbers used here.
+      if (!std::isfinite(center.z)) continue;
+      DrawMaterial material =
+          source.FindMaterial(submesh.material_slot < object.materials.size()
+                                  ? object.materials[submesh.material_slot]
+                                  : AssetId());
+      if (only_shadows) {
+        if (material.alpha_mode == AlphaMode::kBlend) continue;
+        if (material.alpha_mode == AlphaMode::kOpaque) material.index = 0;
+        material.double_sided = false;
+      }
+      (material.alpha_mode == AlphaMode::kBlend ? blended : opaque)
+          .push_back({.batch = {.mesh = mesh.index,
+                                .material = material.index,
+                                .first_index = submesh.first_index,
+                                .index_count = submesh.index_count,
+                                .alpha_mode = material.alpha_mode,
+                                .double_sided = material.double_sided,
+                                .mirrored = mirrored && !only_shadows},
+                      .depth = -center.z,
+                      .object = i});
+    }
+  }
+  std::ranges::stable_sort(opaque, {}, &Item::StateKey);
+  std::ranges::stable_sort(blended, std::ranges::greater(), &Item::depth);
+
+  DrawList result;
+  AddBatches(opaque, result.opaque, result.instances);
+  AddBatches(blended, result.blended, result.instances);
+  return result;
+}
+
 }  // namespace
 
 bool MayBeVisible(const Aabb& box, const Mat4& clip_from_box) {
@@ -54,43 +101,12 @@ bool MayBeVisible(const Aabb& box, const Mat4& clip_from_box) {
 
 DrawList BuildDrawList(std::span<const RenderObject> objects,
                        const DrawView& view, DrawSource& source) {
-  const Mat4 clip_from_world = view.clip_from_view * view.view_from_world;
-  std::vector<Item> opaque;
-  std::vector<Item> blended;
-  for (uint32_t i = 0; i < objects.size(); ++i) {
-    const RenderObject& object = objects[i];
-    const DrawMesh mesh = source.FindMesh(object.mesh);
-    const Mat4 clip_from_object = clip_from_world * object.world_from_object;
-    const bool mirrored = glm::determinant(Mat3(object.world_from_object)) < 0;
-    for (const Submesh& submesh : mesh.submeshes) {
-      if (!MayBeVisible(submesh.bounds, clip_from_object)) continue;
-      const Vec4 center = view.view_from_world * object.world_from_object *
-                          Vec4(submesh.bounds.Center(), 1);
-      // Too far away or too large for the numbers used here.
-      if (!std::isfinite(center.z)) continue;
-      const DrawMaterial material =
-          source.FindMaterial(submesh.material_slot < object.materials.size()
-                                  ? object.materials[submesh.material_slot]
-                                  : AssetId());
-      (material.alpha_mode == AlphaMode::kBlend ? blended : opaque)
-          .push_back({.batch = {.mesh = mesh.index,
-                                .material = material.index,
-                                .first_index = submesh.first_index,
-                                .index_count = submesh.index_count,
-                                .alpha_mode = material.alpha_mode,
-                                .double_sided = material.double_sided,
-                                .mirrored = mirrored},
-                      .depth = -center.z,
-                      .object = i});
-    }
-  }
-  std::ranges::stable_sort(opaque, {}, &Item::StateKey);
-  std::ranges::stable_sort(blended, std::ranges::greater(), &Item::depth);
+  return BuildList(objects, view, source, false);
+}
 
-  DrawList result;
-  AddBatches(opaque, result.opaque, result.instances);
-  AddBatches(blended, result.blended, result.instances);
-  return result;
+DrawList BuildShadowList(std::span<const RenderObject> objects,
+                         const DrawView& view, DrawSource& source) {
+  return BuildList(objects, view, source, true);
 }
 
 }  // namespace moengine
