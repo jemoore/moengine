@@ -53,6 +53,28 @@ TEST_F(SceneTest, CreatesAndFindsEntities) {
   EXPECT_EQ(scene_.size(), 2);
 }
 
+TEST_F(SceneTest, HierarchyVersionChangesOnlyWithTheHierarchy) {
+  uint64_t last = scene_.hierarchy_version();
+  const auto changed = [&] {
+    return std::exchange(last, scene_.hierarchy_version()) != last;
+  };
+  const Entity a = scene_.Create("A");
+  EXPECT_TRUE(changed());
+  const Entity b = scene_.Create("B");
+  changed();
+  ASSERT_EQ(scene_.SetParent(b, a), OkStatus());
+  EXPECT_TRUE(changed());
+  Move(b, {1, 0, 0});
+  scene_.Set(b, Health());
+  scene_.Remove<Health>(b);
+  scene_.QueueDestroy(b);
+  EXPECT_THAT(scene_.queued_destroys(), testing::ElementsAre(b));
+  EXPECT_FALSE(changed());
+  scene_.ApplyQueuedDestroys();
+  EXPECT_TRUE(changed());
+  EXPECT_TRUE(scene_.queued_destroys().empty());
+}
+
 TEST_F(SceneTest, VersionChangesWithEverything) {
   uint64_t last = scene_.version();
   const auto changed = [&] {

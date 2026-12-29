@@ -7,15 +7,22 @@ moengine_add_module(
   src/math_functions.cc
   src/sandbox.cc
   src/scene_functions.cc
+  src/script_classes.cc
+  src/script_component.cc
+  src/script_property.cc
+  src/script_runner.cc
+  src/script_timers.cc
   src/script_value.cc
   src/script_vm.cc
   TESTS
   tests/function_registry_test.cc
   tests/math_functions_test.cc
   tests/scene_functions_test.cc
+  tests/script_runner_test.cc
   tests/script_vm_test.cc
   DEPENDS
   moengine::core
+  moengine::physics
   moengine::reflect
   moengine::scene
   PRIVATE_DEPENDS

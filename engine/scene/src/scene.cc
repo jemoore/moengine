@@ -34,12 +34,14 @@ StatusOr<Entity> Scene::CreateWithId(EntityId id, std::string_view name,
   ids_.emplace(id, entity);
   ChildList(parent).push_back(entity);
   ++version_;
+  ++hierarchy_version_;
   return entity;
 }
 
 void Scene::Destroy(Entity entity) {
   CheckNotIterating();
   ++version_;
+  ++hierarchy_version_;
   std::erase(ChildList(Parent(entity)), entity);
   std::vector<Entity> remaining = {entity};
   while (!remaining.empty()) {
@@ -122,6 +124,7 @@ Status Scene::SetParent(Entity entity, Entity parent, Keep keep) {
   node.parent = parent;
   storage_.remove<MissingParent>(entity);
   ++version_;
+  ++hierarchy_version_;
   MarkWorldOutdated(entity);
   return OkStatus();
 }

@@ -361,6 +361,62 @@ TEST(VisitEntityRefsTest, FindsAndChangesNestedReferences) {
   EXPECT_FALSE(links.none.has_value());
 }
 
+struct Loose {
+  Json data = Json::object();
+};
+
+class JsonFieldTest : public testing::Test {
+ protected:
+  static const StructInfo& Register(TypeRegistry& registry) {
+    registry.Component<Loose>("Loose").Field("data", &Loose::data);
+    return *registry.Find<Loose>();
+  }
+  TypeRegistry registry_;
+  const StructInfo& info_ = Register(registry_);
+  Loose loose_;
+};
+
+TEST_F(JsonFieldTest, HoldsAnyObject) {
+  const Json data = {{"a", {1, 2, {{"b", nullptr}}}}, {"c", "d"}};
+  ASSERT_EQ(SetField(info_, "data", data, &loose_), OkStatus());
+  EXPECT_EQ(loose_.data, data);
+  EXPECT_EQ(*GetField(info_, "data", &loose_), data);
+}
+
+TEST_F(JsonFieldTest, RefusesWhatFilesCannotHold) {
+  for (const Json& wrong : {Json(5), Json::array(), Json(nullptr),
+                            Json{{"a", std::nan("")}}, Json{{"a", "\xff"}}}) {
+    EXPECT_FALSE(SetField(info_, "data", wrong, &loose_).ok());
+  }
+  EXPECT_EQ(loose_.data, Json::object());
+}
+
+TEST_F(JsonFieldTest, HasReferencesToEntities) {
+  const EntityId first = EntityId::Random();
+  const EntityId second = EntityId::Random();
+  const auto reference = [](const EntityId& id) {
+    return Json{{"entity", id.ToString()}};
+  };
+  // Only this exact form is a reference.
+  const Json others = {{"wrong", {{"entity", "no ID"}}},
+                       {"both", {{"entity", first.ToString()}, {"b", 1}}},
+                       {"text", first.ToString()}};
+  loose_.data = {{"one", reference(first)},
+                 {"list", {1, reference(second)}},
+                 {"others", others}};
+  std::vector<EntityId> found;
+  const EntityId replacement = EntityId::Random();
+  VisitEntityRefs(info_, &loose_, [&](EntityId& id) {
+    found.push_back(id);
+    id = id == first ? replacement : EntityId();
+  });
+  EXPECT_THAT(found, testing::UnorderedElementsAre(first, second));
+  const Json expected = {{"one", reference(replacement)},
+                         {"list", {1, {{"entity", nullptr}}}},
+                         {"others", others}};
+  EXPECT_EQ(loose_.data, expected);
+}
+
 struct Versioned {
   float size = 1;
 };

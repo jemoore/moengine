@@ -89,6 +89,9 @@ class Scene {
   // alive.
   void QueueDestroy(Entity entity);
   void ApplyQueuedDestroys();
+  // In the order in which they were queued. An entity can be here twice, or no
+  // longer be alive.
+  std::span<const Entity> queued_destroys() const { return queued_destroys_; }
 
   bool IsAlive(Entity entity) const { return storage_.valid(entity); }
   EntityId Id(Entity entity) const { return NodeOf(entity).id; }
@@ -99,6 +102,10 @@ class Scene {
   // Systems that keep something for each component use this to notice when to
   // look again.
   uint64_t version() const { return version_; }
+
+  // Changes whenever entities are created, destroyed or moved to another
+  // parent, which means that InOrder returns something else.
+  uint64_t hierarchy_version() const { return hierarchy_version_; }
 
   // ---- Hierarchy --------------------------------------------------------
 
@@ -304,6 +311,7 @@ class Scene {
   std::vector<Entity> roots_;
   std::vector<Entity> queued_destroys_;
   uint64_t version_ = 0;
+  uint64_t hierarchy_version_ = 0;
   mutable int iterating_ = 0;
 };
 

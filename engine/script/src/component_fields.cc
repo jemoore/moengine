@@ -69,6 +69,92 @@ StatusOr<Json> ListToJson(const TypeInfo& type, const ScriptValue& value,
   return json;
 }
 
+// Values in JSON that say what they are, unlike those of ordinary fields.
+
+StatusOr<Json> AnyToJson(const ScriptValue& value,
+                         const ScriptContext& context) {
+  if (value.is_nil()) return Json();
+  if (const auto* const boolean = std::get_if<bool>(&value)) {
+    return Json(*boolean);
+  }
+  if (const auto* const integer = std::get_if<int64_t>(&value)) {
+    return Json(*integer);
+  }
+  if (const auto* const number = std::get_if<double>(&value)) {
+    return Json(*number);
+  }
+  if (const auto* const text = std::get_if<std::string>(&value)) {
+    return Json(*text);
+  }
+  if (const auto* const v2 = std::get_if<Vec2>(&value)) {
+    return Json::array({v2->x, v2->y});
+  }
+  if (const auto* const v3 = std::get_if<Vec3>(&value)) {
+    return Json::array({v3->x, v3->y, v3->z});
+  }
+  if (const auto* const v4 = std::get_if<Vec4>(&value)) {
+    return Json::array({v4->x, v4->y, v4->z, v4->w});
+  }
+  if (const auto* const color = std::get_if<Color>(&value)) {
+    return Json::array({color->r, color->g, color->b, color->a});
+  }
+  if (std::holds_alternative<Entity>(value)) {
+    MO_ASSIGN_OR_RETURN(Json id, EntityToJson(value, context));
+    return Json{{"entity", std::move(id)}};
+  }
+  if (const auto* const list = std::get_if<ScriptList>(&value)) {
+    Json json = Json::array();
+    for (const ScriptValue& element : *list) {
+      MO_ASSIGN_OR_RETURN(Json converted, AnyToJson(element, context));
+      json.push_back(std::move(converted));
+    }
+    return json;
+  }
+  if (const auto* const table = std::get_if<ScriptTable>(&value)) {
+    Json json = Json::object();
+    for (const auto& [name, field] : table->fields) {
+      MO_ASSIGN_OR_RETURN(json[name], AnyToJson(field, context));
+    }
+    return json;
+  }
+  return Status(StatusCode::kInvalidArgument,
+                std::format("a {} cannot be stored", TypeNameOf(value)));
+}
+
+ScriptValue AnyFromJson(const Json& json, const Scene& scene) {
+  if (json.is_boolean()) return json.get<bool>();
+  // Lua has no whole numbers from 2^63.
+  if (json.is_number_integer() &&
+      (!json.is_number_unsigned() ||
+       std::in_range<int64_t>(json.get<uint64_t>()))) {
+    return json.get<int64_t>();
+  }
+  if (json.is_number()) return json.get<double>();
+  if (json.is_string()) return json.get<std::string>();
+  if (json.is_array()) {
+    ScriptList list;
+    list.reserve(json.size());
+    for (const Json& element : json) {
+      list.push_back(AnyFromJson(element, scene));
+    }
+    return list;
+  }
+  if (!json.is_object()) return ScriptValue();
+  if (json.size() == 1 && json.contains("entity") &&
+      json["entity"].is_string()) {
+    const StatusOr<EntityId> id =
+        EntityId::Parse(json["entity"].get_ref<const std::string&>());
+    const StatusOr<Entity> entity =
+        id.ok() ? scene.FindById(*id) : StatusOr<Entity>(id.status());
+    return entity.ok() ? ScriptValue(*entity) : ScriptValue();
+  }
+  ScriptTable table;
+  for (const auto& [name, value] : json.items()) {
+    table.Set(name, AnyFromJson(value, scene));
+  }
+  return table;
+}
+
 }  // namespace
 
 ScriptValue ReadField(const TypeInfo& type, const void* value,
@@ -107,6 +193,8 @@ ScriptValue ReadField(const TypeInfo& type, const void* value,
       const auto& asset = As<AssetRef>(value);
       return asset.id.is_nil() ? ScriptValue() : ScriptValue(asset.path);
     }
+    case TypeKind::kJson:
+      return AnyFromJson(As<Json>(value), scene);
     case TypeKind::kList: {
       ScriptList list;
       const size_t size = type.list_size(value);
@@ -176,6 +264,16 @@ StatusOr<Json> FieldToJson(const TypeInfo& type, const ScriptValue& value,
       return EntityToJson(value, context);
     case TypeKind::kAsset:
       return AssetToJson(value, context);
+    case TypeKind::kJson: {
+      const auto* const list = std::get_if<ScriptList>(&value);
+      const auto* const table = std::get_if<ScriptTable>(&value);
+      // Lua does not tell which of the two an empty table is.
+      if (list && list->empty()) return Json::object();
+      if (table) return AnyToJson(value, context);
+      return Status(
+          StatusCode::kInvalidArgument,
+          std::format("must be a table with names, not {}", TypeNameOf(value)));
+    }
     case TypeKind::kList:
       return ListToJson(type, value, context);
     case TypeKind::kOptional:

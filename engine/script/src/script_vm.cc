@@ -162,6 +162,8 @@ class ScriptVm::Impl {
     return Execute(count);
   }
 
+  void ForgetModules() { moengine::ForgetModules(state_.lua); }
+
   size_t memory_used() const { return state_.memory_used; }
 
  private:
@@ -256,6 +258,8 @@ StatusOr<ScriptValue> ScriptVm::Call(const ScriptFunction& function,
                                      std::span<const ScriptValue> arguments) {
   return impl_->Call(function, arguments);
 }
+
+void ScriptVm::ForgetModules() { impl_->ForgetModules(); }
 
 size_t ScriptVm::memory_used() const { return impl_->memory_used(); }
 

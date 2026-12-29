@@ -105,6 +105,8 @@ StatusOr<Json> ValueToJson(const TypeInfo& type, const void* value,
     }
     case TypeKind::kAsset:
       return AssetRefToJson(*static_cast<const AssetRef*>(value));
+    case TypeKind::kJson:
+      return *static_cast<const Json*>(value);
     case TypeKind::kList: {
       Json result = Json::array();
       const size_t size = type.list_size(value);
@@ -324,6 +326,14 @@ Status ReadValue(const FieldInfo& field, const TypeInfo& type, const Json& json,
       return ReadId(json, path, static_cast<EntityId*>(out));
     case TypeKind::kAsset:
       return ReadAsset(json, path, static_cast<AssetRef*>(out));
+    case TypeKind::kJson:
+      if (!json.is_object()) return Invalid(path, "expected an object");
+      // What cannot be written to a file, such as NaN or wrong UTF-8.
+      if (const auto text = WriteJson(json, JsonStyle::kCompact); !text.ok()) {
+        return text.status().WithContext(path);
+      }
+      *static_cast<Json*>(out) = json;
+      return OkStatus();
     case TypeKind::kList:
       if (!json.is_array()) return Invalid(path, "expected a list");
       type.list_clear(out);
@@ -371,10 +381,28 @@ Status ReadStruct(const StructInfo& info, const Json& json,
   return OkStatus();
 }
 
+void VisitJson(Json& json, const std::function<void(EntityId&)>& visit) {
+  if (json.is_object() && json.size() == 1 && json.contains("entity")) {
+    Json& text = json["entity"];
+    if (!text.is_string()) return;
+    const StatusOr<EntityId> id =
+        EntityId::Parse(text.get_ref<const std::string&>());
+    if (!id.ok()) return;
+    EntityId changed = *id;
+    visit(changed);
+    text = changed.is_nil() ? Json() : Json(changed.ToString());
+    return;
+  }
+  if (!json.is_structured()) return;
+  for (Json& element : json) VisitJson(element, visit);
+}
+
 void VisitValue(const TypeInfo& type, void* value,
                 const std::function<void(EntityId&)>& visit) {
   if (type.kind == TypeKind::kEntity) {
     visit(*static_cast<EntityId*>(value));
+  } else if (type.kind == TypeKind::kJson) {
+    VisitJson(*static_cast<Json*>(value), visit);
   } else if (type.kind == TypeKind::kStruct) {
     VisitEntityRefs(*type.structure, value, visit);
   } else if (type.kind == TypeKind::kOptional) {

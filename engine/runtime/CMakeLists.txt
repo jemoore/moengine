@@ -14,4 +14,5 @@ moengine_add_module(
   moengine::physics
   moengine::platform
   moengine::renderer
-  moengine::scene)
+  moengine::scene
+  moengine::script)

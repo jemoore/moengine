@@ -28,6 +28,7 @@
 #include <vector>
 
 #include "moengine/core/check.h"
+#include "moengine/core/json.h"
 #include "moengine/core/math.h"
 #include "moengine/core/status.h"
 #include "moengine/reflect/references.h"
@@ -282,6 +283,7 @@ const TypeInfo& TypeRegistry::Type() {
       if constexpr (std::same_as<T, Color>) return TypeKind::kColor;
       if constexpr (std::same_as<T, EntityId>) return TypeKind::kEntity;
       if constexpr (std::same_as<T, AssetRef>) return TypeKind::kAsset;
+      if constexpr (std::same_as<T, Json>) return TypeKind::kJson;
       return TypeKind::kStruct;
     }();
     if constexpr (kKind == TypeKind::kStruct) {

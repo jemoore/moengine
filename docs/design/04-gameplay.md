@@ -105,7 +105,13 @@ A script file returns a table, which acts as a class. Each `Script` component en
 | `on_trigger_enter(other)`, `on_trigger_exit(other)` | After the step |
 | `on_destroy()` | When destroyed or the scene unloads |
 
-**Order:** by scene hierarchy, then position in the component's list. It is stable between runs.
+**Order:** by scene hierarchy, then position in the component's list. It is stable between runs. Scripts of entities that are created meanwhile start in the next step or frame.
+
+**Contacts:** `contact` has `other`, `point`, `normal` (away from the other) and `speed`. Scripts on the body and on the child with the collider are called. A body with several colliders touches another one only once: `enter` comes with the first pair of colliders, and `exit` with the last.
+
+**Properties** have a `type`, and optionally `default`, `doc`, and for numbers `min` and `max`. Types are `bool`, `int`, `float`, `string`, `vec2`, `vec3`, `vec4`, `color`, `entity` and `asset`. A wrong value in a scene is logged, and the default used. Changes to the component have no effect on a script that runs already.
+
+**Errors** stop only the script instance, with a message that names the entity, the file and the line. `on_destroy` is not called after an error.
 
 **Sandbox**
 
@@ -126,7 +132,7 @@ A script file returns a table, which acts as a class. Each `Script` component en
 - Component access goes by entity and field on each use; Lua never holds a pointer to component memory. Writes go through `SetFields`, with its checks for type and range. A release build needs about 0.14 µs to read a field and 0.35 µs to write one.
 - Lists and tables are copied between Lua and C++, so changing `entity.Name.tags[1]` needs an assignment of the whole list. Tables with a metatable, such as script instances, are passed by reference.
 - Entities that scripts create get the same IDs in each run.
-- Reloading a script keeps each instance's `self` data and swaps its functions. If the new file has an error, the old one stays.
+- Reloading a script keeps each instance's `self` data and swaps its functions. New properties get their value, and scripts that had stopped because of an error continue. If the new file has an error, the old one stays. After a change to a module, all modules are loaded again and lose their data.
 
 ## 7. Lua API
 

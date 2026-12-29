@@ -13,6 +13,7 @@
 #include "moengine/scene/prefab.h"
 #include "moengine/scene/scene.h"
 #include "moengine/script/function_registry.h"
+#include "moengine/script/script_value.h"
 
 namespace moengine {
 
@@ -28,6 +29,11 @@ struct ScriptContext {
   // Without this, no prefab can be loaded.
   std::function<StatusOr<std::shared_ptr<const Prefab>>(const AssetRef& asset)>
       load_prefab;
+
+  // Sets properties of the scripts of an entity that was just created. Without
+  // this, there are none.
+  std::function<Status(Entity entity, const ScriptTable& values)>
+      set_properties;
 
   // Entities that scripts create get IDs that are derived from these, so that
   // they are the same in each run.

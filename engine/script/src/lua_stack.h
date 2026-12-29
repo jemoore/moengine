@@ -158,6 +158,7 @@ void StartCounting(lua_State* lua);
 
 // Opens the safe part of Lua's library.
 void OpenLibraries(lua_State* lua, uint64_t seed);
+void ForgetModules(lua_State* lua);
 // Makes using a global variable that does not exist an error. Call this last.
 void CloseGlobals(lua_State* lua);
 
