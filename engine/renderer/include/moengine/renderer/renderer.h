@@ -76,6 +76,7 @@ class Renderer {
 
   // For each step of a frame, in order: the last image, or with a window one of
   // the last few frames. Empty before that.
+  // All times are 0 if the GPU cannot measure them, such as in a virtual Mac.
   std::vector<PassTime> PassTimes() const;
 
   // Warnings and errors from the graphics driver so far.

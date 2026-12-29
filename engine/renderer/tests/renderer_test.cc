@@ -280,7 +280,15 @@ TEST_F(RendererTest, MeasuresEachPass) {
   for (const PassTime& pass : renderer_->PassTimes()) {
     total += pass.milliseconds;
   }
-  EXPECT_GT(total, 0);
+  const StatusOr<std::unique_ptr<GraphicsDevice>> device =
+      CreateTestDevice({.logger = &logger_});
+  ASSERT_EQ(device.status(), OkStatus());
+  // This GPU, that of virtual Macs in CI, has no counters for time.
+  if ((*device)->adapter_name() == "Apple Paravirtual device") {
+    EXPECT_EQ(total, 0);
+  } else {
+    EXPECT_GT(total, 0);
+  }
 }
 
 TEST_F(RendererTest, WhiteFurnace) {
