@@ -68,8 +68,21 @@ foreach(name IN ITEMS stb xxhash)
   add_library(${name} INTERFACE)
   target_include_directories(${name} SYSTEM INTERFACE "${${name}_SOURCE_DIR}")
 endforeach()
+# MikkTSpace rotates bits with a shift by 32, which is undefined, whenever its
+# random number ends in five zeros. Compile a copy where the shift is by 0, which
+# is what processors do anyway, so that tangents stay the same as elsewhere.
+file(READ "${mikktspace_SOURCE_DIR}/mikktspace.c" source)
+string(REPLACE "(uSeed>>(32-t))" "(uSeed>>((32-t)&31))" fixed "${source}")
+if(fixed STREQUAL source)
+  message(FATAL_ERROR "MikkTSpace has changed. Is this fix still needed?")
+endif()
+file(
+  CONFIGURE
+  OUTPUT "${PROJECT_BINARY_DIR}/mikktspace_fixed.c"
+  CONTENT "/* Changed by moengine: see cmake/Dependencies.cmake. */\n@fixed@"
+  @ONLY)
 add_library(mikktspace STATIC EXCLUDE_FROM_ALL
-            "${mikktspace_SOURCE_DIR}/mikktspace.c")
+            "${PROJECT_BINARY_DIR}/mikktspace_fixed.c")
 target_include_directories(mikktspace SYSTEM
                            PUBLIC "${mikktspace_SOURCE_DIR}")
 

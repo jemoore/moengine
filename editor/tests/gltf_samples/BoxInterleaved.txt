@@ -1,0 +1,13 @@
+prefab
+  "BoxInterleaved"
+    "Node 0"
+        Transform {rotation: [-0.707, 0, 0, 0.707]}
+      "Node 1"
+          MeshRenderer {materials: [material/#0], mesh: mesh/Mesh}
+material/#0
+  base_color: [0.8, 0, 0, 1]
+  metallic: 1
+mesh/Mesh: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 6
+    bounds (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (1, 1, 1)

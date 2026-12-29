@@ -1,0 +1,8 @@
+prefab
+  "TriangleWithoutIndices"
+    "Node 0"
+        MeshRenderer {materials: [null], mesh: mesh/#0}
+mesh/#0: 3 vertices
+  slot 0: 1 triangles, 1 face their normals, area 0.5
+    bounds (0, 0, 0) to (1, 1, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)

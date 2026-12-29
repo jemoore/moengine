@@ -1,0 +1,52 @@
+prefab
+  "TextureCoordinateTest"
+    "BackPlane"
+        MeshRenderer {materials: [material/BackPlaneMat], mesh: mesh/BackPlaneMesh}
+    "BottomRightObj"
+        MeshRenderer {materials: [material/BottomRightMat], mesh: mesh/BottomRightMesh}
+    "BottomLeftObj"
+        MeshRenderer {materials: [material/BottomLeftMat], mesh: mesh/BottomLeftMesh}
+    "TopRightObj"
+        MeshRenderer {materials: [material/TopRightMat], mesh: mesh/TopRightMesh}
+    "TopLeftObj"
+        MeshRenderer {materials: [material/TopLeftMat], mesh: mesh/TopLeftMesh}
+material/BackPlaneMat
+  base_color: [0.16, 0.16, 0.16, 1]
+  double_sided: true
+material/BottomLeftMat
+  base_color: [0, 0.16, 0.8, 1]
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#0.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  double_sided: true
+material/BottomRightMat
+  base_color: [0, 0.8, 0, 1]
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#0.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  double_sided: true
+material/TopLeftMat
+  base_color: [0.8, 0.8, 0, 1]
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#0.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  double_sided: true
+material/TopRightMat
+  base_color: [0.8, 0.08, 0, 1]
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/#0.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  double_sided: true
+mesh/BackPlaneMesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 4
+    bounds (-1, -1, -0.053) to (1, 1, -0.053)
+    averages: normal (0, 0, -1), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
+mesh/BottomLeftMesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-1.2, -1.2, 0) to (-0.2, -0.2, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.2, 0.8), color (1, 1, 1)
+mesh/BottomRightMesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (0.2, -1.2, 0) to (1.2, -0.2, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.8, 0.8), color (1, 1, 1)
+mesh/TopLeftMesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (-1.2, 0.2, 0) to (-0.2, 1.2, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.2, 0.2), color (1, 1, 1)
+mesh/TopRightMesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (0.2, 0.2, 0) to (1.2, 1.2, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.8, 0.2), color (1, 1, 1)
+texture/#0.color: 512 x 512, sRGB

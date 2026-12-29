@@ -67,7 +67,7 @@ docs/{design,reference}/      reference/ is generated
 | fastgltf | 1.0.3 | editor | glTF parsing |
 | simdjson, simdutf | 5.3.0, 9.3.3 | editor | Needed by fastgltf |
 | stb_image | commit `2186693` | editor | PNG and JPEG decoding |
-| MikkTSpace | commit `3e895b4` | editor | Tangents |
+| MikkTSpace | commit `3e895b4` | editor | Tangents. Built with a fix for an undefined shift, see `cmake/Dependencies.cmake` |
 | Dear ImGui (docking) | 1.93.1 | editor | Editor UI |
 | ImGuizmo | commit pinned at M5 | editor | Gizmos |
 | GoogleTest | 1.18.0 | tests | Tests |

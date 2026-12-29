@@ -73,7 +73,7 @@ Type registry, `Scene`, hierarchy, serialization, migrations, prefabs with overr
 ### M3 Assets
 Import pipeline and cache, glTF, textures, materials, HDRI processing, live re-import.
 
-**Done when:** a chosen set of Khronos glTF sample models imports and matches goldens; damaged files give errors, never crashes; a second import does no work.
+**Done when:** a chosen set of Khronos glTF sample models imports and matches goldens (descriptions in text; images need M4); damaged files give errors, never crashes; a second import does no work.
 
 ### M4 Renderer
 Full PBR, IBL, lights, cascaded and local soft shadows, SSAO, MSAA, tonemapping, GPU timers.

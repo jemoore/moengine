@@ -1,0 +1,11 @@
+prefab
+  "Unicode❤♻Test"
+    "Node 0"
+        MeshRenderer {materials: [material/Unicode❤♻Material], mesh: mesh/Unicode❤♻Mesh}
+material/Unicode❤♻Material
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/Unicode❤♻Texture.png.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+mesh/Unicode❤♻Mesh: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (0, 0, 0) to (1, 1, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.5, -0.5), color (1, 1, 1)
+texture/Unicode❤♻Texture.png.color: 256 x 256, sRGB

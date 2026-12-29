@@ -19,6 +19,7 @@ moengine_add_module(
   tests/asset_watcher_test.cc
   tests/environment_test.cc
   tests/gltf_importer_test.cc
+  tests/gltf_samples_test.cc
   tests/hdr_image_test.cc
   tests/image_files.cc
   tests/image_test.cc
@@ -42,6 +43,11 @@ if(MOENGINE_BUILD_TESTS)
   # For temp_dir.h.
   target_include_directories(moengine_editor_tests
                              PRIVATE "${PROJECT_SOURCE_DIR}/engine/core/tests")
+  target_compile_definitions(
+    moengine_editor_tests
+    PRIVATE
+      MOENGINE_GLTF_SAMPLES_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/tests/gltf_samples"
+  )
 endif()
 
 # Without optimization, importing one HDRI would take minutes.

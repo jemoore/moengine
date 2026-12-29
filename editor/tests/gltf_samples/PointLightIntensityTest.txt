@@ -1,0 +1,69 @@
+prefab
+  "PointLightIntensityTest"
+    "Test 4 - White"
+        MeshRenderer {materials: [material/Test Surface Material, material/Frame Material], mesh: mesh/Test Surface Mesh}
+        Transform {position: [0, -2.5, 0]}
+      "Light 4 - White"
+          PointLight {intensity: 1, range: 1.125}
+          Transform {position: [0, 0, 0.2], rotation: [-0.707, 0, 0, 0.707]}
+    "Labels"
+        MeshRenderer {materials: [material/Label Mat], mesh: mesh/Label Mesh}
+        Transform {position: [0, -2, 0]}
+    "Test 1 - Red"
+        MeshRenderer {materials: [material/Test Surface Material, material/Frame Material], mesh: mesh/Test Surface Mesh}
+        Transform {position: [-2.25, 0, 0]}
+      "Light 1 - Red"
+          PointLight {color: [1, 0, 0], intensity: 1, range: 1.125}
+          Transform {position: [0, 0, 0.2], rotation: [-0.707, 0, 0, 0.707]}
+    "Test 3 - Blue"
+        MeshRenderer {materials: [material/Test Surface Material, material/Frame Material], mesh: mesh/Test Surface Mesh}
+        Transform {position: [2.25, 0, 0]}
+      "Light 3 - Blue"
+          PointLight {color: [0, 0, 1], intensity: 1, range: 1.125}
+          Transform {position: [0, 0, 0.2], rotation: [-0.707, 0, 0, 0.707]}
+    "Test 2 - Green"
+        MeshRenderer {materials: [material/Test Surface Material, material/Frame Material], mesh: mesh/Test Surface Mesh}
+      "Light 2 - Green"
+          PointLight {color: [0, 1, 0], intensity: 1, range: 1.125}
+          Transform {position: [0, 0, 0.2], rotation: [-0.707, 0, 0, 0.707]}
+    "Test 5 - Gray"
+        MeshRenderer {materials: [material/Test Surface Material, material/Frame Material], mesh: mesh/Test Surface Mesh}
+        Transform {position: [2.25, -2.5, 0]}
+      "Light 5 - Gray"
+          PointLight {color: [0.5, 0.5, 0.5], intensity: 1, range: 1.125}
+          Transform {position: [0, 0, 0.2], rotation: [-0.707, 0, 0, 0.707]}
+    "Test 6 - RGB"
+        MeshRenderer {materials: [material/Test Surface Material, material/Frame Material], mesh: mesh/Test Surface Mesh}
+        Transform {position: [-2.25, -2.5, 0]}
+      "Light 6 B"
+          PointLight {color: [0, 0, 1], intensity: 1, range: 1.125}
+          Transform {position: [0, 0, 0.2], rotation: [-0.707, 0, 0, 0.707]}
+      "Light 6 G"
+          PointLight {color: [0, 1, 0], intensity: 1, range: 1.125}
+          Transform {position: [0, 0, 0.2], rotation: [-0.707, 0, 0, 0.707]}
+      "Light 6 R"
+          PointLight {color: [1, 0, 0], intensity: 1, range: 1.125}
+          Transform {position: [0, 0, 0.2], rotation: [-0.707, 0, 0, 0.707]}
+material/Frame Material
+  base_color: [0.099, 0.024, 0.006, 1]
+  double_sided: true
+  roughness: 0.5
+material/Label Mat
+  base_color_texture: {filter: "linear", offset: [0, 0], rotation: 0, scale: [1, 1], texture: texture/LampColorNames.color, uv_set: 0, wrap_u: "repeat", wrap_v: "repeat"}
+  unlit: true
+material/Test Surface Material
+  base_color: [0.8, 0.8, 0.8, 1]
+  double_sided: true
+  roughness: 0.5
+mesh/Label Mesh: 24 vertices
+  slot 0: 12 triangles, 12 face their normals, area 1.411
+    bounds (-3.116, -1.866, 0) to (2.606, 0.911, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0.202, 0.456), color (1, 1, 1)
+mesh/Test Surface Mesh: 272 vertices
+  slot 0: 12 triangles, 12 face their normals, area 8.16
+    bounds (-1, -1, -0.01) to (1, 1, 0.01)
+    averages: normal (0, 0, 0), tangent (0.667, 0.333, 0), uv (0, 0), color (1, 1, 1)
+  slot 1: 256 triangles, 256 face their normals, area 2.213
+    bounds (-1.051, -1.051, -0.017) to (1.051, 1.051, 0.047)
+    averages: normal (0, 0, 0.644), tangent (0.907, 0.063, 0), uv (0, 0), color (1, 1, 1)
+texture/LampColorNames.color: 512 x 512, sRGB

@@ -1,0 +1,14 @@
+warning: cameras are not imported
+prefab
+  "Cameras"
+    "Node 0"
+        MeshRenderer {materials: [null], mesh: mesh/#0}
+        Transform {rotation: [-0.383, 0, 0, 0.924]}
+    "Node 1"
+        Transform {position: [0.5, 0.5, 3]}
+    "Node 2"
+        Transform {position: [0.5, 0.5, 3]}
+mesh/#0: 4 vertices
+  slot 0: 2 triangles, 2 face their normals, area 1
+    bounds (0, 0, 0) to (1, 1, 0)
+    averages: normal (0, 0, 1), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)

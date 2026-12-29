@@ -1,0 +1,114 @@
+prefab
+  "OrientationTest"
+    "ArrowZ2"
+        MeshRenderer {materials: [material/MatZ2], mesh: mesh/ArrowMeshZ2}
+        Transform {position: [0, 0, -5], rotation: [0, 0, -0.148, 0.989]}
+    "TargetZ2"
+        MeshRenderer {materials: [material/MatZ2], mesh: mesh/TargetMeshZ2}
+    "TargetY2"
+        MeshRenderer {materials: [material/MatY2], mesh: mesh/TargetMeshY2}
+    "ArrowY2"
+        MeshRenderer {materials: [material/MatY2], mesh: mesh/ArrowMeshY2}
+        Transform {position: [0, -5, 0], rotation: [0, -0.105, 0, 0.995]}
+    "ArrowX2"
+        MeshRenderer {materials: [material/MatX2], mesh: mesh/ArrowMeshX2}
+        Transform {position: [-5, 0, 0], rotation: [0.044, 0, 0, 0.999]}
+    "TargetX2"
+        MeshRenderer {materials: [material/MatX2], mesh: mesh/TargetMeshX2}
+    "TargetZ1"
+        MeshRenderer {materials: [material/MatZ1], mesh: mesh/TargetMeshZ1}
+    "ArrowZ1"
+        MeshRenderer {materials: [material/MatZ1], mesh: mesh/ArrowMeshZ1}
+        Transform {position: [0, 0, 5], rotation: [0, 0, 0.131, 0.991], scale: [1, 1, 1]}
+    "TargetX1"
+        MeshRenderer {materials: [material/MatX1], mesh: mesh/TargetMeshX1}
+    "ArrowX1"
+        MeshRenderer {materials: [material/MatX1], mesh: mesh/ArrowMeshX1}
+        Transform {position: [5, 0, 0], rotation: [-0.301, 0, 0, 0.954], scale: [1, 1, 1]}
+    "TargetY1"
+        MeshRenderer {materials: [material/MatY1], mesh: mesh/TargetMeshY1}
+    "ArrowY1"
+        MeshRenderer {materials: [material/MatY1], mesh: mesh/ArrowMeshY1}
+        Transform {position: [0, 5, 0], rotation: [0, -0.574, 0, 0.819]}
+    "BaseCube"
+        MeshRenderer {materials: [material/BaseMaterial], mesh: mesh/BaseCubeMesh}
+material/BaseMaterial
+  base_color: [0.34, 0.678, 1, 1]
+  metallic: 1
+  roughness: 0.5
+material/MatX1
+  base_color: [0.8, 0, 0, 1]
+  metallic: 0.4
+  roughness: 0.2
+material/MatX2
+  base_color: [0, 0.8, 0.8, 1]
+  metallic: 0.4
+  roughness: 0.2
+material/MatY1
+  base_color: [0, 0.8, 0, 1]
+  metallic: 0.4
+  roughness: 0.2
+material/MatY2
+  base_color: [0.8, 0, 0.8, 1]
+  metallic: 0.4
+  roughness: 0.2
+material/MatZ1
+  base_color: [0, 0, 0.8, 1]
+  metallic: 0.4
+  roughness: 0.2
+material/MatZ2
+  base_color: [0.8, 0.8, 0, 1]
+  metallic: 0.4
+  roughness: 0.2
+mesh/ArrowMeshX1: 78 vertices
+  slot 0: 38 triangles, 38 face their normals, area 12.308
+    bounds (-0.331, -1, -0.716) to (0.331, 3, 0.716)
+    averages: normal (0.254, -0.175, -0.001), tangent (0.633, 0.32, -0.002), uv (0, 0), color (1, 1, 1)
+mesh/ArrowMeshX2: 78 vertices
+  slot 0: 38 triangles, 38 face their normals, area 12.308
+    bounds (-0.331, -1, -0.716) to (0.331, 3, 0.716)
+    averages: normal (-0.254, -0.175, 0.001), tangent (0.633, 0.206, -0.002), uv (0, 0), color (1, 1, 1)
+mesh/ArrowMeshY1: 78 vertices
+  slot 0: 38 triangles, 38 face their normals, area 12.308
+    bounds (-0.716, -0.331, -3) to (0.716, 0.331, 1)
+    averages: normal (0.001, 0.254, 0.175), tangent (0.744, 0.105, 0.001), uv (0, 0), color (1, 1, 1)
+mesh/ArrowMeshY2: 78 vertices
+  slot 0: 38 triangles, 38 face their normals, area 12.308
+    bounds (-0.716, -0.331, -1) to (0.716, 0.331, 3)
+    averages: normal (0.001, -0.254, -0.175), tangent (0.744, 0.106, -0.001), uv (0, 0), color (1, 1, 1)
+mesh/ArrowMeshZ1: 70 vertices
+  slot 0: 38 triangles, 38 face their normals, area 12.308
+    bounds (-0.716, -1, -0.331) to (0.716, 3, 0.331)
+    averages: normal (0.001, -0.175, 0.254), tangent (0.744, 0.105, -0.001), uv (0, 0), color (1, 1, 1)
+mesh/ArrowMeshZ2: 78 vertices
+  slot 0: 38 triangles, 38 face their normals, area 12.308
+    bounds (-0.716, -1, -0.331) to (0.716, 3, 0.331)
+    averages: normal (-0.001, -0.175, -0.254), tangent (0.744, 0.106, -0.001), uv (0, 0), color (1, 1, 1)
+mesh/BaseCubeMesh: 272 vertices
+  slot 0: 140 triangles, 140 face their normals, area 619.243
+    bounds (-5, -5, -5) to (5, 5, 5)
+    averages: normal (0, 0, 0), tangent (0.744, 0.143, 0), uv (0, 0), color (1, 1, 1)
+mesh/TargetMeshX1: 50 vertices
+  slot 0: 26 triangles, 26 face their normals, area 2.534
+    bounds (4.669, 2.46, -2.553) to (5.331, 3.433, -1.723)
+    averages: normal (0.215, 0.239, -0.166), tangent (0.7, 0.178, 0.039), uv (0, 0), color (1, 1, 1)
+mesh/TargetMeshX2: 50 vertices
+  slot 0: 26 triangles, 26 face their normals, area 2.534
+    bounds (-5.331, 2.991, -0.012) to (-4.669, 4.039, 0.7)
+    averages: normal (-0.215, 0.29, 0.024), tangent (0.7, 0.296, 0.007), uv (0, 0), color (1, 1, 1)
+mesh/TargetMeshY1: 50 vertices
+  slot 0: 26 triangles, 26 face their normals, area 2.534
+    bounds (2.822, 4.669, -1.683) to (3.864, 5.331, -1.011)
+    averages: normal (0.273, 0.215, -0.1), tangent (0.763, -0.11, 0.012), uv (0, 0), color (1, 1, 1)
+mesh/TargetMeshY2: 50 vertices
+  slot 0: 26 triangles, 26 face their normals, area 2.534
+    bounds (-1.169, -5.331, 2.937) to (-0.469, -4.669, 3.992)
+    averages: normal (-0.061, -0.215, 0.285), tangent (0.809, -0.009, 0.068), uv (0, 0), color (1, 1, 1)
+mesh/TargetMeshZ1: 50 vertices
+  slot 0: 26 triangles, 26 face their normals, area 2.534
+    bounds (-1.365, 2.901, 4.669) to (-0.674, 3.953, 5.331)
+    averages: normal (-0.076, 0.281, 0.215), tangent (0.805, 0.085, 0.012), uv (0, 0), color (1, 1, 1)
+mesh/TargetMeshZ2: 50 vertices
+  slot 0: 26 triangles, 26 face their normals, area 2.534
+    bounds (0.81, 2.872, -5.331) to (1.494, 3.921, -4.669)
+    averages: normal (0.086, 0.278, -0.215), tangent (0.802, -0.096, 0.014), uv (0, 0), color (1, 1, 1)
