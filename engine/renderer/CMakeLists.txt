@@ -100,6 +100,7 @@ if(MOENGINE_BUILD_TESTS)
   add_executable(
     moengine_renderer_tests
     tests/brdf_test.cc tests/components_test.cc tests/cube_test.cc tests/draw_list_test.cc
+    tests/gpu_assets_test.cc
     tests/image_test.cc tests/light_clusters_test.cc tests/local_shadows_test.cc tests/render_scene_test.cc tests/renderer_test.cc
     tests/shadow_cascades_test.cc)
   target_link_libraries(
@@ -108,8 +109,11 @@ if(MOENGINE_BUILD_TESTS)
   moengine_target_shaders(
     moengine_renderer_tests SOURCE tests/shaders/brdf_test.slang ENTRIES
     compute:SpecularCs)
-  gtest_discover_tests(moengine_renderer_tests TEST_PREFIX "renderer."
-                       PROPERTIES TIMEOUT 120)
+  gtest_discover_tests(
+    moengine_renderer_tests
+    TEST_PREFIX "renderer."
+    DISCOVERY_TIMEOUT ${MOENGINE_DISCOVERY_TIMEOUT}
+    PROPERTIES TIMEOUT 120)
 
   # Measures the budgets in docs/design/02-renderer.md.
   add_executable(moengine_render_benchmark tests/render_benchmark.cc)
@@ -150,5 +154,6 @@ if(MOENGINE_BUILD_TESTS)
     moengine_graphics_probe
     TEST_PREFIX "renderer."
     TEST_FILTER "GraphicsProbe.*"
+    DISCOVERY_TIMEOUT ${MOENGINE_DISCOVERY_TIMEOUT}
     PROPERTIES TIMEOUT 120)
 endif()

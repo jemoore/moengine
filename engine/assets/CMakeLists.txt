@@ -9,6 +9,7 @@ moengine_add_module(
   src/mesh.cc
   src/texture.cc
   TESTS
+  tests/asset_cache_test.cc
   tests/binary_test.cc
   tests/content_hash_test.cc
   tests/cooked_file_test.cc

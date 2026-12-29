@@ -629,7 +629,6 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
   MO_CHECK(scene.camera.has_value(), "the scene has no camera");
   const RenderCamera& camera = *scene.camera;
   const nvrhi::FramebufferInfoEx& info = target->getFramebufferInfo();
-  assets_.Begin(commands);
   if (!brdf_table_) brdf_table_ = CreateBrdfTable(device_, commands);
   PrepareTargets(info);
 

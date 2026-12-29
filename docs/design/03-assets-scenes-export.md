@@ -32,7 +32,9 @@ source file + .meta  ──import──▶  cooked file in cache  ──load─�
   - A file is imported once it has stayed the same between two looks, so half-written files are not read.
   - Imports run in a job. Their results appear in one step between two frames.
   - Files whose size and time are unchanged are not read again while the editor runs.
-- Later in M4, when loading moves to jobs, runtime code holds `AssetHandle<T>`, a counted reference with a state: loading, ready or failed. Until it is ready, a placeholder is used. `Preload` waits, for tests and level loading.
+- At runtime, `AssetCache<T>` reads and decodes files in jobs. It returns an `AssetHandle<T>`, a counted reference with a state: loading, ready or failed. An asset never changes; a new version is a new asset, so its users can switch when it suits them.
+- The renderer uploads finished assets between two frames, up to 32 MB in each, so that the picture does not stutter. Until an asset is ready, its previous version is drawn. If there is none, meshes are left out, materials are gray, and the environment stays as it was. A material counts as ready once its textures are.
+- `Renderer::Preload` waits for everything in a scene, for loading levels. `Renderer::RenderImage` always waits, so that images do not depend on timing.
 
 | Asset | Source | Cooked form |
 |---|---|---|

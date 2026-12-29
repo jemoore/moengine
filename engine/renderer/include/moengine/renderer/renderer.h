@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "moengine/core/job_system.h"
 #include "moengine/core/log.h"
 #include "moengine/core/status.h"
 #include "moengine/platform/window.h"
@@ -37,13 +38,18 @@ inline constexpr uint32_t kMaxRenderSize = 8192;
 // Not thread-safe.
 class Renderer {
  public:
-  // Returns the cooked file of an asset.
+  // Returns the cooked file of an asset. With Options::jobs, this is called
+  // from several threads at the same time.
   using AssetLoader = std::function<StatusOr<std::string>(const AssetId&)>;
 
   struct Options {
     // Receives messages. Must outlive the renderer.
     Logger* logger = nullptr;
     AssetLoader load_asset;
+    // Where assets are loaded, so that drawing goes on meanwhile. Must outlive
+    // the renderer. Null to load each one while drawing the frame that needs it
+    // first.
+    JobSystem* jobs = nullptr;
     // The window to present to, or null. Must outlive the renderer.
     Window* window = nullptr;
     // Path of the Vulkan library, or empty for the system's.
@@ -62,16 +68,27 @@ class Renderer {
   Renderer& operator=(const Renderer&) = delete;
 
   // Draws to the window and presents it. Requires a window. Does nothing while
-  // it is minimized. Assets are loaded when they are first seen. What cannot be
-  // loaded is reported once and replaced by something magenta.
+  // it is minimized.
+  //
+  // Assets are loaded when they are first seen. Until then, meshes are left
+  // out, materials are gray, and the environment stays as it was. What cannot
+  // be loaded is reported once and replaced by something magenta.
   Status Render(const RenderScene& scene);
 
-  // Draws into memory, and waits for the result. Fails if the scene has no
-  // camera. Sizes are from 1 to kMaxRenderSize.
+  // Draws into memory, and waits for all assets and the result. Fails if the
+  // scene has no camera. Sizes are from 1 to kMaxRenderSize.
   StatusOr<RenderedImage> RenderImage(const RenderScene& scene, uint32_t width,
                                       uint32_t height);
 
-  // Loads these assets again when they are next used, because they changed.
+  // Loads all assets of the objects and the environment, and waits for them.
+  // Call it before showing a level.
+  Status Preload(const RenderScene& scene);
+
+  // Whether anything in the last frame was not loaded yet.
+  bool IsLoading() const;
+
+  // Loads these assets again when they are next used, because they changed. The
+  // previous versions are drawn until then.
   void ReloadAssets(std::span<const AssetId> ids);
 
   // For each step of a frame, in order: the last image, or with a window one of

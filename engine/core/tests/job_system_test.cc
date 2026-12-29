@@ -84,6 +84,16 @@ TEST(JobSystemThreadTest, AcceptsJobsFromManyThreads) {
   EXPECT_EQ(count, 800);
 }
 
+TEST(JobSystemThreadTest, KnowsWhichJobsAreDone) {
+  JobSystem jobs(0);
+  const JobSystem::Handle first = jobs.Submit([] {});
+  const JobSystem::Handle second = jobs.Submit([] {});
+  EXPECT_FALSE(jobs.IsDone(first));
+  jobs.Wait(first);
+  EXPECT_TRUE(jobs.IsDone(first));
+  EXPECT_FALSE(jobs.IsDone(second));
+}
+
 TEST(JobSystemThreadTest, WithoutWorkersJobsRunInOrder) {
   JobSystem jobs(0);
   std::vector<int> order;

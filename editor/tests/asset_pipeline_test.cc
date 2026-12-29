@@ -3,6 +3,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <chrono>
 #include <filesystem>
 #include <memory>
@@ -11,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "moengine/core/job_system.h"
 #include "temp_dir.h"
 
 namespace moengine {
@@ -144,6 +146,35 @@ TEST_F(AssetPipelineTest, ImportsNewFiles) {
   EXPECT_EQ(pipeline_->Find(part)->type, AssetType::kScript);
   EXPECT_EQ(pipeline_->Find(AssetId::Random()), nullptr);
   EXPECT_THAT(TextOf(AssetId::Random()), HasSubstr("not_found"));
+}
+
+// Mostly for the tsan preset. ApplyRefresh deletes the files of old versions.
+TEST_F(AssetPipelineTest, JobsCanLoadDuringARefresh) {
+  Write("assets/a.line", "asset main 0");
+  Refresh();
+  const AssetId id = IdOf("a.line");
+  std::atomic<bool> is_finished = false;
+  std::atomic<int> loads = 0;
+  std::atomic<int> failures = 0;
+  {
+    JobSystem jobs(3);
+    for (int i = 0; i < 3; ++i) {
+      jobs.Submit([&] {
+        do {
+          failures += pipeline_->Load(id).ok() ? 0 : 1;
+          ++loads;
+        } while (!is_finished);
+      });
+    }
+    for (int i = 1; i <= 30; ++i) {
+      Write("assets/a.line", "asset main " + std::to_string(i));
+      Refresh();
+    }
+    is_finished = true;
+  }
+  EXPECT_GE(loads, 3);
+  EXPECT_EQ(failures, 0);
+  EXPECT_EQ(TextOf(id), "30{}");
 }
 
 TEST_F(AssetPipelineTest, DoesNoWorkTwice) {
