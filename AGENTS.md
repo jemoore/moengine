@@ -4,10 +4,11 @@ A 3D game engine in C++20 for Windows, Linux and macOS (Apple Silicon): a static
 library, an editor that AI agents can control fully, and a player for exported
 games. Requirements: `requirements.md`. Design: `docs/design/README.md`.
 
-**Status:** milestone M4 (renderer). `core`, `reflect`, `scene`, cooked files in
-`assets`, the main loop in `runtime`, a window in `platform`, the GPU device in
-`renderer`, and the import cache and importers in `editor/` exist. `Renderer`
-draws lit scenes with soft shadows and ambient occlusion.
+**Status:** milestone M5 (gameplay); M0 to M4 are done. `core`, `reflect`,
+`scene`, cooked files in `assets`, the main loop in `runtime`, a window in
+`platform`, the GPU device in `renderer`, and the import cache and importers in
+`editor/` exist. `Renderer` draws lit scenes with soft shadows and ambient
+occlusion, and loads assets in the background.
 The plan and the exit criteria are in `docs/design/07-implementation-plan.md`.
 
 ## Commands
@@ -84,4 +85,5 @@ Work on a branch and merge by pull request with passing CI. Do not push to
 | `.agents/skills/review-changes/SKILL.md` | Before every commit |
 | `.agents/skills/add-module/SKILL.md` | Adding an engine module |
 | `.agents/skills/add-dependency/SKILL.md` | Adding or updating a library |
+| `.agents/skills/add-render-pass/SKILL.md` | Adding a step to the renderer |
 | `.agents/skills/update-goldens/SKILL.md` | A golden image test fails, or a picture is meant to change |

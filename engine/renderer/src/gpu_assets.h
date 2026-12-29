@@ -94,7 +94,6 @@ class GpuAssets : public DrawSource {
   // Valid until the next call.
   const GpuEnvironment& FindEnvironment(const AssetId& id);
 
-  const GpuMesh& mesh(uint32_t index) const { return meshes_[index]; }
   const GpuMaterial& material(uint32_t index) const {
     return materials_[index];
   }

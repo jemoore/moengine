@@ -9,7 +9,6 @@
 #include <span>
 
 #include "draw_list.h"
-#include "gpu_assets.h"
 #include "moengine/core/math.h"
 
 namespace moengine {
@@ -44,8 +43,7 @@ nvrhi::InputLayoutHandle CreateVertexLayout(nvrhi::IDevice* device);
 
 // `state` has everything but the buffers of the mesh.
 void DrawMeshBatch(nvrhi::ICommandList* commands, nvrhi::GraphicsState& state,
-                   const GpuMesh& mesh, const DrawBatch& batch,
-                   uint32_t shadow_view);
+                   const DrawBatch& batch, uint32_t shadow_view);
 
 }  // namespace moengine
 

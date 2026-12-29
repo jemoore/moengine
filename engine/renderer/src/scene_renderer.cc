@@ -619,7 +619,7 @@ void SceneRenderer::DrawBatches(
                       assets_.material(batch.material).bindings};
     state.viewport.addViewportAndScissorRect(
         framebuffer->getFramebufferInfo().getViewport());
-    DrawMeshBatch(commands, state, assets_.mesh(batch.mesh), batch, 0);
+    DrawMeshBatch(commands, state, batch, 0);
   }
 }
 

@@ -64,6 +64,8 @@ DrawList BuildList(std::span<const RenderObject> objects, const DrawView& view,
       }
       (material.alpha_mode == AlphaMode::kBlend ? blended : opaque)
           .push_back({.batch = {.mesh = mesh.index,
+                                .vertices = mesh.vertices,
+                                .indices = mesh.indices,
                                 .material = material.index,
                                 .first_index = submesh.first_index,
                                 .index_count = submesh.index_count,

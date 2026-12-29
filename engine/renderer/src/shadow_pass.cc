@@ -122,8 +122,7 @@ void ShadowPass::DrawView(nvrhi::ICommandList* commands,
       state.pipeline = opaque_pipeline_;
       state.bindings = {bindings_};
     }
-    DrawMeshBatch(commands, state, assets_.mesh(batch.mesh), batch,
-                  shadow_view);
+    DrawMeshBatch(commands, state, batch, shadow_view);
   }
 }
 

@@ -3,6 +3,8 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <array>
+#include <cstddef>
 #include <map>
 #include <random>
 #include <vector>
@@ -34,7 +36,15 @@ class FakeSource : public DrawSource {
   DrawMesh FindMesh(const AssetId& id) override {
     const auto it = meshes_.find(id);
     if (it == meshes_.end()) return {};
-    return {.index = it->second.first, .submeshes = it->second.second};
+    return {.index = it->second.first,
+            .submeshes = it->second.second,
+            .vertices = vertices_[id],
+            .indices = indices_[id]};
+  }
+  void SetBuffers(const AssetId& id, nvrhi::IBuffer* vertices,
+                  nvrhi::IBuffer* indices) {
+    vertices_[id] = vertices;
+    indices_[id] = indices;
   }
   DrawMaterial FindMaterial(const AssetId& id) override {
     const auto it = materials_.find(id);
@@ -44,6 +54,8 @@ class FakeSource : public DrawSource {
  private:
   std::map<AssetId, std::pair<uint32_t, std::vector<Submesh>>> meshes_;
   std::map<AssetId, DrawMaterial> materials_;
+  std::map<AssetId, nvrhi::IBuffer*> vertices_;
+  std::map<AssetId, nvrhi::IBuffer*> indices_;
 };
 
 RenderObject ObjectAt(const Vec3& position, const AssetId& mesh,
@@ -136,6 +148,30 @@ TEST_F(DrawListTest, JoinsEqualObjects) {
   EXPECT_EQ(list.opaque[1].first_instance, 2);
   EXPECT_EQ(list.opaque[1].instance_count, 2);
   EXPECT_THAT(list.instances, ElementsAre(0, 2, 1, 3));
+}
+
+TEST_F(DrawListTest, BatchesHaveTheBuffersToDrawFrom) {
+  // Only compared, never used.
+  std::array<char, 4> memory = {};
+  const auto buffer = [&](size_t i) {
+    return reinterpret_cast<nvrhi::IBuffer*>(&memory.at(i));
+  };
+  const AssetId other =
+      source_.AddMesh({{.index_count = 3, .bounds = UnitBox()}});
+  source_.SetBuffers(box_, buffer(0), buffer(1));
+  source_.SetBuffers(other, buffer(2), buffer(3));
+  const std::vector<RenderObject> objects = {ObjectAt({0, 0, -5}, box_),
+                                             ObjectAt({0, 0, -5}, other)};
+  const DrawView view = {
+      .clip_from_view = PerspectiveReversedZ(glm::radians(90.0f), 1, 0.1f)};
+  for (const DrawList& list : {BuildDrawList(objects, view, source_),
+                               BuildShadowList(objects, view, source_)}) {
+    ASSERT_EQ(list.opaque.size(), 2);
+    EXPECT_EQ(list.opaque[0].vertices, buffer(0));
+    EXPECT_EQ(list.opaque[0].indices, buffer(1));
+    EXPECT_EQ(list.opaque[1].vertices, buffer(2));
+    EXPECT_EQ(list.opaque[1].indices, buffer(3));
+  }
 }
 
 TEST_F(DrawListTest, SeparatesWhatNeedsAnotherState) {
