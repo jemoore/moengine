@@ -12,6 +12,7 @@ struct Item {
   DrawBatch batch;  // Without instances.
   float depth = 0;  // Along the direction of view.
   uint32_t object = 0;
+  uint32_t material_slot = 0;
 
   auto StateKey() const {
     return std::tuple(batch.alpha_mode, batch.double_sided, batch.mirrored,
@@ -20,15 +21,17 @@ struct Item {
 };
 
 void AddBatches(std::span<const Item> items, std::vector<DrawBatch>& batches,
-                std::vector<uint32_t>& instances) {
+                DrawList& list) {
   const Item* previous = nullptr;
   for (const Item& item : items) {
     if (!previous || previous->batch != item.batch) {
       batches.push_back(item.batch);
-      batches.back().first_instance = static_cast<uint32_t>(instances.size());
+      batches.back().first_instance =
+          static_cast<uint32_t>(list.instances.size());
     }
     ++batches.back().instance_count;
-    instances.push_back(item.object);
+    list.instances.push_back(item.object);
+    list.material_slots.push_back(item.material_slot);
     previous = &item;
   }
 }
@@ -68,15 +71,16 @@ DrawList BuildList(std::span<const RenderObject> objects, const DrawView& view,
                                 .double_sided = material.double_sided,
                                 .mirrored = mirrored && !only_shadows},
                       .depth = -center.z,
-                      .object = i});
+                      .object = i,
+                      .material_slot = submesh.material_slot});
     }
   }
   std::ranges::stable_sort(opaque, {}, &Item::StateKey);
   std::ranges::stable_sort(blended, std::ranges::greater(), &Item::depth);
 
   DrawList result;
-  AddBatches(opaque, result.opaque, result.instances);
-  AddBatches(blended, result.blended, result.instances);
+  AddBatches(opaque, result.opaque, result);
+  AddBatches(blended, result.blended, result);
   return result;
 }
 

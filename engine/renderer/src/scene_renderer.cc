@@ -99,6 +99,13 @@ nvrhi::BufferHandle CreateStructuredBuffer(nvrhi::IDevice* device,
           .enableAutomaticStateTracking(ResourceStates::ShaderResource));
 }
 
+// Where the data of an object is in the buffers.
+struct InstancePlace {
+  static constexpr uint32_t kNone = ~0u;
+  uint32_t instance = kNone;
+  uint32_t first_override = 0;
+};
+
 GpuInstance InstanceOf(const RenderObject& object) {
   const Mat3 world(object.world_from_object);
   // The inverse of the transpose, times the determinant. This also works for
@@ -118,6 +125,25 @@ GpuInstance InstanceOf(const RenderObject& object) {
   result.normal_from_object[3] =
       Vec4(winding, object.receive_shadows ? 1 : 0, 0, 0);
   return result;
+}
+
+MaterialFactors Override(MaterialFactors factors,
+                         const MaterialOverride& changes) {
+  if (const auto& color = changes.base_color) {
+    factors.base_color = Vec4(color->r, color->g, color->b, color->a);
+  }
+  if (changes.emissive) {
+    factors.emissive = Vec4(*changes.emissive, factors.emissive.w);
+  }
+  factors.emissive.w = changes.emissive_strength.value_or(factors.emissive.w);
+  factors.metallic = changes.metallic.value_or(factors.metallic);
+  factors.roughness = changes.roughness.value_or(factors.roughness);
+  factors.normal_strength =
+      changes.normal_strength.value_or(factors.normal_strength);
+  factors.occlusion_strength =
+      changes.occlusion_strength.value_or(factors.occlusion_strength);
+  factors.alpha_cutoff = changes.alpha_cutoff.value_or(factors.alpha_cutoff);
+  return factors;
 }
 
 GpuLocalLight LocalLightOf(const RenderLocalLight& light,
@@ -207,6 +233,7 @@ SceneRenderer::SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets,
           .addItem(Item::Texture_SRV(9))
           .addItem(Item::Texture_SRV(10))
           .addItem(Item::StructuredBuffer_SRV(11))
+          .addItem(Item::StructuredBuffer_SRV(12))
           .addItem(Item::Sampler(0))
           .addItem(Item::Sampler(1)));
   CreateScenePipelines();
@@ -449,31 +476,50 @@ void SceneRenderer::WriteFrame(nvrhi::ICommandList* commands,
 void SceneRenderer::WriteInstances(nvrhi::ICommandList* commands,
                                    const RenderScene& scene,
                                    std::span<DrawList* const> lists) {
-  constexpr uint32_t kUnused = ~0u;
-  std::vector<uint32_t> places(scene.objects.size(), kUnused);
+  std::vector<InstancePlace> places(scene.objects.size());
   std::vector<GpuInstance> instances;
-  std::vector<uint32_t> ids;
+  std::vector<MaterialFactors> overrides;
+  std::vector<std::array<uint32_t, 2>> ids;
   for (DrawList* const list : lists) {
     const auto first = static_cast<uint32_t>(ids.size());
     for (DrawBatch& batch : list->opaque) batch.first_instance += first;
     for (DrawBatch& batch : list->blended) batch.first_instance += first;
-    for (const uint32_t object : list->instances) {
-      if (places[object] == kUnused) {
-        places[object] = static_cast<uint32_t>(instances.size());
-        instances.push_back(InstanceOf(scene.objects[object]));
+    for (size_t i = 0; i < list->instances.size(); ++i) {
+      const RenderObject& object = scene.objects[list->instances[i]];
+      InstancePlace& place = places[list->instances[i]];
+      if (place.instance == InstancePlace::kNone) {
+        place = {.instance = static_cast<uint32_t>(instances.size()),
+                 .first_override = static_cast<uint32_t>(overrides.size())};
+        instances.push_back(InstanceOf(object));
+        for (size_t slot = 0; slot < object.overrides.size(); ++slot) {
+          const DrawMaterial material = assets_.FindMaterial(
+              slot < object.materials.size() ? object.materials[slot]
+                                             : AssetId());
+          overrides.push_back(Override(assets_.material(material.index).factors,
+                                       object.overrides[slot]));
+        }
       }
-      ids.push_back(places[object]);
+      const uint32_t slot = list->material_slots[i];
+      ids.push_back({place.instance, slot < object.overrides.size()
+                                         ? place.first_override + slot + 1
+                                         : 0});
     }
   }
   Grow(device_, buffers_.instances, sizeof(GpuInstance), instances.size(),
        "Instances");
-  Grow(device_, buffers_.instance_ids, sizeof(uint32_t), ids.size(),
+  Grow(device_, buffers_.instance_ids, sizeof(ids[0]), ids.size(),
        "Instance ids");
+  Grow(device_, buffers_.material_overrides, sizeof(MaterialFactors),
+       overrides.size(), "Material overrides");
   if (ids.empty()) return;
   commands->writeBuffer(buffers_.instances, instances.data(),
                         instances.size() * sizeof(GpuInstance));
   commands->writeBuffer(buffers_.instance_ids, ids.data(),
-                        ids.size() * sizeof(uint32_t));
+                        ids.size() * sizeof(ids[0]));
+  if (!overrides.empty()) {
+    commands->writeBuffer(buffers_.material_overrides, overrides.data(),
+                          overrides.size() * sizeof(MaterialFactors));
+  }
 }
 
 void SceneRenderer::WriteLights(nvrhi::ICommandList* commands,
@@ -523,12 +569,18 @@ void SceneRenderer::WriteShadowViews(
 void SceneRenderer::UpdateBindings(const GpuEnvironment& environment,
                                    const ShadowPass::Maps& shadow_maps,
                                    const OcclusionPass::Maps& occlusion_maps) {
-  const std::array<nvrhi::ResourceHandle, 10> needed = {
-      buffers_.instances.Get(),    buffers_.instance_ids.Get(),
-      buffers_.shadow_views.Get(), environment.sky.Get(),
-      environment.specular.Get(),  shadow_maps.cascades,
-      shadow_maps.atlas,           occlusion_maps.occlusion,
-      occlusion_maps.depth,        light_masks_.Get()};
+  const std::array<nvrhi::ResourceHandle, 11> needed = {
+      buffers_.instances.Get(),
+      buffers_.instance_ids.Get(),
+      buffers_.shadow_views.Get(),
+      environment.sky.Get(),
+      environment.specular.Get(),
+      shadow_maps.cascades,
+      shadow_maps.atlas,
+      occlusion_maps.occlusion,
+      occlusion_maps.depth,
+      light_masks_.Get(),
+      buffers_.material_overrides.Get()};
   if (frame_bindings_ && bound_ == needed) return;
   bound_ = needed;
   using Item = nvrhi::BindingSetItem;
@@ -548,6 +600,7 @@ void SceneRenderer::UpdateBindings(const GpuEnvironment& environment,
           .addItem(Item::Texture_SRV(9, occlusion_maps.occlusion))
           .addItem(Item::Texture_SRV(10, occlusion_maps.depth))
           .addItem(Item::StructuredBuffer_SRV(11, light_masks_))
+          .addItem(Item::StructuredBuffer_SRV(12, buffers_.material_overrides))
           .addItem(Item::Sampler(0, linear_sampler_))
           .addItem(Item::Sampler(1, shadow_sampler_)),
       frame_layout_);

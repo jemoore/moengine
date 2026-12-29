@@ -22,8 +22,10 @@ struct DrawPush {
 struct SceneBuffers {
   nvrhi::BufferHandle frame;
   nvrhi::BufferHandle instances;
-  // Which instance to draw, for each draw one after the other.
+  // For each draw one after the other: which instance to draw, and its place in
+  // material_overrides plus 1, or 0 to use the material as it is.
   nvrhi::BufferHandle instance_ids;
+  nvrhi::BufferHandle material_overrides;  // MaterialFactors
   // The cascades, then the views of local lights.
   nvrhi::BufferHandle shadow_views;
 

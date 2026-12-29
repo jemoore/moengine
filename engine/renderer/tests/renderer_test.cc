@@ -562,6 +562,128 @@ TEST_F(RendererTest, CutsOutAndBlends) {
   ExpectCenter(Render(), Vec3(1));
 }
 
+TEST_F(RendererTest, OverridesEqualAMaterialWithTheirValues) {
+  scene_.environment.hdri.id = white_;
+  scene_.environment.intensity = 0.4f;
+  scene_.directional_lights = {{.direction = glm::normalize(Vec3(-1, -1, -2)),
+                                .illuminance = Vec3(1),
+                                .cast_shadows = false}};
+  Material material{.base_color = {.r = 0.8f, .g = 0.4f, .b = 0.2f, .a = 0.9f},
+                    .metallic = 0.2f,
+                    .roughness = 0.6f,
+                    .normal_strength = 0.5f,
+                    .occlusion_strength = 0.3f,
+                    .emissive = {0.1f, 0, 0.1f},
+                    .emissive_strength = 0.5f,
+                    .alpha_mode = AlphaMode::kMask,
+                    .alpha_cutoff = 0.5f};
+  material.base_color_texture =
+      AddTexture(2, {{255, 255, 255, 255}, {255, 255, 255, 170}});
+  material.normal_texture = AddTexture(1, {{190, 150, 230, 255}});
+  material.occlusion_texture = AddTexture(1, {{60, 0, 0, 255}});
+  const AssetId original = Add(material);
+
+  struct Case {
+    const char* name;
+    MaterialOverride change;
+    std::function<void(Material&)> apply;
+  };
+  const Color color{.r = 0.1f, .g = 0.9f, .b = 0.3f, .a = 0.6f};
+  const std::vector<Case> cases = {
+      {"base_color",
+       {.base_color = color},
+       [&](Material& m) { m.base_color = color; }},
+      {"metallic", {.metallic = 0.9f}, [](Material& m) { m.metallic = 0.9f; }},
+      {"roughness",
+       {.roughness = 0.2f},
+       [](Material& m) { m.roughness = 0.2f; }},
+      {"normal_strength",
+       {.normal_strength = 2.0f},
+       [](Material& m) { m.normal_strength = 2; }},
+      {"occlusion_strength",
+       {.occlusion_strength = 1.0f},
+       [](Material& m) { m.occlusion_strength = 1; }},
+      {"emissive",
+       {.emissive = Vec3(0, 1, 0)},
+       [](Material& m) { m.emissive = {0, 1, 0}; }},
+      {"emissive_strength",
+       {.emissive_strength = 4.0f},
+       [](Material& m) { m.emissive_strength = 4; }},
+      {"alpha_cutoff", {.alpha_cutoff = 0.7f}, [](Material& m) {
+         m.alpha_cutoff = 0.7f;
+       }}};
+  RenderObject& object = AddObject(sphere_, original);
+  const Image unchanged = Render();
+  object.overrides = {{}};
+  EXPECT_EQ(Render().pixels, unchanged.pixels);
+  for (const Case& c : cases) {
+    SCOPED_TRACE(c.name);
+    object.materials = {original};
+    object.overrides = {c.change};
+    const Image overridden = Render();
+    EXPECT_NE(overridden.pixels, unchanged.pixels);
+    Material changed = material;
+    c.apply(changed);
+    object.materials = {Add(changed)};
+    object.overrides = {};
+    EXPECT_EQ(Render().pixels, overridden.pixels);
+  }
+}
+
+TEST_F(RendererTest, OverridesBelongToOneObjectAndSlot) {
+  // The left half of the quad has slot 0, and the right half slot 1.
+  Mesh mesh = Quad();
+  const Mesh right = mesh;
+  for (Vertex& vertex : mesh.vertices) {
+    vertex.position.x = vertex.position.x / 2 - 0.25f;
+  }
+  for (Vertex vertex : right.vertices) {
+    vertex.position.x = vertex.position.x / 2 + 0.25f;
+    mesh.vertices.push_back(vertex);
+  }
+  for (const uint32_t index : right.indices) mesh.indices.push_back(index + 4);
+  mesh.submeshes.push_back(mesh.submeshes[0]);
+  mesh.submeshes[1].first_index = 6;
+  mesh.submeshes[1].material_slot = 1;
+  const AssetId halves = Add(EncodeMesh(mesh));
+  const AssetId white = Add(Unlit(Vec3(1)));
+  const MaterialOverride red{.base_color = Color{.r = 1, .g = 0, .b = 0}};
+  const MaterialOverride blue{.base_color = Color{.r = 0, .g = 0, .b = 1}};
+  // From top to bottom.
+  const std::array<std::vector<MaterialOverride>, 4> overrides = {
+      {{red, blue}, {}, {{}, red}, {blue}}};
+  for (size_t i = 0; i < overrides.size(); ++i) {
+    RenderObject& object =
+        AddObject(halves, white,
+                  {.position = {0, 0.75f - 0.5f * static_cast<float>(i), 0},
+                   .scale = {2, 0.5f, 1}});
+    object.materials = {white, white};
+    object.overrides = overrides[i];
+  }
+  const Image image = Render();
+  const std::array<std::pair<Vec3, Vec3>, 4> expected = {
+      {{{1, 0, 0}, {0, 0, 1}},
+       {Vec3(1), Vec3(1)},
+       {Vec3(1), {1, 0, 0}},
+       {{0, 0, 1}, Vec3(1)}}};
+  for (size_t i = 0; i < expected.size(); ++i) {
+    const float y = 0.125f + 0.25f * static_cast<float>(i);
+    ExpectColor(image, 0.25f, y, expected[i].first);
+    ExpectColor(image, 0.75f, y, expected[i].second);
+  }
+  EXPECT_EQ(loads_[white], 1);
+
+  // Also without a material, and for slots that the mesh does not have.
+  scene_.objects.resize(1);
+  scene_.objects[0].world_from_object = ComposeTrs({.scale = Vec3(2)});
+  scene_.objects[0].materials = {};
+  scene_.objects[0].overrides = {
+      {.base_color = Color{.r = 0, .g = 0, .b = 0}, .emissive = Vec3(0, 1, 0)},
+      {},
+      red};
+  ExpectColor(Render(), 0.25f, 0.5f, {0, 1, 0});
+}
+
 TEST_F(RendererTest, BlendsLitSurfaces) {
   const Material glass{.base_color = {.r = 0, .g = 0, .b = 0, .a = 0.5f},
                        .emissive = Vec3(0.8f),
@@ -1053,6 +1175,12 @@ TEST_F(ShadowTest, DependOnTheMaterial) {
   EXPECT_EQ(hidden_by(fence), std::pair(true, false));
   fence.base_color.a = 0.4f;
   EXPECT_EQ(hidden_by(fence), std::pair(false, false));
+  // The same with what the object overrides.
+  scene_.objects[1].overrides = {{.alpha_cutoff = 0.3f}};
+  EXPECT_EQ(hidden_by(fence), std::pair(true, false));
+  scene_.objects[1].overrides = {{.base_color = Color{}}};
+  EXPECT_EQ(hidden_by(fence), std::pair(true, false));
+  scene_.objects[1].overrides = {};
 
   // Also if the light sees the back of a surface that has only a front.
   scene_.objects[1].world_from_object =

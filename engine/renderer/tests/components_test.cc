@@ -13,10 +13,13 @@ TEST(RendererComponentsTest, SurviveSaving) {
   RegisterRendererComponents(components);
   Scene scene(components);
   const AssetRef mesh{.id = AssetId::Random(), .path = "a.glb#mesh/A"};
+  const MaterialOverride change{.base_color = Color{.r = 0.5f, .a = 0.25f},
+                                .roughness = 0.0f};
   const Entity a = scene.Create("a");
-  scene.Set(a,
-            MeshRenderer{
-                .mesh = mesh, .materials = {{}, mesh}, .cast_shadows = false});
+  scene.Set(a, MeshRenderer{.mesh = mesh,
+                            .materials = {{}, mesh},
+                            .overrides = {{}, change},
+                            .cast_shadows = false});
   scene.Set(a, DirectionalLight{.intensity = 7});
   scene.Set(a, Camera{.projection = Projection::kOrthographic,
                       .tonemapper = Tonemapper::kAces,
@@ -37,6 +40,9 @@ TEST(RendererComponentsTest, SurviveSaving) {
   ASSERT_NE(renderer, nullptr);
   EXPECT_EQ(renderer->mesh, mesh);
   ASSERT_EQ(renderer->materials.size(), 2);
+  ASSERT_EQ(renderer->overrides.size(), 2);
+  EXPECT_EQ(renderer->overrides[0], MaterialOverride());
+  EXPECT_EQ(renderer->overrides[1], change);
   EXPECT_FALSE(renderer->cast_shadows);
 }
 

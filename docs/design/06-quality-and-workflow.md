@@ -4,7 +4,7 @@
 
 - A feature is finished when it has tests, documentation from the registry, and a place in the showcase project.
 - Tests are deterministic: fixed steps, seeded random numbers, no sleeping, no network.
-- Fuzz tests run a short, fixed sequence with all others. `MOENGINE_FUZZ_ITERATIONS=1000000` searches for longer.
+- Fuzz tests run a short, fixed sequence with all others. `MOENGINE_FUZZ_ITERATIONS=1000000` searches for longer. The `coverage` preset runs fewer, because counting makes them slow, and only the other presets are meant to find crashes.
 - A flaky test is a bug. It is fixed or removed, not retried.
 - Every bug fix comes with a test that fails without it.
 

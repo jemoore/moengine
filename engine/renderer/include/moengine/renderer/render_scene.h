@@ -26,6 +26,7 @@ struct RenderCamera {
 struct RenderObject {
   AssetId mesh;
   std::vector<AssetId> materials;  // By slot. Nil for the default material.
+  std::vector<MaterialOverride> overrides;  // By slot. May be shorter.
   Mat4 world_from_object = Mat4(1);
   bool cast_shadows = true;
   bool receive_shadows = true;

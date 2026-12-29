@@ -43,11 +43,13 @@ struct VertexOutput {
   float4 uv : TEXCOORD0;
   float4 color : COLOR;
   nointerpolation float receives_shadows : SHADOWS;
+  nointerpolation uint overrides : OVERRIDES;  // For FindFactors.
 };
 
 [shader("vertex")]
 VertexOutput SceneVs(VertexInput input) {
-  const Instance instance = FindInstance(input);
+  const uint2 ids = FindIds(input);
+  const Instance instance = instances[ids.x];
   const float4 world =
       mul(instance.world_from_object, float4(input.position, 1));
   const float winding = instance.normal_from_object[0][3];
@@ -61,6 +63,7 @@ VertexOutput SceneVs(VertexInput input) {
   output.uv = input.uv;
   output.color = input.color;
   output.receives_shadows = instance.normal_from_object[1][3];
+  output.overrides = ids.y;
   return output;
 }
 
@@ -194,7 +197,8 @@ float AmbientOcclusion(float3 position) {
 }
 
 float4 ShadePixel(VertexOutput input, bool is_front) {
-  const float4 base = BaseColor(input.uv, input.color);
+  const MaterialFactors factors = FindFactors(input.overrides);
+  const float4 base = BaseColor(factors, input.uv, input.color);
   const float alpha = material.is_blended != 0 ? base.a : 1;
   if (material.is_unlit != 0) return float4(base.rgb * alpha, alpha);
 
@@ -210,7 +214,7 @@ float4 ShadePixel(VertexOutput input, bool is_front) {
   if (material.has_normal_texture != 0) {
     float3 texel =
         normal_texture.Sample(normal_sampler, TextureUv(input.uv, 2)).xyz * 2 - 1;
-    texel.xy *= material.normal_strength;
+    texel.xy *= factors.normal_strength;
     const float3 tangent =
         input.tangent.xyz - normal * dot(normal, input.tangent.xyz);
     const float3 t = SafeNormalize(tangent, 0);
@@ -223,9 +227,9 @@ float4 ShadePixel(VertexOutput input, bool is_front) {
 
   const float4 metallic_roughness = metallic_roughness_texture.Sample(
       metallic_roughness_sampler, TextureUv(input.uv, 1));
-  const float metallic = saturate(material.metallic * metallic_roughness.b);
+  const float metallic = saturate(factors.metallic * metallic_roughness.b);
   const float roughness =
-      clamp(material.roughness * metallic_roughness.g, kMinRoughness, 1);
+      clamp(factors.roughness * metallic_roughness.g, kMinRoughness, 1);
 
   // Where normals change quickly, each pixel covers many directions. Without
   // this, highlights would flicker. Tokuyoshi and Kaplanyan 2019.
@@ -293,13 +297,13 @@ float4 ShadePixel(VertexOutput input, bool is_front) {
            reflection * metal_share, metallic);
   const float occlusion =
       AmbientOcclusion(input.position.xyz) *
-      (1 + material.occlusion_strength *
+      (1 + factors.occlusion_strength *
                (occlusion_texture
                     .Sample(occlusion_sampler, TextureUv(input.uv, 3))
                     .r -
                 1));
   light += ambient * frame.environment.x * occlusion;
-  light += material.emissive.rgb *
+  light += factors.emissive.rgb * factors.emissive.w *
            emissive_texture.Sample(emissive_sampler, TextureUv(input.uv, 4)).rgb;
   // More would be infinite in the target, and spoil its neighbors.
   light = min(light * frame.environment.w, 65000);
@@ -337,7 +341,10 @@ float2 NormalPs(VertexOutput input) : SV_Target {
 float2 NormalMaskedPs(VertexOutput input) : SV_Target {
   // Derivatives have to be taken before any pixel is left out.
   const float2 normal = TriangleNormal(input.position.xyz);
-  if (BaseColor(input.uv, input.color).a < material.alpha_cutoff) discard;
+  const MaterialFactors factors = FindFactors(input.overrides);
+  if (BaseColor(factors, input.uv, input.color).a < factors.alpha_cutoff) {
+    discard;
+  }
   return normal;
 }
 

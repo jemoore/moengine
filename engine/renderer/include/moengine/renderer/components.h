@@ -3,6 +3,7 @@
 #ifndef MOENGINE_RENDERER_COMPONENTS_H_
 #define MOENGINE_RENDERER_COMPONENTS_H_
 
+#include <optional>
 #include <vector>
 
 #include "moengine/core/math.h"
@@ -47,10 +48,28 @@ struct Environment {
   bool occlusion_full_resolution = false;
 };
 
+// Replaces parameters of a material for one object. What has no value stays as
+// in the material. The meaning is that of the same field in Material.
+struct MaterialOverride {
+  std::optional<Color> base_color;
+  std::optional<float> metallic;
+  std::optional<float> roughness;
+  std::optional<float> normal_strength;
+  std::optional<float> occlusion_strength;
+  std::optional<Vec3> emissive;
+  std::optional<float> emissive_strength;
+  std::optional<float> alpha_cutoff;
+
+  friend bool operator==(const MaterialOverride&,
+                         const MaterialOverride&) = default;
+};
+
 struct MeshRenderer {
   AssetRef mesh;
   // By material slot of the mesh. Missing ones use a plain gray material.
   std::vector<AssetRef> materials;
+  // By material slot as well. Cheap to change in every frame.
+  std::vector<MaterialOverride> overrides;
   bool visible = true;
   bool cast_shadows = true;
   bool receive_shadows = true;

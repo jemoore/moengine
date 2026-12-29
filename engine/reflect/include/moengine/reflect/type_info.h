@@ -32,9 +32,10 @@ enum class TypeKind {
   kVec4,
   kQuat,
   kColor,
-  kEntity,  // EntityId
-  kAsset,   // AssetRef
-  kList,    // std::vector
+  kEntity,    // EntityId
+  kAsset,     // AssetRef
+  kList,      // std::vector
+  kOptional,  // std::optional. Without a value, null in JSON.
   kStruct,
 };
 
@@ -54,13 +55,21 @@ struct TypeInfo {
   // For kEnum: names and values, in order of registration.
   std::vector<std::pair<std::string, int64_t>> enum_values;
 
-  // For kList. The registry owns the element type.
+  // For kList and kOptional. The registry owns the element type.
   const TypeInfo* element = nullptr;
+
+  // For kList.
   size_t (*list_size)(const void* list) = nullptr;
   const void* (*list_at)(const void* list, size_t index) = nullptr;
   void (*list_clear)(void* list) = nullptr;
   // Appends a default element and returns it.
   void* (*list_append)(void* list) = nullptr;
+
+  // For kOptional.
+  const void* (*optional_get)(const void* optional) = nullptr;  // May be null.
+  void (*optional_reset)(void* optional) = nullptr;
+  // Gives it a default value and returns that.
+  void* (*optional_emplace)(void* optional) = nullptr;
 
   // For kStruct. Owned by the registry.
   const StructInfo* structure = nullptr;

@@ -102,7 +102,7 @@ class SceneRenderer {
   nvrhi::BindingLayoutHandle frame_layout_;
   nvrhi::BindingSetHandle frame_bindings_;
   // What frame_bindings_ was made for.
-  std::array<nvrhi::ResourceHandle, 10> bound_;
+  std::array<nvrhi::ResourceHandle, 11> bound_;
 
   // By PipelineIndex. The first ones write only depth and normals.
   std::array<nvrhi::GraphicsPipelineHandle, 8> depth_pipelines_;

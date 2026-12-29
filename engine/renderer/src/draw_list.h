@@ -59,6 +59,8 @@ struct DrawList {
   // From back to front.
   std::vector<DrawBatch> blended;
   std::vector<uint32_t> instances;  // Indices of objects.
+  // Which material slot of the object is drawn, for each of `instances`.
+  std::vector<uint32_t> material_slots;
 };
 
 struct DrawView {

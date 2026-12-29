@@ -21,7 +21,7 @@
 | `UiText` | `text`, `font`, `size`, `color`, `anchor`, `offset`, `align` |
 | `UiImage` | `texture`, `color`, `size`, `anchor`, `offset` |
 
-The components for meshes and lights exist since M3, `Camera` and `Environment` since M4. `overrides`, `angular_size`, bias and the SSAO settings are added during M4, when the renderer uses them.
+The components for meshes and lights exist since M3, `Camera` and `Environment` since M4. `overrides`, `angular_size`, bias and the SSAO settings were added during M4.
 
 The camera with the highest `priority` renders; among equals, the first in the hierarchy. `exposure` is in EV: each step of 1 doubles the brightness, and 0 leaves it as it is. An orthographic camera sees 10 km far, a perspective one has no limit. The first `Environment` in the hierarchy is used. A scene without one shows a clear message, not a black screen. Built-in meshes (cube, sphere, plane, cylinder, capsule) are always available, so a game can be made without importing models.
 
