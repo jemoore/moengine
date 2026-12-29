@@ -13,6 +13,7 @@
 #include "audio_clip.h"
 #include "audio_device.h"
 #include "miniaudio.h"
+#include "moengine/assets/original_file.h"
 #include "moengine/core/check.h"
 
 namespace moengine {
@@ -475,8 +476,10 @@ class AudioMixer::Impl {
   }
 
   StatusOr<std::shared_ptr<AudioClip>> Load(const AssetId& id) const {
-    MO_ASSIGN_OR_RETURN(std::string file, options_.load_asset(id));
-    return AudioClip::Open(std::move(file));
+    MO_ASSIGN_OR_RETURN(const std::string file, options_.load_asset(id));
+    MO_ASSIGN_OR_RETURN(std::string source,
+                        DecodeOriginalFile(file, AssetType::kAudio));
+    return AudioClip::Open(std::move(source));
   }
 
   // How loud it is for the player, compared to others.

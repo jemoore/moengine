@@ -7,6 +7,7 @@
 #include <map>
 #include <string>
 
+#include "moengine/assets/original_file.h"
 #include "moengine/core/log.h"
 #include "moengine/ui/components.h"
 #include "test_fonts.h"
@@ -136,7 +137,7 @@ TEST_F(UiTest, BoundsAreAroundTextAndImage) {
 
 TEST_F(UiTest, UsesOtherFonts) {
   const AssetRef bold{.id = AssetId::Random(), .path = "bold.ttf"};
-  files_[bold.id] = ReadRoboto("Bold");
+  files_[bold.id] = EncodeOriginalFile(AssetType::kFont, ReadRoboto("Bold"));
   const Entity normal = Add(UiText{.text = "mmm"});
   const Entity other = Add(UiText{.text = "mmm", .font = bold});
   const auto width = [&](Entity entity) {
@@ -147,7 +148,7 @@ TEST_F(UiTest, UsesOtherFonts) {
   EXPECT_THAT(ui_.Draw(scene_, kScreen).quads, SizeIs(6));
   EXPECT_EQ(loads_, 1);
   // The file has changed.
-  files_[bold.id] = ReadRoboto("Regular");
+  files_[bold.id] = EncodeOriginalFile(AssetType::kFont, ReadRoboto("Regular"));
   ui_.ForgetFont(bold.id);
   EXPECT_EQ(width(other), width(normal));
   EXPECT_THAT(ui_.Draw(scene_, kScreen).quads, SizeIs(6));

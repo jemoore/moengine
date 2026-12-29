@@ -20,15 +20,12 @@ constexpr std::string_view kMetaExtension = ".meta";
 // Of the cache itself. Another version is ignored and written anew.
 constexpr int kRecordVersion = 1;
 
-std::string LowerCaseExtension(std::string_view path) {
-  const std::string_view name = path.substr(path.rfind('/') + 1);
-  const size_t dot = name.rfind('.');
-  if (dot == std::string_view::npos) return "";
-  std::string extension(name.substr(dot));
-  std::ranges::transform(extension, extension.begin(), [](char c) {
+std::string LowerCaseName(std::string_view path) {
+  std::string name(path.substr(path.rfind('/') + 1));
+  std::ranges::transform(name, name.begin(), [](char c) {
     return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
   });
-  return extension;
+  return name;
 }
 
 // Temporary files, and those of version control and the operating system.
@@ -76,13 +73,18 @@ void AssetPipeline::AddImporter(std::unique_ptr<Importer> importer) {
 }
 
 const Importer* AssetPipeline::FindImporter(std::string_view path) const {
-  const std::string extension = LowerCaseExtension(path);
+  const std::string name = LowerCaseName(path);
+  const Importer* found = nullptr;
+  size_t longest = 0;
   for (const auto& importer : importers_) {
-    if (std::ranges::count(importer->extensions(), extension) > 0) {
-      return importer.get();
+    for (const std::string& extension : importer->extensions()) {
+      if (name.ends_with(extension) && extension.size() > longest) {
+        found = importer.get();
+        longest = extension.size();
+      }
     }
   }
-  return nullptr;
+  return found;
 }
 
 StatusOr<RefreshReport> AssetPipeline::Refresh() {

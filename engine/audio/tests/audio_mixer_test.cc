@@ -55,7 +55,7 @@ class AudioMixerTest : public testing::Test {
 
   AssetRef Clip(double seconds, const std::function<double(double)>& sample) {
     const AssetRef asset{.id = AssetId::Random(), .path = "clip.wav"};
-    files_[asset.id] = MakeWav(seconds, sample);
+    files_[asset.id] = CookWav(seconds, sample);
     return asset;
   }
   // The same value all the time, so that every sample says how loud it is.
@@ -267,7 +267,7 @@ TEST_F(AudioMixerTest, MissingClipsAreReportedOnce) {
   ASSERT_THAT(log_->Entries(), SizeIs(1));
   EXPECT_THAT(log_->Entries()[0].message, HasSubstr("the asset is missing"));
   // After the file was added.
-  files_[missing.id] = MakeWav(1, Tone);
+  files_[missing.id] = CookWav(1, Tone);
   mixer_->ForgetClip(missing.id);
   EXPECT_NE(mixer_->Play(missing, {}), 0);
   mixer_->Play(missing, {});

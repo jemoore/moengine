@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "moengine/assets/original_file.h"
 #include "moengine/audio/audio_mixer.h"
 #include "moengine/audio/components.h"
 #include "moengine/core/job_system.h"
@@ -257,11 +258,13 @@ TEST(AudioSystemTest, PlaysWhatTheCameraHears) {
   RegisterAudioComponents(components);
   RegisterRendererComponents(components);
   Logger logger;
-  AudioMixer mixer(
-      {.logger = &logger,
-       .load_asset =
-           [](const AssetId&) { return StatusOr<std::string>(MakeSound()); },
-       .open_device = false});
+  AudioMixer mixer({.logger = &logger,
+                    .load_asset =
+                        [](const AssetId&) {
+                          return StatusOr<std::string>(EncodeOriginalFile(
+                              AssetType::kAudio, MakeSound()));
+                        },
+                    .open_device = false});
   Engine engine(components, logger);
   auto system = std::make_unique<AudioSystem>(mixer);
   AudioSystem& audio = *system;

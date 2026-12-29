@@ -12,6 +12,7 @@ moengine_add_module(
   tests/text_layout_test.cc
   tests/ui_test.cc
   DEPENDS
+  moengine::assets
   moengine::core
   moengine::reflect
   moengine::scene

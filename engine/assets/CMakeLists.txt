@@ -7,6 +7,7 @@ moengine_add_module(
   src/environment_map.cc
   src/material.cc
   src/mesh.cc
+  src/original_file.cc
   src/texture.cc
   TESTS
   tests/asset_cache_test.cc

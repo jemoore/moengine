@@ -149,6 +149,41 @@ TEST_F(AssetPipelineTest, ImportsNewFiles) {
 }
 
 // Mostly for the tsan preset. ApplyRefresh deletes the files of old versions.
+TEST_F(AssetPipelineTest, TheLongestExtensionCounts) {
+  // Always fails, with its extension as the message.
+  class Failing : public Importer {
+   public:
+    explicit Failing(std::string extension)
+        : extension_(std::move(extension)) {}
+    std::string_view name() const override { return extension_; }
+    uint32_t version() const override { return 1; }
+    std::vector<std::string> extensions() const override {
+      return {extension_};
+    }
+    StatusOr<ImportResult> Import(ImportContext& /*context*/) const override {
+      return Status(StatusCode::kInvalidArgument, "by <" + extension_ + ">");
+    }
+
+   private:
+    const std::string extension_;
+  };
+  AssetPipeline pipeline(files_);
+  for (const char* const extension : {".y", ".x.y", ".z.x.y"}) {
+    pipeline.AddImporter(std::make_unique<Failing>(extension));
+  }
+  for (const auto& [name, extension] :
+       {std::pair("a.y", ".y"), std::pair("b.X.y", ".x.y"),
+        std::pair("c.z.x.y", ".z.x.y"), std::pair("d.zx.y", ".y")}) {
+    ASSERT_EQ(files_.WriteFile(std::string("assets/") + name, ""), OkStatus());
+    const auto report = pipeline.Refresh();
+    ASSERT_EQ(report.status(), OkStatus());
+    ASSERT_FALSE(report->problems.empty()) << name;
+    EXPECT_THAT(report->problems.back().message,
+                HasSubstr(std::string("by <") + extension + ">"))
+        << name;
+  }
+}
+
 TEST_F(AssetPipelineTest, JobsCanLoadDuringARefresh) {
   Write("assets/a.line", "asset main 0");
   Refresh();

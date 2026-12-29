@@ -42,7 +42,7 @@ class AudioWorldTest : public testing::Test {
        .load_asset =
            [this](const AssetId& id) {
              return StatusOr<std::string>(
-                 MakeWav(id == clip_.id ? 1 : 9, [](double) { return 0.5; }));
+                 CookWav(id == clip_.id ? 1 : 9, [](double) { return 0.5; }));
            },
        .open_device = false}};
   ComponentRegistry components_;
@@ -169,7 +169,7 @@ TEST_F(AudioWorldTest, StartsInTheOrderOfTheHierarchy) {
   AudioMixer small({.logger = &logger_,
                     .load_asset =
                         [](const AssetId&) {
-                          return StatusOr<std::string>(MakeWav(1, Tone));
+                          return StatusOr<std::string>(CookWav(1, Tone));
                         },
                     .open_device = false,
                     .max_voices = 1});
