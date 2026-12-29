@@ -98,7 +98,7 @@ TEST_F(RenderSceneTest, CopiesVisibleMeshes) {
   scene().Set(Create({.position = {0, 2, 0}}, parent),
               MeshRenderer{.mesh = mesh,
                            .materials = {{}, material},
-                           .overrides = {{.metallic = 1}},
+                           .overrides = {{.metallic = 1.0f}},
                            .cast_shadows = false});
   scene().Set(Create({}), MeshRenderer{.mesh = mesh, .visible = false});
   scene().Set(Create({}), MeshRenderer{});
@@ -111,7 +111,8 @@ TEST_F(RenderSceneTest, CopiesVisibleMeshes) {
   const RenderObject& object = result.objects[0];
   EXPECT_EQ(object.mesh, mesh.id);
   EXPECT_THAT(object.materials, ElementsAre(AssetId(), material.id));
-  EXPECT_THAT(object.overrides, ElementsAre(MaterialOverride{.metallic = 1}));
+  EXPECT_THAT(object.overrides,
+              ElementsAre(MaterialOverride{.metallic = 1.0f}));
   ExpectNear(Vec3(object.world_from_object[3]), {1, 2, 0});
   EXPECT_FALSE(object.cast_shadows);
   EXPECT_TRUE(object.receive_shadows);

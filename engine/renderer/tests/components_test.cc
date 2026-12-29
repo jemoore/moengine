@@ -14,7 +14,7 @@ TEST(RendererComponentsTest, SurviveSaving) {
   Scene scene(components);
   const AssetRef mesh{.id = AssetId::Random(), .path = "a.glb#mesh/A"};
   const MaterialOverride change{.base_color = Color{.r = 0.5f, .a = 0.25f},
-                                .roughness = 0};
+                                .roughness = 0.0f};
   const Entity a = scene.Create("a");
   scene.Set(a, MeshRenderer{.mesh = mesh,
                             .materials = {{}, mesh},
