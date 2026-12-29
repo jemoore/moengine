@@ -186,6 +186,9 @@ int Print(lua_State* lua) {
 
 // ---- Modules ---------------------------------------------------------------
 
+// Its address is the key of the results of modules in Lua's registry.
+constexpr char kModuleResults = 0;
+
 // Pushes the source of the module whose name is at 1, and the name of its file.
 StatusOr<int> FindModule(lua_State* lua) {
   const std::string name(ReadString(lua, 1).value_or(""));
@@ -288,6 +291,8 @@ void OpenLibraries(lua_State* lua, uint64_t seed) {
   lua_pushcfunction(lua, &Print);
   lua_setfield(lua, -2, "print");
   lua_newtable(lua);
+  lua_pushvalue(lua, -1);
+  lua_rawsetp(lua, LUA_REGISTRYINDEX, &kModuleResults);
   lua_pushcclosure(lua, &Require, 1);
   lua_setfield(lua, -2, "require");
   lua_pop(lua, 1);
@@ -320,6 +325,18 @@ void OpenLibraries(lua_State* lua, uint64_t seed) {
   lua_pushinteger(lua, static_cast<lua_Integer>(seed));
   lua_call(lua, 1, 0);
   Wrap(lua, "randomseed", &SeedRandom);
+  lua_pop(lua, 1);
+}
+
+void ForgetModules(lua_State* lua) {
+  lua_rawgetp(lua, LUA_REGISTRYINDEX, &kModuleResults);
+  lua_pushnil(lua);
+  while (lua_next(lua, -2) != 0) {
+    lua_pop(lua, 1);
+    lua_pushvalue(lua, -1);
+    lua_pushnil(lua);
+    lua_rawset(lua, -4);
+  }
   lua_pop(lua, 1);
 }
 

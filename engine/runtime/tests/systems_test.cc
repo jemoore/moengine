@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "moengine/core/job_system.h"
 #include "moengine/core/log.h"
 #include "moengine/physics/components.h"
 #include "moengine/platform/input.h"
@@ -19,6 +20,9 @@
 #include "moengine/runtime/input_system.h"
 #include "moengine/runtime/physics_system.h"
 #include "moengine/runtime/render_system.h"
+#include "moengine/runtime/script_system.h"
+#include "moengine/script/script_component.h"
+#include "moengine/script/script_runner.h"
 
 namespace moengine {
 namespace {
@@ -161,6 +165,76 @@ TEST(InputSystemTest, EachPressCountsOnceAtAnyFrameRate) {
     EXPECT_EQ(counts.in_steps, 10) << milliseconds;
     EXPECT_EQ(counts.in_frames, 10) << milliseconds;
   }
+}
+
+// ---- ScriptSystem ----------------------------------------------------------
+
+// A ball falls on a floor and destroys itself. Returns where it was in each
+// step, and what the script printed.
+std::vector<std::string> DropBall() {
+  ComponentRegistry components;
+  RegisterPhysicsComponents(components);
+  RegisterScriptComponent(components);
+  Logger logger;
+  const auto log = std::make_shared<MemoryLogSink>(1000);
+  logger.AddSink(log);
+  JobSystem jobs(2);
+  constexpr std::string_view kBall = R"(
+      local Ball = {}
+      function Ball:on_start() self.steps = 0 end
+      function Ball:on_fixed_update(dt)
+        self.steps = self.steps + 1
+        local position = self.entity.Transform.position
+        print(self.steps, position, self.entity:id(), math.random())
+      end
+      function Ball:on_collision_enter(contact)
+        print('hit', contact.other.name, contact.normal.y > 0.9)
+        self.entity:destroy()
+      end
+      function Ball:on_destroy() print('gone') end
+      return Ball)";
+  ScriptRunner::Options options;
+  options.logger = &logger;
+  options.load_script = [&](const AssetRef& asset) {
+    return StatusOr<ScriptRunner::Source>(
+        {.path = asset.path, .text = std::string(kBall)});
+  };
+  ScriptRunner runner(std::move(options));
+  Engine engine(components, logger);
+  engine.AddSystem(std::make_unique<ScriptSystem>(runner));
+  auto physics = std::make_unique<PhysicsSystem>(PhysicsWorld::Options{
+      .logger = &logger, .jobs = &jobs, .load_asset = [](const AssetId&) {
+        return StatusOr<std::string>(Status(StatusCode::kNotFound, "none"));
+      }});
+  const PhysicsSystem& world = *physics;
+  engine.AddSystem(std::move(physics));
+  engine.AddSystem(std::make_unique<ContactSystem>(runner, world));
+
+  const Entity floor = engine.scene().Create("floor");
+  engine.scene().Set(floor, BoxCollider{.size = Vec3(10, 1, 10)});
+  const StatusOr<Entity> ball = engine.scene().CreateWithId(
+      EntityId::Derive(EntityId(), EntityId()), "ball");
+  EXPECT_EQ(ball.status(), OkStatus());
+  engine.scene().Edit<Transform>(
+      *ball, [](Transform& transform) { transform.position.y = 2; });
+  engine.scene().Set(*ball, RigidBody{});
+  engine.scene().Set(*ball, SphereCollider{});
+  const AssetRef script{.id = AssetId::Random(), .path = "ball.lua"};
+  engine.scene().Set(*ball, Script{{{.script = script}}});
+  EXPECT_EQ(engine.Step(120), OkStatus());
+  EXPECT_FALSE(engine.scene().IsAlive(*ball));
+
+  std::vector<std::string> lines;
+  for (const LogEntry& entry : log->Entries()) lines.push_back(entry.message);
+  return lines;
+}
+
+TEST(ScriptSystemTest, RunsWithPhysicsTheSameEachTime) {
+  const std::vector<std::string> lines = DropBall();
+  ASSERT_GT(lines.size(), 10);
+  EXPECT_EQ(lines[lines.size() - 2], "hit floor true");
+  EXPECT_EQ(lines.back(), "gone");
+  EXPECT_EQ(DropBall(), lines);
 }
 
 // ---- InterpolateMotions ----------------------------------------------------

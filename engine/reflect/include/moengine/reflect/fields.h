@@ -8,6 +8,8 @@
 //   EntityId                 "<id>" or null
 //   AssetRef                 {"id": "<id>", "path": "..."} or null
 //   lists, structs           arrays, objects
+//   Json                     any object. References to entities in it must be
+//                            written as {"entity": "<id>"} to be found.
 
 #ifndef MOENGINE_REFLECT_FIELDS_H_
 #define MOENGINE_REFLECT_FIELDS_H_

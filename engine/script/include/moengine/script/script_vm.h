@@ -82,6 +82,10 @@ class ScriptVm {
     return Call(function, std::span(arguments.begin(), arguments.size()));
   }
 
+  // Makes `require` load modules again. Functions that already have one keep
+  // it.
+  void ForgetModules();
+
   size_t memory_used() const;  // Bytes.
 
  private:

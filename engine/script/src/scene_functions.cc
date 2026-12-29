@@ -75,6 +75,7 @@ struct SpawnOptions {
   std::optional<Vec3> scale;
   std::optional<Entity> parent;
   std::optional<std::string> name;
+  std::optional<ScriptTable> properties;
 };
 
 template <typename T>
@@ -99,9 +100,11 @@ StatusOr<SpawnOptions> ReadSpawnOptions(const ScriptTable& table) {
       MO_RETURN_IF_ERROR(ReadOption(field, options.parent));
     } else if (field.name == "name") {
       MO_RETURN_IF_ERROR(ReadOption(field, options.name));
+    } else if (field.name == "properties") {
+      MO_RETURN_IF_ERROR(ReadOption(field, options.properties));
     } else {
       constexpr auto kNames = std::to_array<std::string_view>(
-          {"position", "rotation", "scale", "parent", "name"});
+          {"position", "rotation", "scale", "parent", "name", "properties"});
       return Invalid(std::format("there is no option \"{}\"{}", field.name,
                                  DidYouMean(field.name, kNames)));
     }
@@ -142,7 +145,13 @@ StatusOr<Entity> Spawn(ScriptContext& context, const std::string& path,
       const Entity entity,
       scene->Instantiate(std::move(prefab), asset, NextId(context), name,
                          options.parent.value_or(kNullEntity)));
-  if (Status status = scene->SetComponent(entity, type, fields); !status.ok()) {
+  Status status = scene->SetComponent(entity, type, fields);
+  if (status.ok() && options.properties) {
+    status = context.set_properties
+                 ? context.set_properties(entity, *options.properties)
+                 : Invalid("there are no scripts with properties");
+  }
+  if (!status.ok()) {
     scene->Destroy(entity);
     return status;
   }
@@ -160,7 +169,8 @@ void RegisterScene(FunctionRegistry& f, ScriptContext& context) {
       "Scene.spawn", {"prefab", "options"},
       "Creates a copy of a prefab, such as \"prefabs/explosion\", and returns "
       "its root. Options are `position`, `rotation` and `scale`, relative to "
-      "the parent, `parent` and `name`.",
+      "the parent, `parent`, `name`, and `properties` with values for those "
+      "that its scripts declare.",
       [&context](const std::string& prefab,
                  const std::optional<ScriptTable>& options) {
         return Spawn(context, prefab, options);

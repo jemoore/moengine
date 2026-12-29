@@ -34,6 +34,7 @@ enum class TypeKind {
   kColor,
   kEntity,    // EntityId
   kAsset,     // AssetRef
+  kJson,      // A Json object. See fields.h.
   kList,      // std::vector
   kOptional,  // std::optional. Without a value, null in JSON.
   kStruct,
