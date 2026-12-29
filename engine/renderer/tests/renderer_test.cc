@@ -250,6 +250,39 @@ class RendererTest : public testing::Test {
   AssetId white_;
 };
 
+TEST_F(RendererTest, MeasuresEachPass) {
+  EXPECT_TRUE(renderer_->PassTimes().empty());
+  AddObject(box_, Add(Material{}));
+  const auto names = [&] {
+    Render();
+    std::vector<std::string> result;
+    for (const PassTime& pass : renderer_->PassTimes()) {
+      EXPECT_GE(pass.milliseconds, 0) << pass.name;
+      EXPECT_LT(pass.milliseconds, 60'000) << pass.name;
+      result.push_back(pass.name);
+    }
+    return result;
+  };
+  EXPECT_THAT(names(),
+              testing::ElementsAre("Depth and normals", "Scene", "Tonemap"));
+  scene_.environment.intensity = 1;
+  scene_.directional_lights = {{.illuminance = Vec3(1)}};
+  scene_.local_lights = {{.position = {0, 0, 3},
+                          .intensity = Vec3(1),
+                          .range = 9,
+                          .cast_shadows = true}};
+  // More often than there are frames to measure in.
+  for (int i = 0; i < 10; ++i) {
+    EXPECT_THAT(names(), testing::ElementsAre("Shadows", "Depth and normals",
+                                              "Occlusion", "Scene", "Tonemap"));
+  }
+  float total = 0;
+  for (const PassTime& pass : renderer_->PassTimes()) {
+    total += pass.milliseconds;
+  }
+  EXPECT_GT(total, 0);
+}
+
 TEST_F(RendererTest, WhiteFurnace) {
   // In even light from everywhere, a white object cannot be told from the sky.
   scene_.environment = {.hdri = {.id = white_, .path = ""}, .intensity = 0.5f};

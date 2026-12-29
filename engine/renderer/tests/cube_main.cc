@@ -97,6 +97,9 @@ Status TestRenderer() {
     if (frame % 20 == 19) window->Resize({400 + frame * 5, 300 + frame});
     MO_RETURN_IF_ERROR(renderer->Render(scene));
   }
+  if (renderer->PassTimes().size() < 3) {
+    return Status(StatusCode::kInternal, "the passes were not measured");
+  }
   if (renderer->problem_count() > 0) {
     return Status(StatusCode::kInternal, "the renderer had problems");
   }

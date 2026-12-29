@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "gpu_assets.h"
+#include "gpu_timers.h"
 #include "graphics_device.h"
 #include "moengine/core/check.h"
 #include "scene_renderer.h"
@@ -33,7 +34,8 @@ class Renderer::Impl {
       : graphics_(std::move(graphics)),
         logger_(*options.logger),
         assets_(graphics_->nvrhi(), std::move(options.load_asset), logger_),
-        scene_renderer_(graphics_->nvrhi(), assets_, logger_,
+        timers_(graphics_->nvrhi()),
+        scene_renderer_(graphics_->nvrhi(), assets_, timers_, logger_,
                         options.antialiasing ? 4 : 1),
         commands_(graphics_->nvrhi()->createCommandList()) {}
 
@@ -56,6 +58,7 @@ class Renderer::Impl {
     commands_->close();
     is_recording_ = false;
     graphics_->nvrhi()->executeCommandList(commands_);
+    timers_.EndFrame();
     return graphics_->EndFrame();
   }
 
@@ -85,9 +88,11 @@ class Renderer::Impl {
     commands_->close();
     is_recording_ = false;
     device->executeCommandList(commands_);
+    timers_.EndFrame();
     if (!device->waitForIdle()) {
       return Status(StatusCode::kUnavailable, "the GPU was lost");
     }
+    timers_.Collect();
 
     size_t pitch = 0;
     const void* const data = device->mapStagingTexture(
@@ -109,6 +114,7 @@ class Renderer::Impl {
 
   bool is_usable() const { return scene_renderer_.is_usable(); }
   GpuAssets& assets() { return assets_; }
+  const GpuTimers& timers() const { return timers_; }
   int problem_count() const { return graphics_->problem_count(); }
 
  private:
@@ -117,12 +123,14 @@ class Renderer::Impl {
     if (is_recording_) commands_ = graphics_->nvrhi()->createCommandList();
     commands_->open();
     is_recording_ = true;
+    timers_.BeginFrame();
   }
 
   // First, because it has to be destroyed last.
   const std::unique_ptr<GraphicsDevice> graphics_;
   Logger& logger_;
   GpuAssets assets_;
+  GpuTimers timers_;
   SceneRenderer scene_renderer_;
   nvrhi::CommandListHandle commands_;
   bool is_recording_ = false;
@@ -173,6 +181,10 @@ StatusOr<RenderedImage> Renderer::RenderImage(const RenderScene& scene,
 
 void Renderer::ReloadAssets(std::span<const AssetId> ids) {
   impl_->assets().Reload(ids);
+}
+
+std::vector<PassTime> Renderer::PassTimes() const {
+  return impl_->timers().times();
 }
 
 int Renderer::problem_count() const { return impl_->problem_count(); }

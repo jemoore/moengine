@@ -26,6 +26,12 @@ struct RenderedImage {
   std::vector<std::array<uint8_t, 4>> pixels;
 };
 
+// How long the GPU worked on one step of a frame.
+struct PassTime {
+  std::string name;
+  float milliseconds = 0;
+};
+
 inline constexpr uint32_t kMaxRenderSize = 8192;
 
 // Not thread-safe.
@@ -67,6 +73,10 @@ class Renderer {
 
   // Loads these assets again when they are next used, because they changed.
   void ReloadAssets(std::span<const AssetId> ids);
+
+  // For each step of a frame, in order: the last image, or with a window one of
+  // the last few frames. Empty before that.
+  std::vector<PassTime> PassTimes() const;
 
   // Warnings and errors from the graphics driver so far.
   int problem_count() const;

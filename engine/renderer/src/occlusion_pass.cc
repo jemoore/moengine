@@ -189,7 +189,6 @@ void OcclusionPass::Draw(nvrhi::ICommandList* commands, nvrhi::ITexture* depth,
       .max_radius = kMaxReach * texels,
       .unused = {}};
 
-  commands->beginMarker("Occlusion");
   const auto dispatch = [&](nvrhi::IComputePipeline* pipeline,
                             nvrhi::IBindingSet* bindings) {
     commands->setComputeState(
@@ -200,7 +199,6 @@ void OcclusionPass::Draw(nvrhi::ICommandList* commands, nvrhi::ITexture* depth,
   dispatch(copy_pipeline_, copy_bindings_);
   dispatch(find_pipeline_, find_bindings_);
   dispatch(blur_pipeline_, blur_bindings_);
-  commands->endMarker();
 }
 
 }  // namespace moengine

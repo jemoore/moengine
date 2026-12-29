@@ -5,6 +5,7 @@ moengine_add_module(
   src/components.cc
   src/draw_list.cc
   src/gpu_assets.cc
+  src/gpu_timers.cc
   src/graphics_device.cc
   src/local_shadows.cc
   src/occlusion_pass.cc
@@ -108,6 +109,12 @@ if(MOENGINE_BUILD_TESTS)
     compute:SpecularCs)
   gtest_discover_tests(moengine_renderer_tests TEST_PREFIX "renderer."
                        PROPERTIES TIMEOUT 120)
+
+  # Measures the budgets in docs/design/02-renderer.md.
+  add_executable(moengine_render_benchmark tests/render_benchmark.cc)
+  target_link_libraries(
+    moengine_render_benchmark PRIVATE moengine_renderer_test_support
+                                      moengine_options)
 
   add_executable(moengine_cube tests/cube_main.cc)
   target_link_libraries(moengine_cube PRIVATE moengine_renderer_test_support

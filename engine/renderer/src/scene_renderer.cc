@@ -164,9 +164,11 @@ void Grow(nvrhi::IDevice* device, nvrhi::BufferHandle& buffer, size_t stride,
 }  // namespace
 
 SceneRenderer::SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets,
-                             Logger& logger, uint32_t samples)
+                             GpuTimers& timers, Logger& logger,
+                             uint32_t samples)
     : device_(device),
       assets_(assets),
+      timers_(timers),
       logger_(logger),
       samples_(samples),
       shadow_pass_(device, assets),
@@ -606,36 +608,56 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
       shadow_pass_.PrepareMaps(commands, sun_shadows.has_value(),
                                !local_shadows.views.empty()),
       occlusion_pass_.PrepareMaps(info.width, info.height, scene.environment));
-  if (sun_shadows) {
-    shadow_pass_.DrawCascades(commands, buffers_, cascade_lists);
-  }
-  if (!local_shadows.views.empty()) {
-    shadow_pass_.DrawAtlas(commands, buffers_, local_shadows.views,
-                           atlas_lists);
-  }
 
-  commands->beginMarker("Depth and normals");
+  if (sun_shadows || !local_shadows.views.empty()) {
+    // As one step, since the GPU may work on both at the same time.
+    timers_.Measure(commands, "Shadows", [&] {
+      if (sun_shadows) {
+        shadow_pass_.DrawCascades(commands, buffers_, cascade_lists);
+      }
+      if (!local_shadows.views.empty()) {
+        shadow_pass_.DrawAtlas(commands, buffers_, local_shadows.views,
+                               atlas_lists);
+      }
+    });
+  }
+  timers_.Measure(commands, "Depth and normals",
+                  [&] { DrawDepth(commands, list); });
+  if (OcclusionPass::IsNeeded(scene.environment)) {
+    timers_.Measure(commands, "Occlusion", [&] {
+      occlusion_pass_.Draw(commands, depth_, normals_, view.clip_from_view,
+                           scene.environment);
+    });
+  }
+  timers_.Measure(commands, "Scene", [&] {
+    DrawColor(commands, list, scene.environment.sky_visible);
+  });
+  timers_.Measure(commands, "Tonemap", [&] {
+    DrawTonemapped(commands, target, camera.settings.tonemapper);
+  });
+}
+
+void SceneRenderer::DrawDepth(nvrhi::ICommandList* commands,
+                              const DrawList& list) {
   commands->clearTextureFloat(normals_, nvrhi::AllSubresources,
                               nvrhi::Color(0));
   commands->clearDepthStencilTexture(depth_, nvrhi::AllSubresources, true, 0,
                                      false, 0);
   DrawBatches(commands, depth_framebuffer_, depth_pipelines_, list.opaque);
-  commands->endMarker();
-  if (OcclusionPass::IsNeeded(scene.environment)) {
-    occlusion_pass_.Draw(commands, depth_, normals_, view.clip_from_view,
-                         scene.environment);
-  }
+}
 
-  commands->beginMarker("Scene");
+void SceneRenderer::DrawColor(nvrhi::ICommandList* commands,
+                              const DrawList& list, bool sky_visible) {
   commands->clearTextureFloat(color_, nvrhi::AllSubresources,
                               nvrhi::Color(0, 0, 0, 1));
   DrawBatches(commands, framebuffer_, scene_pipelines_, list.opaque);
-  if (scene.environment.sky_visible) {
+  if (sky_visible) {
     nvrhi::GraphicsState state;
     state.pipeline = sky_pipeline_;
     state.framebuffer = framebuffer_;
     state.bindings = {frame_bindings_};
-    state.viewport.addViewportAndScissorRect(info.getViewport());
+    state.viewport.addViewportAndScissorRect(
+        framebuffer_->getFramebufferInfo().getViewport());
     commands->setGraphicsState(state);
     const DrawPush unused;
     commands->setPushConstants(&unused, sizeof(unused));
@@ -646,19 +668,21 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
     commands->resolveTexture(resolved_, nvrhi::AllSubresources, color_,
                              nvrhi::AllSubresources);
   }
-  commands->endMarker();
+}
 
-  commands->beginMarker("Tonemap");
+void SceneRenderer::DrawTonemapped(nvrhi::ICommandList* commands,
+                                   nvrhi::IFramebuffer* target,
+                                   Tonemapper tonemapper) {
   nvrhi::GraphicsState state;
   state.pipeline = tonemap_pipeline_;
   state.framebuffer = target;
   state.bindings = {tonemap_bindings_};
-  state.viewport.addViewportAndScissorRect(info.getViewport());
+  state.viewport.addViewportAndScissorRect(
+      target->getFramebufferInfo().getViewport());
   commands->setGraphicsState(state);
-  const auto tonemapper = static_cast<uint32_t>(camera.settings.tonemapper);
-  commands->setPushConstants(&tonemapper, sizeof(tonemapper));
+  const auto push = static_cast<uint32_t>(tonemapper);
+  commands->setPushConstants(&push, sizeof(push));
   commands->draw(nvrhi::DrawArguments().setVertexCount(3));
-  commands->endMarker();
 }
 
 }  // namespace moengine
