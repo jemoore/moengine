@@ -864,394 +864,394 @@ mesh/Smooth: 475 vertices
     bounds (0.002, 0, 0) to (0.002, 0, 0)
     averages: normal (0, 1, 0), tangent (1, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#0: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#1: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#10: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#11: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#12: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#13: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#14: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#15: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#16: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#17: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#18: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#19: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#2: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#20: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#21: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#22: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#23: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#24: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#25: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#26: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#27: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#28: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#29: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#3: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#30: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#31: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#32: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#33: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#34: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#35: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#36: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#37: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#38: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#39: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#4: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#40: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#41: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#42: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#43: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#44: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#45: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#46: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#47: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#48: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#49: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#5: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#50: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#51: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#52: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#53: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#54: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#55: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#56: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#57: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#58: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#59: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#6: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#60: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#61: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#62: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#63: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#64: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#65: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#66: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#67: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#68: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#69: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#7: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#70: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#71: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#72: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#73: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#74: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#75: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#76: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#77: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#78: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#79: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#8: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#80: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#81: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#82: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#83: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#84: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#85: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#86: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#87: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#88: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#89: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#9: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#90: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#91: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#92: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#93: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#94: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#95: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#96: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)
 mesh/Sphere#97: 5374 vertices
-  slot 0: 10600 triangles, 10599 face their normals, area 0
+  slot 0: 10600 triangles, 10598 face their normals, area 0
     bounds (0, 0, 0) to (0, 0, 0)
     averages: normal (0.006, 0, 0), tangent (0.837, 0, 0), uv (0, 0), color (1, 1, 1)

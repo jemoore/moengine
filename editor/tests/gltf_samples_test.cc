@@ -105,7 +105,8 @@ class GltfSamplesTest : public testing::TestWithParam<Sample> {
         std::format("{}: {} vertices\n", key, mesh->vertices.size());
     for (const Submesh& submesh : mesh->submeshes) {
       double area = 0;
-      // Triangles whose front is on the side of their normals.
+      // Triangles whose front is on the side of their normals. Those without an
+      // area have no front, only rounding errors that differ between CPUs.
       int facing = 0;
       Vec3 normal(0);
       Vec3 tangent(0);
@@ -119,7 +120,12 @@ class GltfSamplesTest : public testing::TestWithParam<Sample> {
                                       corner(2).position - corner(0).position);
         area += double{glm::length(cross)} / 2;
         const Vec3 sum = corner(0).normal + corner(1).normal + corner(2).normal;
-        facing += glm::dot(cross, sum) > 0 ? 1 : 0;
+        const float longest =
+            std::max({glm::distance(corner(0).position, corner(1).position),
+                      glm::distance(corner(1).position, corner(2).position),
+                      glm::distance(corner(2).position, corner(0).position)});
+        const bool has_area = glm::length(cross) > 1e-5f * longest * longest;
+        facing += has_area && glm::dot(cross, sum) > 0 ? 1 : 0;
         for (uint32_t k = 0; k < 3; ++k) {
           const Vertex& vertex = corner(k);
           EXPECT_NEAR(glm::length(vertex.normal), 1, 1e-4f);
