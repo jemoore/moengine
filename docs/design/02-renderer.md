@@ -87,16 +87,19 @@ Local lights fall off with the inverse square of distance, fading smoothly to ze
 
 ## 6. Image-based lighting
 
-HDRIs from Poly Haven (CC0) are imported from `.hdr` files. On import, compute passes produce:
+HDRIs from Poly Haven (CC0) are imported from `.hdr` files. The importer produces, all but the lookup table:
 
 | Output | Size |
 |---|---|
-| Environment cubemap | 1024² per face, with mips |
+| Environment cubemap | Up to 1024² per face (setting `max_size`), with mips. A 2K HDRI has detail for 512² |
 | Diffuse light | 9 spherical-harmonic coefficients |
-| Blurred specular cubemap | 256² per face, 6 roughness levels |
+| Blurred specular cubemap | Up to 256² per face, 6 roughness levels |
 | BRDF lookup table | 256², shared, generated once at build time |
 
-- Very bright pixels, such as the sun, are filtered through lower mips and clamped to avoid bright speckles.
+- This runs on the CPU, not in compute passes, so that importing works without a GPU, in CI and for agents, and gives the same result on each run. A 2K HDRI takes a few seconds.
+- Both cubemaps use 16-bit floating-point numbers, so light is clamped to 65504.
+- Reflections use 1024 samples per pixel for the sharpest blurred level, and up to 65536 for the roughest ones, which have few pixels. With a small, bright sun, the error compared to an exact solution is then below 5% on rough surfaces. With 2048 for all levels it was up to 50%, seen as bright dots. On nearly smooth surfaces, up to 30% remain at the edge of the sun, where the resolution is the limit.
+- The middle of the image is -Z (forward), and +X is right of it.
 - Results are cached with the imported asset, so games never pay this cost.
 - `Environment` sets the HDRI, rotation, intensity, and whether the sky is visible. Without an HDRI, a neutral gradient is used.
 - An HDRI containing a bright sun, combined with a directional light, counts the sun twice. The importer warns about it.

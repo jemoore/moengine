@@ -4,6 +4,7 @@ moengine_add_module(
   src/binary.cc
   src/content_hash.cc
   src/cooked_file.cc
+  src/environment_map.cc
   src/material.cc
   src/mesh.cc
   src/texture.cc
@@ -11,6 +12,7 @@ moengine_add_module(
   tests/binary_test.cc
   tests/content_hash_test.cc
   tests/cooked_file_test.cc
+  tests/environment_map_test.cc
   tests/material_test.cc
   tests/mesh_test.cc
   tests/texture_test.cc

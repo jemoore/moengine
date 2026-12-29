@@ -66,7 +66,7 @@ docs/{design,reference}/      reference/ is generated
 | stb_truetype | pin at M0 | ui | Font rasterization |
 | fastgltf | 1.0.3 | editor | glTF parsing |
 | simdjson, simdutf | 5.3.0, 9.3.3 | editor | Needed by fastgltf |
-| stb_image | commit `2186693` | editor | Image and HDR decoding |
+| stb_image | commit `2186693` | editor | PNG and JPEG decoding |
 | MikkTSpace | commit `3e895b4` | editor | Tangents |
 | Dear ImGui (docking) | 1.93.1 | editor | Editor UI |
 | ImGuizmo | commit pinned at M5 | editor | Gizmos |
