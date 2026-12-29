@@ -136,6 +136,11 @@ endforeach()
 set(CPP_RTTI_ENABLED ON CACHE INTERNAL "")
 set(OBJECT_LAYER_BITS 32 CACHE INTERNAL "")
 FetchContent_MakeAvailable(jolt)
+if(MOENGINE_SANITIZERS MATCHES "thread")
+  # Jolt misses that GCC checks threads if <memory> was included before it. The
+  # value has to be empty, to match its own definition.
+  target_compile_definitions(Jolt PUBLIC JPH_TSAN_ENABLED=)
+endif()
 
 # NVRHI does not declare that its Vulkan part uses the common part. Linkers that
 # depend on the order of libraries need to know.
