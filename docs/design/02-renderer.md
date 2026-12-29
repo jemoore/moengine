@@ -15,6 +15,8 @@ NVRHI wraps an existing Vulkan device; it does not create one, open a window or 
 
 **Loading Vulkan:** Windows and Linux use the system loader. macOS loads the MoltenVK library bundled with the app. In development, the Vulkan loader can be used instead, to enable validation layers; the instance then needs the portability enumeration flag.
 
+**Metal argument buffers are off.** With them, MoltenVK 1.4.2 sometimes lost everything a compute shader had written to a texture, if no other shader read it in the same frame. We saw this on virtual machines, where Metal has no residency sets; macOS 14 has none either, so players could be affected. Without them, a shader stage can use at most 16 samplers, which is enough since we do not use bindless resources. Check again when updating MoltenVK.
+
 **Debugging:** debug builds enable the NVRHI validation layer and, where installed, the Khronos layers. Any validation error fails a test. Every pass and resource is named, for RenderDoc and Xcode captures.
 
 **Replaceability:** NVRHI is subject to the go/no-go test in 07, M1. NVRHI types therefore stay inside the `renderer` module; other modules see only `RenderScene` and asset handles.
