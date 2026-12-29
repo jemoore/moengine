@@ -54,9 +54,11 @@ miniaudio's engine API.
 
 ## 4. Input
 
-- Raw state for keyboard, mouse and gamepads, from GLFW.
+- Raw state for keyboard, mouse and gamepads, from GLFW. Keys mean places on the keyboard, named as on a US layout. All connected gamepads act as one; telling players apart is left for after 1.0.
 - **Actions** in `project.json` map names to inputs, for example `rotate` to `Up`, `W` and gamepad `A`. Scripts should use actions, and agents can press them directly.
-- Losing window focus releases all buttons.
+- **Axes** give a number from -1 to 1 from two sets of buttons and gamepad sticks or triggers. Sticks have a round dead zone.
+- Each press is seen by exactly one fixed step and one frame, however many of the other there are in between, and even if it is released at once.
+- Losing window focus releases all buttons, but not what an agent holds.
 - Tests and agents inject events at the same entry point as GLFW, so injected and real input follow the same path.
 
 ## 5. Game UI

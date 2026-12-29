@@ -13,8 +13,10 @@
 
 #include "moengine/core/log.h"
 #include "moengine/physics/components.h"
+#include "moengine/platform/input.h"
 #include "moengine/renderer/components.h"
 #include "moengine/runtime/engine.h"
+#include "moengine/runtime/input_system.h"
 #include "moengine/runtime/physics_system.h"
 #include "moengine/runtime/render_system.h"
 
@@ -114,6 +116,51 @@ TEST_F(SystemsTest, ReportsDrawingErrors) {
   draw_status_ = Status(StatusCode::kUnavailable, "GPU lost");
   EXPECT_EQ(engine_.Step(1),
             Status(StatusCode::kUnavailable, "renderer: GPU lost"));
+}
+
+// Counts how often an action is pressed.
+class PressCounter : public System {
+ public:
+  explicit PressCounter(const Input& input) : input_(input) {}
+  std::string_view name() const override { return "counter"; }
+  Status FixedUpdate(Scene& /*scene*/) override {
+    if (*input_.IsPressed("jump")) ++in_steps;
+    return OkStatus();
+  }
+  Status Update(Scene& /*scene*/, float /*delta*/) override {
+    if (*input_.IsPressed("jump")) ++in_frames;
+    return OkStatus();
+  }
+  int in_steps = 0;
+  int in_frames = 0;
+
+ private:
+  const Input& input_;
+};
+
+TEST(InputSystemTest, EachPressCountsOnceAtAnyFrameRate) {
+  for (const int milliseconds : {3, 16, 50}) {
+    const ComponentRegistry components;
+    Logger logger;
+    Engine engine(components, logger);
+    Input input({.actions = {{"jump", {Button::kSpace}}}});
+    engine.AddSystem(std::make_unique<InputSystem>(input));
+    auto counter = std::make_unique<PressCounter>(input);
+    const PressCounter& counts = *counter;
+    engine.AddSystem(std::move(counter));
+    for (int i = 0; i < 200; ++i) {
+      if (i % 20 == 0) {
+        ASSERT_EQ(input.Handle(ButtonEvent{Button::kSpace, true}), OkStatus());
+      }
+      if (i % 20 == 10) {
+        ASSERT_EQ(input.Handle(ButtonEvent{Button::kSpace, false}), OkStatus());
+      }
+      ASSERT_EQ(engine.Tick(std::chrono::milliseconds(milliseconds)),
+                OkStatus());
+    }
+    EXPECT_EQ(counts.in_steps, 10) << milliseconds;
+    EXPECT_EQ(counts.in_frames, 10) << milliseconds;
+  }
 }
 
 // ---- InterpolateMotions ----------------------------------------------------

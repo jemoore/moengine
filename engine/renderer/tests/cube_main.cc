@@ -13,6 +13,7 @@
 
 #include "cube_scene.h"
 #include "graphics_device.h"
+#include "moengine/platform/input.h"
 #include "moengine/renderer/renderer.h"
 #include "test_gpu.h"
 
@@ -88,10 +89,16 @@ Status TestRenderer() {
            .jobs = &jobs,
            .window = window.get(),
            .enable_validation = true}));
+  Input input;
   RenderScene scene;
   scene.objects = {{.mesh = AssetId::Random()}};  // Drawn as a cube.
   for (int frame = 0; frame < 60; ++frame) {
     Window::PollEvents();
+    for (const InputEvent& event : window->TakeInput()) {
+      MO_RETURN_IF_ERROR(input.Handle(event));
+    }
+    if (frame == 20) window->SetTitle("moengine input");
+    if (frame == 30 || frame == 40) window->SetCursorLocked(frame == 30);
     if (frame == 10) {  // The first ones are without a camera.
       scene.camera =
           RenderCamera{.view_from_world = ComposeTrs({.position = {0, 0, -3}})};
