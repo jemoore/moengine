@@ -7,7 +7,7 @@ games. Requirements: `requirements.md`. Design: `docs/design/README.md`.
 **Status:** milestone M4 (renderer). `core`, `reflect`, `scene`, cooked files in
 `assets`, the main loop in `runtime`, a window in `platform`, the GPU device in
 `renderer`, and the import cache and importers in `editor/` exist. `Renderer`
-draws lit scenes with soft shadows; ambient occlusion is still missing.
+draws lit scenes with soft shadows and ambient occlusion.
 The plan and the exit criteria are in `docs/design/07-implementation-plan.md`.
 
 ## Commands

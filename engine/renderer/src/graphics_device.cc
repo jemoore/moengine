@@ -131,6 +131,9 @@ std::vector<std::string> SelectFeatures(const Features& available,
   require("imageCubeArray", core.imageCubeArray, core_wanted.imageCubeArray);
   require("independentBlend", core.independentBlend,
           core_wanted.independentBlend);
+  require("shaderStorageImageExtendedFormats",
+          core.shaderStorageImageExtendedFormats,
+          core_wanted.shaderStorageImageExtendedFormats);
   require("shaderDrawParameters", available.v11.shaderDrawParameters,
           wanted.v11.shaderDrawParameters);
   require("timelineSemaphore", available.v12.timelineSemaphore,

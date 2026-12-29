@@ -40,7 +40,7 @@ RenderScene
   2  Depth + normal         reversed depth, opaque and alpha-tested
   3  Light clustering       CPU jobs → GPU buffers
   4  SSAO                   compute, then blur
-  5  Opaque                 PBR, depth test EQUAL
+  5  Opaque                 PBR, depth test EQUAL, same vertex shader as 2
   6  Sky
   7  Transparent            sorted back to front
   8  MSAA resolve
@@ -61,7 +61,7 @@ Passes are an ordered list of small classes, each with `Resize` and `Execute`. N
 | Shadows | D32F |
 | Output | 8-bit sRGB, or offscreen RGBA8 |
 
-**Anti-aliasing:** MSAA off or 4× (default). Every Vulkan 1.3 device supports 4×, but not 2×. With MSAA, SSAO uses a resolved copy of sample 0 for depth and normals. Normal-map shimmer is reduced by widening roughness where normals vary quickly.
+**Anti-aliasing:** MSAA off or 4× (default). Every Vulkan 1.3 device supports 4×, but not 2×. With MSAA, SSAO uses sample 0 of depth and normals. Normal-map shimmer is reduced by widening roughness where normals vary quickly.
 
 **Assets:** `Renderer` gets cooked files from a function, so it needs neither the editor nor a file system. They are loaded when first drawn, on the main thread for now, and again after `ReloadAssets`. What cannot be loaded is reported once: a material or base color becomes magenta, a mesh a cube, an environment the neutral gradient.
 
@@ -139,9 +139,13 @@ Where two walls meet, samples beside a point on one wall see the other wall. A s
 
 Ground-truth ambient occlusion (GTAO) in compute:
 
-- Input is depth plus normals. Default 3 directions with 6 steps each, and a radius of 0.5 m.
-- Runs at half resolution by default, full resolution as an option, with a blur and upsample that respect depth and normal edges.
+- Input is depth plus the normals of the triangles. The smooth normals of a mesh would see the edges between its own triangles as something in the way. 3 directions with 6 steps to each side.
+- What blocks light is measured as its height above the plane of the surface, so a flat surface gives exactly 1 at every angle.
+- `Environment` has the settings `occlusion`, `occlusion_radius` (0.5 m), `occlusion_strength` and `occlusion_full_resolution`. Things count fully up to half the radius, then less and less. Up close, the radius shrinks to 15% of the height of the picture.
+- Runs at half resolution by default. The noise repeats every 4×4 texels, and a blur over exactly that area cancels it, staying on the same plane.
+- There is no separate step to enlarge the result. The opaque pass takes it from those texels whose depth lies on the plane of the surface it shades. This has no halos, even where several surfaces share an antialiased pixel.
 - Affects **only ambient light**, multiplied with the material's occlusion texture. Direct light is never darkened.
+- Limits: only what is in the picture blocks light. Beside a step, the result is up to 0.1 lighter than the exact formula, since a few samples can miss an edge.
 
 ## 9. HDR and output
 
@@ -175,5 +179,6 @@ These are targets, not measurements. M4 measures them, and the defaults change i
 | Constant-color HDRI | Spherical harmonics and specular filtering keep the right level |
 | Camera moves by less than a texel | Shadow cascades stay stable |
 | Flat plane, no occluders | SSAO gives exactly 1 |
+| Floor beside a step | SSAO is close to the exact formula |
 | Known input values | Tonemap output matches the reference |
 | Golden images per feature | No unintended visual change (06 §2) |

@@ -23,6 +23,7 @@ struct ShadowCascade {
 struct Frame {
   float4x4 clip_from_world;
   float4x4 world_from_view;
+  float4x4 clip_from_view;
   float4 view_scale;   // xy: tangent of half the field of view, or 0.
   float4 environment;  // Intensity, sine and cosine of the rotation, exposure.
   float4 diffuse[9];   // rgb
@@ -32,7 +33,13 @@ struct Frame {
   int shadowed_light;  // In directional_lights. -1 for none.
   float light_radius;  // Tangent of half the angle that the light covers.
   float shadow_bias;   // In texels.
-  float unused;
+  uint occlusion_scale;  // Pixels for each texel, to each side. 0 for none.
+  // How far depth may be from that of a surface to belong to it: a share of the
+  // depth, and a fixed number.
+  float2 occlusion_tolerance;
+  float2 first_sample;  // From the middle of a pixel to its first sample.
+  float2 pixel_size;    // In clip space.
+  float2 unused;
 };
 
 // What a light sees. The cascades come first, then the views of local lights.

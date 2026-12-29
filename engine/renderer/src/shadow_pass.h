@@ -47,7 +47,6 @@ class ShadowPass {
   // `state` has the framebuffer and the viewport.
   void DrawView(nvrhi::ICommandList* commands, nvrhi::GraphicsState& state,
                 const DrawList& list, uint32_t shadow_view);
-  void CreateMap(uint32_t size);
 
   nvrhi::IDevice* const device_;
   GpuAssets& assets_;

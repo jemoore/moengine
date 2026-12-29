@@ -11,7 +11,7 @@
 | `DirectionalLight` | `color`, `intensity`, `angular_size`, `cast_shadows`, `shadow_distance`, `shadow_bias` |
 | `PointLight` | `color`, `intensity`, `range`, `cast_shadows`, `shadow_bias` |
 | `SpotLight` | as `PointLight`, plus `inner_angle`, `outer_angle` |
-| `Environment` | `hdri`, `rotation`, `intensity`, `sky_visible`, SSAO settings |
+| `Environment` | `hdri`, `rotation`, `intensity`, `sky_visible`, `occlusion`, `occlusion_radius`, `occlusion_strength`, `occlusion_full_resolution` |
 | `RigidBody` | `type` (static, kinematic, dynamic), `mass`, damping, `gravity_scale`, axis locks, `continuous` |
 | `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider` | shape, `offset`, `friction`, `restitution`, `layer`, `is_trigger` |
 | `CharacterController` | `height`, `radius`, `max_slope`, `step_height` |
