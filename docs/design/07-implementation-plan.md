@@ -80,6 +80,8 @@ Full PBR, IBL, lights, cascaded and local soft shadows, SSAO, MSAA, tonemapping,
 
 **Done when:** all checks in 02 §11 pass; budgets in 02 §10 are measured on real hardware and met, or revised with reasons.
 
+**Result, 2026-12-29: done.** All checks pass. The budgets are measured on an Apple M5 and revised; for an M1 there is only an estimate, just within the total, and 8 shadowed local lights would exceed it (02 §10).
+
 ### M5 Gameplay
 Physics, Lua with `FunctionRegistry`, input, audio, UI, save data, hot reload.
 
@@ -112,7 +114,7 @@ glTF skins and animation clips, a `SkinnedMeshRenderer` and an `Animator` compon
 
 - **Mesh format (M3):** the cooked mesh header is versioned and lists its vertex streams, so joint indices and weights can be added as another stream.
 - **Importer (M3):** node names and hierarchy are kept, with stable sub-asset IDs, so re-importing a character later adds its skeleton without breaking references.
-- **Renderer (M4):** the shadow, depth and opaque passes take their vertex buffers from the `RenderScene` draw item instead of directly from the mesh asset. A compute pass before the shadow pass can then write skinned vertices, and all later passes work unchanged.
+- **Renderer (M4):** the shadow, depth and opaque passes take their vertex buffers from the draw item (`DrawBatch`) instead of directly from the mesh asset. A compute pass before the shadow pass can then write skinned vertices, and all later passes work unchanged.
 - **Main loop (M2):** system order has a defined place for animation: after `on_update`, before world transforms are computed.
 
 No unused animation code is written in 1.0.

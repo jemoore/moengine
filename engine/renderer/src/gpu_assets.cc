@@ -248,7 +248,11 @@ DrawMesh GpuAssets::FindMesh(const AssetId& id) {
     slot.last_look = frame_;
     Update(id, slot);
   }
-  return {.index = slot.index, .submeshes = meshes_[slot.index].submeshes};
+  const GpuMesh& mesh = meshes_[slot.index];
+  return {.index = slot.index,
+          .submeshes = mesh.submeshes,
+          .vertices = mesh.vertices,
+          .indices = mesh.indices};
 }
 
 void GpuAssets::Update(const AssetId& id, Slot<Mesh>& slot) {

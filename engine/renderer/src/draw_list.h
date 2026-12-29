@@ -13,6 +13,10 @@
 #include "moengine/reflect/references.h"
 #include "moengine/renderer/render_scene.h"
 
+namespace nvrhi {
+class IBuffer;
+}  // namespace nvrhi
+
 namespace moengine {
 
 // What BuildDrawList needs to know about assets. The indices identify them, and
@@ -20,6 +24,9 @@ namespace moengine {
 struct DrawMesh {
   uint32_t index = 0;
   std::span<const Submesh> submeshes;  // Empty while it is not loaded.
+  // Must stay valid until the frame is recorded.
+  nvrhi::IBuffer* vertices = nullptr;
+  nvrhi::IBuffer* indices = nullptr;
 };
 struct DrawMaterial {
   uint32_t index = 0;
@@ -39,6 +46,10 @@ class DrawSource {
 // Draws the same part of a mesh with the same material one or more times.
 struct DrawBatch {
   uint32_t mesh = 0;
+  // Passes take these from here and not from the mesh, so that an object can
+  // later have vertices of its own, such as those of an animated character.
+  nvrhi::IBuffer* vertices = nullptr;
+  nvrhi::IBuffer* indices = nullptr;
   uint32_t material = 0;
   uint32_t first_index = 0;
   uint32_t index_count = 0;
