@@ -170,6 +170,21 @@ Target: 1080p at 60 fps on an Apple M1 or a GTX 1060-class GPU, with 1,000 visib
 
 These are targets, not measurements. M4 measures them, and the defaults change if they don't hold. GPU timers per pass are shown in the editor and available to agents.
 
+`Renderer::PassTimes` returns the time of each step for the last finished frame, without waiting for the GPU. The virtual Macs in CI cannot measure time and report 0. `moengine_render_benchmark` measures the scene above in a release build.
+
+**First measurement**, 2026-12-29, Apple M5, with 8 of the 32 local lights casting shadows:
+
+| Step | Median |
+|---|---|
+| Shadows | 1.7 ms |
+| Depth and normals | 0.4 ms |
+| Occlusion | 1.1 ms |
+| Scene | 7.0 ms |
+| Tonemap | 0.1 ms |
+| **Total** | **10.4 ms** |
+
+With 256 lights, the scene takes 29 ms, since every pixel checks every light. An M1 is slower than this machine, so the budget is **not met yet**. Light clusters come next.
+
 ## 11. Verifying correctness
 
 | Test | Shows |

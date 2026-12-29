@@ -13,6 +13,7 @@
 
 #include "draw_list.h"
 #include "gpu_assets.h"
+#include "gpu_timers.h"
 #include "local_shadows.h"
 #include "moengine/core/log.h"
 #include "moengine/renderer/render_scene.h"
@@ -29,8 +30,8 @@ inline constexpr size_t kMaxLocalLights = 256;
 class SceneRenderer {
  public:
   // `samples` per pixel is 1 or 4. The references must outlive this.
-  SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets, Logger& logger,
-                uint32_t samples);
+  SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets, GpuTimers& timers,
+                Logger& logger, uint32_t samples);
 
   // False if the driver refused something. Then do not call Draw.
   bool is_usable() const;
@@ -67,6 +68,11 @@ class SceneRenderer {
   void UpdateBindings(const GpuEnvironment& environment,
                       const ShadowPass::Maps& shadow_maps,
                       const OcclusionPass::Maps& occlusion_maps);
+  void DrawDepth(nvrhi::ICommandList* commands, const DrawList& list);
+  void DrawColor(nvrhi::ICommandList* commands, const DrawList& list,
+                 bool sky_visible);
+  void DrawTonemapped(nvrhi::ICommandList* commands,
+                      nvrhi::IFramebuffer* target, Tonemapper tonemapper);
   void DrawBatches(nvrhi::ICommandList* commands,
                    nvrhi::IFramebuffer* framebuffer,
                    std::span<const nvrhi::GraphicsPipelineHandle> pipelines,
@@ -77,6 +83,7 @@ class SceneRenderer {
 
   nvrhi::IDevice* const device_;
   GpuAssets& assets_;
+  GpuTimers& timers_;
   Logger& logger_;
   const uint32_t samples_;
   bool reported_lights_ = false;

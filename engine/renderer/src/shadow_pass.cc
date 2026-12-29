@@ -129,7 +129,6 @@ void ShadowPass::DrawCascades(
     nvrhi::ICommandList* commands, const SceneBuffers& buffers,
     std::span<const DrawList, kShadowCascades> lists) {
   UpdateBindings(buffers);
-  commands->beginMarker("Shadow cascades");
   commands->clearDepthStencilTexture(cascades_, nvrhi::AllSubresources, true, 0,
                                      false, 0);
   for (uint32_t i = 0; i < kShadowCascades; ++i) {
@@ -139,7 +138,6 @@ void ShadowPass::DrawCascades(
         cascade_framebuffers_[i]->getFramebufferInfo().getViewport());
     DrawView(commands, state, lists[i], i);
   }
-  commands->endMarker();
 }
 
 void ShadowPass::DrawAtlas(nvrhi::ICommandList* commands,
@@ -147,7 +145,6 @@ void ShadowPass::DrawAtlas(nvrhi::ICommandList* commands,
                            std::span<const LocalShadowView> views,
                            std::span<const DrawList> lists) {
   UpdateBindings(buffers);
-  commands->beginMarker("Shadow atlas");
   commands->clearDepthStencilTexture(atlas_, nvrhi::AllSubresources, true, 0,
                                      false, 0);
   for (uint32_t i = 0; i < views.size(); ++i) {
@@ -161,7 +158,6 @@ void ShadowPass::DrawAtlas(nvrhi::ICommandList* commands,
     DrawView(commands, state, lists[i],
              static_cast<uint32_t>(kShadowCascades) + i);
   }
-  commands->endMarker();
 }
 
 }  // namespace moengine

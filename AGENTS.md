@@ -25,6 +25,7 @@ python3 tools/check.py               # everything required before a commit
 python3 tools/check.py --fix         # the same, fixing format and notices
 ctest --preset debug -R core.Uuid    # some tests only
 build/debug/engine/renderer/moengine_cube   # a lit cube in a window
+build/release/engine/renderer/moengine_render_benchmark   # GPU time per pass
 python3 tools/graphics_probe.py      # full GPU check; opens a window, 10 minutes
 ```
 
