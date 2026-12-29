@@ -1,6 +1,8 @@
 #include "moengine/editor/asset_pipeline.h"
 
 #include <algorithm>
+#include <chrono>
+#include <filesystem>
 #include <format>
 #include <utility>
 
@@ -82,7 +84,13 @@ const Importer* AssetPipeline::FindImporter(std::string_view path) const {
 }
 
 StatusOr<RefreshReport> AssetPipeline::Refresh() {
-  RefreshReport report;
+  MO_ASSIGN_OR_RETURN(Prepared prepared, PrepareRefresh());
+  return ApplyRefresh(std::move(prepared));
+}
+
+StatusOr<AssetPipeline::Prepared> AssetPipeline::PrepareRefresh() {
+  Prepared prepared;
+  RefreshReport& report = prepared.report_;
   std::vector<std::string> paths;
   MO_ASSIGN_OR_RETURN(const bool exists, files_.Exists(kAssetsDirectory));
   if (exists) {
@@ -91,9 +99,7 @@ StatusOr<RefreshReport> AssetPipeline::Refresh() {
   std::erase_if(paths, IsHidden);
   const std::set<std::string> all_files(paths.begin(), paths.end());
 
-  std::map<AssetId, Source> sources;
-  // Files whose ID is unknown for now, so it is unknown what they replace.
-  bool all_known = true;
+  std::map<AssetId, Source>& sources = prepared.sources_;
   const auto add_problem = [&](const std::string& path, bool is_error,
                                std::string message) {
     report.problems.push_back({path, is_error, std::move(message)});
@@ -113,7 +119,7 @@ StatusOr<RefreshReport> AssetPipeline::Refresh() {
     StatusOr<AssetMeta> meta =
         ReadOrCreateMeta(path, all_files, sources, report);
     if (!meta.ok()) {
-      all_known = false;
+      prepared.all_known_ = false;
       add_problem(path, true,
                   meta.status().WithContext("its .meta file").ToString());
       continue;
@@ -125,26 +131,12 @@ StatusOr<RefreshReport> AssetPipeline::Refresh() {
                    .record = {}};
   }
 
-  std::map<AssetId, Asset> assets;
+  std::map<AssetId, Asset>& assets = prepared.assets_;
   for (auto& [id, source] : sources) {
-    std::optional<Record> record = ReadRecord(id);
-    const StatusOr<std::string> content = files_.ReadFile(source.path);
-    Status status = content.status();
-    if (content.ok()) {
-      const StatusOr<ContentHash> input = InputHash(source, *content);
-      status = input.status();
-      if (input.ok() && !(record && IsUpToDate(*record, *input))) {
-        StatusOr<Record> imported = Import(source, *content, *input);
-        status = imported.status();
-        if (imported.ok()) {
-          record = *std::move(imported);
-          report.imported.push_back(source.path);
-        }
-      }
-    }
+    bool has_record = false;
+    const Status status = Update(id, source, has_record, report);
     if (!status.ok()) add_problem(source.path, true, status.ToString());
-    if (!record) continue;
-    source.record = *std::move(record);
+    if (!has_record) continue;
     for (const std::string& warning : source.record.warnings) {
       add_problem(source.path, false, warning);
     }
@@ -174,10 +166,60 @@ StatusOr<RefreshReport> AssetPipeline::Refresh() {
   std::ranges::sort(report.imported);
   std::ranges::stable_sort(report.problems, {}, &AssetProblem::path);
 
-  sources_ = std::move(sources);
-  assets_ = std::move(assets);
-  if (all_known) RemoveUnusedCacheFiles();
-  return report;
+  return prepared;
+}
+
+RefreshReport AssetPipeline::ApplyRefresh(Prepared prepared) {
+  sources_ = std::move(prepared.sources_);
+  assets_ = std::move(prepared.assets_);
+  if (prepared.all_known_) RemoveUnusedCacheFiles();
+  return std::move(prepared.report_);
+}
+
+Status AssetPipeline::Update(const AssetId& id, Source& source,
+                             bool& has_record, RefreshReport& report) {
+  std::optional<Record> record = ReadRecord(id);
+  has_record = record.has_value();
+  if (record) source.record = *std::move(record);
+  if (has_record) {
+    if (const std::optional<ContentHash> hash = HashOf(source.path)) {
+      MO_ASSIGN_OR_RETURN(const ContentHash input, InputHash(source, *hash));
+      if (IsUpToDate(source.record, input)) return OkStatus();
+    }
+  }
+  MO_ASSIGN_OR_RETURN(const std::string content, files_.ReadFile(source.path));
+  // Not the hash from above, because the file may have changed since then.
+  MO_ASSIGN_OR_RETURN(const ContentHash input,
+                      InputHash(source, HashContent(content)));
+  MO_ASSIGN_OR_RETURN(source.record,
+                      Import(source, content, input, source.tried_files));
+  has_record = true;
+  report.imported.push_back(source.path);
+  return OkStatus();
+}
+
+std::optional<ContentHash> AssetPipeline::HashOf(const std::string& path) {
+  const StatusOr<FileStamp> stamp = files_.Stamp(path);
+  if (!stamp.ok()) {
+    known_hashes_.erase(path);
+    return std::nullopt;
+  }
+  const auto known = known_hashes_.find(path);
+  if (known != known_hashes_.end() && known->second.stamp == *stamp) {
+    return known->second.hash;
+  }
+  known_hashes_.erase(path);
+  const auto now = std::filesystem::file_time_type::clock::now();
+  const StatusOr<std::string> content = files_.ReadFile(path);
+  if (!content.ok()) return std::nullopt;
+  const ContentHash hash = HashContent(*content);
+  // Another change to a file that has just been written may give the same
+  // stamp, so it cannot be relied on yet.
+  constexpr std::chrono::seconds kClockResolution(2);
+  if (stamp->modified + kClockResolution < now) {
+    known_hashes_[path] = {.stamp = *stamp, .hash = hash};
+  }
+  return hash;
 }
 
 StatusOr<AssetMeta> AssetPipeline::ReadOrCreateMeta(
@@ -221,7 +263,7 @@ StatusOr<AssetMeta> AssetPipeline::ReadOrCreateMeta(
 }
 
 StatusOr<ContentHash> AssetPipeline::InputHash(const Source& source,
-                                               std::string_view content) {
+                                               const ContentHash& content) {
   MO_ASSIGN_OR_RETURN(const std::string settings,
                       WriteJson(source.meta.settings, JsonStyle::kCompact));
   // The path is not included, so that moving a file needs no new import. If
@@ -230,7 +272,7 @@ StatusOr<ContentHash> AssetPipeline::InputHash(const Source& source,
       .Add(source.importer->name())
       .Add(uint64_t{source.importer->version()})
       .Add(settings)
-      .Add(content)
+      .Add(content.ToString())
       .Finish();
 }
 
@@ -241,23 +283,23 @@ bool AssetPipeline::HasAllObjects(const Record& record) const {
   });
 }
 
-bool AssetPipeline::IsUpToDate(const Record& record,
-                               const ContentHash& input) const {
+bool AssetPipeline::IsUpToDate(const Record& record, const ContentHash& input) {
   if (record.input != input || !HasAllObjects(record)) return false;
   return std::ranges::all_of(record.dependencies, [&](const auto& dependency) {
-    const StatusOr<std::string> content = files_.ReadFile(dependency.first);
-    const std::optional<ContentHash> hash =
-        content.ok() ? std::optional(HashContent(*content)) : std::nullopt;
-    return hash == dependency.second;
+    return HashOf(dependency.first) == dependency.second;
   });
 }
 
 StatusOr<AssetPipeline::Record> AssetPipeline::Import(
-    const Source& source, std::string_view content,
-    const ContentHash& input) const {
+    const Source& source, std::string_view content, const ContentHash& input,
+    std::vector<std::string>& tried_files) const {
   ImportContext context(files_, source.meta.id, source.path, content,
                         source.meta.settings);
-  MO_ASSIGN_OR_RETURN(ImportResult result, source.importer->Import(context));
+  StatusOr<ImportResult> imported = source.importer->Import(context);
+  for (const auto& [path, hash] : context.dependencies()) {
+    tried_files.push_back(path);
+  }
+  MO_ASSIGN_OR_RETURN(ImportResult result, std::move(imported));
   Record record{.input = input,
                 .dependencies = context.dependencies(),
                 .outputs = {},
@@ -377,7 +419,21 @@ std::vector<const AssetInfo*> AssetPipeline::List() const {
   return result;
 }
 
-StatusOr<std::string> AssetPipeline::Load(const AssetId& id) {
+std::vector<std::string> AssetPipeline::OutsideFiles() const {
+  std::set<std::string> paths;
+  for (const auto& [id, source] : sources_) {
+    for (const auto& [path, hash] : source.record.dependencies) {
+      paths.insert(path);
+    }
+    paths.insert(source.tried_files.begin(), source.tried_files.end());
+  }
+  std::erase_if(paths, [](const std::string& path) {
+    return path.starts_with(kAssetsDirectory);
+  });
+  return {paths.begin(), paths.end()};
+}
+
+StatusOr<std::string> AssetPipeline::Load(const AssetId& id) const {
   const auto found = assets_.find(id);
   if (found == assets_.end()) {
     return Status(StatusCode::kNotFound,
@@ -392,13 +448,15 @@ StatusOr<std::string> AssetPipeline::Load(const AssetId& id) {
   const auto import_again = [&]() -> StatusOr<std::string> {
     MO_ASSIGN_OR_RETURN(const std::string content,
                         files_.ReadFile(source.path));
-    MO_ASSIGN_OR_RETURN(const ContentHash input, InputHash(source, content));
+    MO_ASSIGN_OR_RETURN(const ContentHash input,
+                        InputHash(source, HashContent(content)));
     // Otherwise the result would be another one than Refresh has reported.
     if (input != source.record.input) {
       return Status(StatusCode::kFailedPrecondition,
                     "the source has changed; refresh first");
     }
-    MO_RETURN_IF_ERROR(Import(source, content, input).status());
+    std::vector<std::string> ignored;
+    MO_RETURN_IF_ERROR(Import(source, content, input, ignored).status());
     MO_ASSIGN_OR_RETURN(std::string result, files_.ReadFile(object));
     if (HashContent(result) != asset.content) {
       return Status(StatusCode::kDataLoss, "the cached file is damaged");

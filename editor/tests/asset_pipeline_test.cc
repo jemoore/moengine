@@ -3,6 +3,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <filesystem>
 #include <memory>
 #include <sstream>
@@ -345,6 +346,51 @@ TEST_F(AssetPipelineTest, DoesNotLoadWhatHasChangedMeanwhile) {
   EXPECT_THAT(TextOf(id), HasSubstr("refresh first"));
   Refresh();
   EXPECT_EQ(TextOf(id), "y{}");
+}
+
+TEST_F(AssetPipelineTest, ReadsOnlyFilesThatMayHaveChanged) {
+  namespace fs = std::filesystem;
+  const fs::path path = dir_.path() / "assets/a.line";
+  const auto refresh = [&] {
+    const auto report = pipeline_->Refresh();
+    EXPECT_EQ(report.status(), OkStatus());
+    return report.ok() ? report->imported.size() : 0;
+  };
+  // Just written. The next change could give the same size and time.
+  ASSERT_EQ(files_.WriteFile("assets/a.line", "asset main one"), OkStatus());
+  EXPECT_EQ(refresh(), 1);
+  fs::file_time_type time = fs::last_write_time(path);
+  EXPECT_EQ(refresh(), 0);
+  ASSERT_EQ(files_.WriteFile("assets/a.line", "asset main two"), OkStatus());
+  fs::last_write_time(path, time);
+  EXPECT_EQ(refresh(), 1);
+
+  // Written long ago. The same size and time now mean the same content.
+  time -= std::chrono::hours(1);
+  fs::last_write_time(path, time);
+  EXPECT_EQ(refresh(), 0);
+  ASSERT_EQ(files_.WriteFile("assets/a.line", "asset main six"), OkStatus());
+  fs::last_write_time(path, time);
+  EXPECT_EQ(refresh(), 0);
+  fs::last_write_time(path, time + std::chrono::seconds(1));
+  EXPECT_EQ(refresh(), 1);
+}
+
+TEST_F(AssetPipelineTest, ChangesNothingBeforeARefreshIsApplied) {
+  ASSERT_EQ(files_.WriteFile("assets/a.line", "asset main one"), OkStatus());
+  ASSERT_EQ(pipeline_->Refresh().status(), OkStatus());
+  const AssetId id = pipeline_->List()[0]->id;
+  const std::string before = *pipeline_->Load(id);
+  ASSERT_EQ(files_.WriteFile("assets/a.line", "asset main two\nasset b x"),
+            OkStatus());
+  auto prepared = pipeline_->PrepareRefresh();
+  ASSERT_EQ(prepared.status(), OkStatus());
+  EXPECT_THAT(pipeline_->List(), SizeIs(1));
+  EXPECT_EQ(*pipeline_->Load(id), before);
+  const RefreshReport report = pipeline_->ApplyRefresh(*std::move(prepared));
+  EXPECT_THAT(report.changed, SizeIs(2));
+  EXPECT_THAT(pipeline_->List(), SizeIs(2));
+  EXPECT_NE(*pipeline_->Load(id), before);
 }
 
 TEST_F(AssetPipelineTest, RefusesRepeatedKeys) {

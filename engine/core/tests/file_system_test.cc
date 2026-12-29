@@ -3,6 +3,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <optional>
 #include <string>
 #include <system_error>
@@ -165,6 +166,26 @@ TEST_F(FileSystemTest, ListsSortedAndRelativeToRoot) {
               ElementsAre("a/c/d", "a/z", "b", "e"));
   EXPECT_THAT(files().ListFiles("a/").value(), ElementsAre("a/c/d", "a/z"));
   EXPECT_FALSE(files().ListFiles("missing").ok());
+}
+
+TEST_F(FileSystemTest, StampsShowChanges) {
+  ASSERT_EQ(files().WriteFile("a/b.txt", "one"), OkStatus());
+  ASSERT_EQ(files().WriteFile("c.txt", ""), OkStatus());
+  const auto stamp = files().Stamp("a/b.txt");
+  ASSERT_EQ(stamp.status(), OkStatus());
+  EXPECT_EQ(stamp->size, 3);
+  const auto all = files().StampFiles("");
+  ASSERT_EQ(all.status(), OkStatus());
+  ASSERT_EQ(all->size(), 2);
+  EXPECT_EQ(all->at("a/b.txt"), *stamp);
+  EXPECT_EQ(all->at("c.txt").size, 0);
+
+  std::filesystem::last_write_time(root() / "a/b.txt",
+                                   stamp->modified + std::chrono::seconds(1));
+  EXPECT_NE(*files().Stamp("a/b.txt"), *stamp);
+  EXPECT_EQ(files().Stamp("missing").status().code(), StatusCode::kNotFound);
+  EXPECT_FALSE(files().Stamp("a").ok());
+  EXPECT_FALSE(files().StampFiles("missing").ok());
 }
 
 TEST_F(FileSystemTest, FollowsLinksInsideRoot) {

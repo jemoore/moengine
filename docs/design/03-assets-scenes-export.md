@@ -28,7 +28,11 @@ source file + .meta  ──import──▶  cooked file in cache  ──load─�
 - Cache files are written to a temporary name and renamed, so an interrupted import never leaves a damaged file. Results are named by their content, and a record per source file, written last, lists them. An interrupted import therefore never mixes old and new results.
 - If a file was copied together with its `.meta` file, the copy gets a new ID, with a warning. A damaged `.meta` file, for example after a merge conflict, is reported and never replaced, because its ID would be lost.
 - In the editor, changed files are detected and re-imported while running. If the import fails, the previous version stays in use.
-- Runtime code holds `AssetHandle<T>`, a counted reference with a state: loading, ready or failed. Until it is ready, a placeholder is used. `Preload` waits, for tests and level loading.
+  - `AssetWatcher` compares the size and time of all files twice a second. Notifications from the operating system would work differently everywhere, can get lost, and are missing on network drives.
+  - A file is imported once it has stayed the same between two looks, so half-written files are not read.
+  - Imports run in a job. Their results appear in one step between two frames.
+  - Files whose size and time are unchanged are not read again while the editor runs.
+- From M4, when the renderer needs it, runtime code holds `AssetHandle<T>`, a counted reference with a state: loading, ready or failed. Until it is ready, a placeholder is used. `Preload` waits, for tests and level loading.
 
 | Asset | Source | Cooked form |
 |---|---|---|

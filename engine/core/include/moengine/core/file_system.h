@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <span>
 #include <string>
 #include <string_view>
@@ -22,6 +23,15 @@ inline constexpr uintmax_t kDefaultMaxFileBytes = uintmax_t{1} << 30;
 // that some supported platform cannot store, so projects stay portable.
 // The root itself is "".
 StatusOr<std::string> NormalizeVirtualPath(std::string_view path);
+
+// Differs, in practice, once a file has other content. A change that keeps the
+// size within the resolution of the clock, which can be two seconds, is missed.
+struct FileStamp {
+  uintmax_t size = 0;
+  std::filesystem::file_time_type modified;
+
+  friend bool operator==(const FileStamp&, const FileStamp&) = default;
+};
 
 // Gives access to the files below a root directory. Symbolic links are
 // followed only if they stay inside the root.
@@ -57,7 +67,17 @@ class FileSystem {
   StatusOr<std::vector<std::string>> ListFiles(
       std::string_view directory) const;
 
+  // Much cheaper than reading the file.
+  StatusOr<FileStamp> Stamp(std::string_view path) const;
+  // The same for all files that ListFiles gives.
+  StatusOr<std::map<std::string, FileStamp>> StampFiles(
+      std::string_view directory) const;
+
  private:
+  // Calls `visit(virtual_path, entry)` for all regular files.
+  template <typename Function>
+  Status ForEachFile(std::string_view directory, const Function& visit) const;
+
   explicit FileSystem(std::filesystem::path root) : root_(std::move(root)) {}
 
   std::filesystem::path root_;  // Canonical.
