@@ -16,7 +16,7 @@ else()
 endif()
 
 # Declares a source dependency, or a prebuilt one that has an archive for the
-# current platform.
+# current platform. Further arguments are passed to FetchContent_Declare.
 function(moengine_declare_dependency name)
   file(READ "${MOENGINE_DEPENDENCIES_FILE}" manifest)
   string(JSON archives ERROR_VARIABLE no_archives GET "${manifest}" "${name}"
@@ -35,7 +35,7 @@ function(moengine_declare_dependency name)
     URL "${url}"
     URL_HASH "SHA256=${sha256}"
     DOWNLOAD_EXTRACT_TIMESTAMP OFF
-    EXCLUDE_FROM_ALL SYSTEM)
+    EXCLUDE_FROM_ALL SYSTEM ${ARGN})
 endfunction()
 
 moengine_declare_dependency(glm)
@@ -72,6 +72,25 @@ add_library(mikktspace STATIC EXCLUDE_FROM_ALL
             "${mikktspace_SOURCE_DIR}/mikktspace.c")
 target_include_directories(mikktspace SYSTEM
                            PUBLIC "${mikktspace_SOURCE_DIR}")
+
+# fastgltf uses these two if they exist, and would otherwise download them.
+moengine_declare_dependency(simdutf)
+set(SIMDUTF_TESTS OFF CACHE INTERNAL "")
+set(SIMDUTF_TOOLS OFF CACHE INTERNAL "")
+set(SIMDUTF_ICONV OFF CACHE INTERNAL "")
+# Only the amalgamated source is needed, not the project.
+moengine_declare_dependency(simdjson SOURCE_SUBDIR none)
+FetchContent_MakeAvailable(simdutf simdjson)
+add_library(simdjson STATIC EXCLUDE_FROM_ALL
+            "${simdjson_SOURCE_DIR}/singleheader/simdjson.cpp")
+add_library(simdjson::simdjson ALIAS simdjson)
+target_include_directories(simdjson SYSTEM
+                           PUBLIC "${simdjson_SOURCE_DIR}/singleheader")
+moengine_declare_dependency(fastgltf)
+set(FASTGLTF_DOWNLOAD_SIMDJSON OFF CACHE INTERNAL "")
+set(FASTGLTF_DOWNLOAD_SIMDUTF OFF CACHE INTERNAL "")
+set(FASTGLTF_ENABLE_INSTALL OFF CACHE INTERNAL "")
+FetchContent_MakeAvailable(fastgltf)
 
 # NVRHI does not declare that its Vulkan part uses the common part. Linkers that
 # depend on the order of libraries need to know.

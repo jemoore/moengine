@@ -6,8 +6,8 @@ games. Requirements: `requirements.md`. Design: `docs/design/README.md`.
 
 **Status:** milestone M3 (assets). `core`, `reflect`, `scene`, cooked files in
 `assets`, the main loop in `runtime`, a window in `platform`, the GPU device in
-`renderer`, and the import cache in `editor/` exist. The plan and the exit criteria are in
-`docs/design/07-implementation-plan.md`.
+`renderer`, and the import cache and importers in `editor/` exist. The plan and
+the exit criteria are in `docs/design/07-implementation-plan.md`.
 
 ## Commands
 

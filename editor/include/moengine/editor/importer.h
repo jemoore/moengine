@@ -15,6 +15,7 @@
 #include "moengine/core/file_system.h"
 #include "moengine/core/json.h"
 #include "moengine/core/status.h"
+#include "moengine/reflect/references.h"
 
 namespace moengine {
 
@@ -32,14 +33,26 @@ struct ImportResult {
   std::vector<std::string> warnings;
 };
 
+// The ID of the asset with this key in the source file with the ID `source`.
+// Projects depend on the result, so it must never change.
+AssetId ImportedAssetId(const AssetId& source, std::string_view key);
+
 // The input of one import. Records which other files are read, because a change
 // to them requires a new import.
 class ImportContext {
  public:
   // The arguments must outlive the context.
-  ImportContext(const FileSystem& files, std::string_view path,
-                std::string_view source, const Json& settings)
-      : files_(files), path_(path), source_(source), settings_(settings) {}
+  ImportContext(const FileSystem& files, const AssetId& id,
+                std::string_view path, std::string_view source,
+                const Json& settings)
+      : files_(files),
+        id_(id),
+        path_(path),
+        source_(source),
+        settings_(settings) {}
+
+  // The ID that the asset with this key will have, for references to it.
+  AssetId IdOf(std::string_view key) const { return ImportedAssetId(id_, key); }
 
   std::string_view path() const { return path_; }
   std::string_view source() const { return source_; }
@@ -59,6 +72,7 @@ class ImportContext {
 
  private:
   const FileSystem& files_;
+  AssetId id_;
   std::string_view path_;
   std::string_view source_;
   const Json& settings_;

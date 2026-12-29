@@ -4,6 +4,11 @@
 
 namespace moengine {
 
+AssetId ImportedAssetId(const AssetId& source, std::string_view key) {
+  if (key.empty()) return source;
+  return AssetId::Derive(source, AssetId(Uuid(HashContent(key).bytes)));
+}
+
 StatusOr<std::string> ResolveRelativePath(std::string_view from,
                                           std::string_view relative_path) {
   if (relative_path.starts_with('/')) {

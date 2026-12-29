@@ -197,6 +197,19 @@ bool HasCrowdedPoint(const std::vector<Vertex>& corners) {
   return false;
 }
 
+// Whether the size of the mesh is neither zero nor infinite. MikkTSpace divides
+// by it, and converts the result to an integer.
+bool HasUsableSize(const std::vector<Vertex>& corners) {
+  Vec3 min = corners[0].position;
+  Vec3 max = min;
+  for (const Vertex& corner : corners) {
+    min = glm::min(min, corner.position);
+    max = glm::max(max, corner.position);
+  }
+  const Vec3 size = max - min;
+  return IsFinite(size) && size != Vec3(0);
+}
+
 Vertex& CornerOf(const SMikkTSpaceContext* context, int face, int corner) {
   auto& corners = *static_cast<std::vector<Vertex>*>(context->m_pUserData);
   return corners[static_cast<size_t>(face) * 3 + static_cast<size_t>(corner)];
@@ -280,7 +293,8 @@ StatusOr<Mesh> BuildMesh(std::span<const SourceGeometry> parts) {
     std::vector<Vertex> corners = MakeCorners(part, triangles);
     if (part.normals.empty()) AddFlatNormals(corners);
     if (part.normals.empty() || part.tangents.empty()) {
-      if (!part.uv[0].empty() && !HasCrowdedPoint(corners)) {
+      if (!part.uv[0].empty() && HasUsableSize(corners) &&
+          !HasCrowdedPoint(corners)) {
         MO_RETURN_IF_ERROR(AddTangents(corners));
       }
       // Also after MikkTSpace, which gives nothing useful where the texture

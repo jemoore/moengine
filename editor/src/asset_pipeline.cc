@@ -46,11 +46,6 @@ std::optional<ContentHash> ParseHash(const Json& json) {
   return hash;
 }
 
-AssetId IdOf(const AssetId& source, const std::string& key) {
-  if (key.empty()) return source;
-  return AssetId::Derive(source, AssetId(Uuid(HashContent(key).bytes)));
-}
-
 }  // namespace
 
 std::string AssetPipeline::RecordPath(const AssetId& id) {
@@ -155,7 +150,7 @@ StatusOr<RefreshReport> AssetPipeline::Refresh() {
     }
     const std::string path = source.path.substr(kAssetsDirectory.size());
     for (const Output& output : source.record.outputs) {
-      const AssetId asset_id = IdOf(id, output.key);
+      const AssetId asset_id = ImportedAssetId(id, output.key);
       assets[asset_id] = {
           .info = {.id = asset_id,
                    .type = output.type,
@@ -260,7 +255,8 @@ bool AssetPipeline::IsUpToDate(const Record& record,
 StatusOr<AssetPipeline::Record> AssetPipeline::Import(
     const Source& source, std::string_view content,
     const ContentHash& input) const {
-  ImportContext context(files_, source.path, content, source.meta.settings);
+  ImportContext context(files_, source.meta.id, source.path, content,
+                        source.meta.settings);
   MO_ASSIGN_OR_RETURN(ImportResult result, source.importer->Import(context));
   Record record{.input = input,
                 .dependencies = context.dependencies(),

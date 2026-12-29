@@ -3,6 +3,7 @@ moengine_add_module(
   SOURCES
   src/asset_meta.cc
   src/asset_pipeline.cc
+  src/gltf_importer.cc
   src/image.cc
   src/importer.cc
   src/mesh_builder.cc
@@ -11,6 +12,7 @@ moengine_add_module(
   TESTS
   tests/asset_meta_test.cc
   tests/asset_pipeline_test.cc
+  tests/gltf_importer_test.cc
   tests/image_files.cc
   tests/image_test.cc
   tests/importer_test.cc
@@ -21,7 +23,10 @@ moengine_add_module(
   moengine::assets
   moengine::core
   moengine::reflect
+  moengine::renderer
+  moengine::scene
   PRIVATE_DEPENDS
+  fastgltf::fastgltf
   mikktspace
   stb)
 
