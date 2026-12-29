@@ -1095,6 +1095,45 @@ TEST_F(ShadowTest, ContinueAcrossCascades) {
   }
 }
 
+TEST_F(RendererTest, ManySmallLightsShineWhereTheyAre) {
+  // Each lights only its own spot on a wall, in its own color.
+  constexpr int kSide = 10;
+  AddObject(quad_, Add(Material{}), {.scale = Vec3(4)});
+  const auto place = [](int i) {
+    return (static_cast<float>(i) + 0.5f) / kSide * 2 - 1;
+  };
+  const auto color = [](int i) {
+    return Vec3(i % 2, i / 2 % 2, i / 4 % 2) * 0.6f + 0.2f;
+  };
+  for (int i = 0; i < kSide * kSide; ++i) {
+    scene_.local_lights.push_back(
+        {.position = {place(i % kSide), place(i / kSide), 0.06f},
+         .intensity = color(i) * 0.006f,
+         .range = 0.09f});
+  }
+  for (const Projection projection :
+       {Projection::kOrthographic, Projection::kPerspective}) {
+    scene_.camera->settings.projection = projection;
+    scene_.camera->settings.fov = 2 * std::atan(1 / 5.0f);  // As large.
+    const Image image = Render(200);
+    for (int i = 0; i < kSide * kSide; ++i) {
+      const auto pixel =
+          image.at(static_cast<int>((place(i % kSide) + 1) * 100),
+                   static_cast<int>((1 - place(i / kSide)) * 100));
+      // Compared with each other, since brightness is not the point here.
+      const auto linear = [&](size_t channel) {
+        return LinearFromSrgb(Vec3(static_cast<float>(pixel[channel]) / 255)).x;
+      };
+      const float sum = linear(0) + linear(1) + linear(2);
+      ASSERT_GT(sum, 0.1f) << i;
+      const Vec3 expected = color(i) / (color(i).x + color(i).y + color(i).z);
+      EXPECT_NEAR(linear(0) / sum, expected.x, 0.03f) << i;
+      EXPECT_NEAR(linear(1) / sum, expected.y, 0.03f) << i;
+      EXPECT_NEAR(linear(2) / sum, expected.z, 0.03f) << i;
+    }
+  }
+}
+
 // Without the sun. Light comes from `scene_.local_lights`.
 class LocalShadowTest : public ShadowTest {
  protected:
