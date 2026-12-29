@@ -35,6 +35,12 @@ extern "C" {
 #include "moengine/script/script_value.h"
 #include "moengine/script/script_vm.h"
 
+#ifdef _MSC_VER
+#define MOENGINE_NOINLINE __declspec(noinline)
+#else
+#define MOENGINE_NOINLINE __attribute__((noinline))
+#endif
+
 namespace moengine {
 
 // The types that Lua sees as userdata.
@@ -93,8 +99,12 @@ class CppScope {
 
 // Runs `function(lua)`, which returns StatusOr<int>, the number of results that
 // it has pushed. Returns that, or pushes a message and returns -1.
+//
+// Must not become part of its caller. On Windows, errors of Lua look for
+// objects to destroy, and Visual C++ assumes that C functions do not raise any.
+// It could then destroy the objects from here again.
 template <auto function>
-int RunSafely(lua_State* lua) {
+MOENGINE_NOINLINE int RunSafely(lua_State* lua) {
   const CppScope scope(lua);
   const StatusOr<int> results = function(lua);
   if (results.ok()) return *results;

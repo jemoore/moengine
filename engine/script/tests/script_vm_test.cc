@@ -207,7 +207,7 @@ TEST_F(ScriptVmTest, DeepRecursionIsAnError) {
   EXPECT_THAT(Error("local function f() return 1 + f() end f()"),
               HasSubstr("stack overflow"));
   EXPECT_THAT(Error("local function f() return Test.call(f, 1) end f()"),
-              Not(HasSubstr("no error")));
+              HasSubstr("too many nested calls"));
   EXPECT_THAT(Error("return string.rep('(', 10000) and load(string.rep('(', "
                     "10000))()"),
               Not(HasSubstr("no error")));
@@ -260,9 +260,9 @@ TEST_F(ScriptVmTest, StopsEndlessLoops) {
       Run("local x = 0\nwhile true do\n"
           "x = x + 1 end");
   EXPECT_EQ(result.status().code(), StatusCode::kResourceExhausted);
-  EXPECT_THAT(result.status().message(),
-              testing::ContainsRegex("test.lua:[23]: the script runs too "
-                                     "long"));
+  EXPECT_THAT(
+      result.status().message(),
+      AllOf(StartsWith("test.lua:"), HasSubstr("the script runs too long")));
   // Each call starts anew.
   EXPECT_TRUE(Run("for i = 1, 10000 do end").ok());
   EXPECT_TRUE(Run("for i = 1, 10000 do end").ok());

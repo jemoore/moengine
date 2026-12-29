@@ -9,6 +9,9 @@ if(MSVC)
   target_compile_definitions(
     moengine_options INTERFACE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE
                                _CRT_SECURE_NO_WARNINGS)
+  # As on Linux and macOS. The default of 1 MB is too little for debug builds
+  # when scripts nest calls as deeply as Lua allows.
+  target_link_options(moengine_options INTERFACE /STACK:8388608)
 else()
   target_compile_options(
     moengine_options

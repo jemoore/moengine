@@ -155,6 +155,12 @@ class ScriptVm::Impl {
 
  private:
   Status MakeRoom(int count) {
+    // Each level needs much more of the program's stack than a call inside of
+    // Lua, which has a limit of its own.
+    constexpr int kMaxDepth = 16;
+    if (state_.depth >= kMaxDepth) {
+      return Status(StatusCode::kResourceExhausted, "too many nested calls");
+    }
     constexpr int kForMessages = 10;
     if (lua_checkstack(state_.lua, count + kForMessages) != 0) {
       return OkStatus();
