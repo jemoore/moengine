@@ -75,6 +75,28 @@ class LicenseExcerptTest(unittest.TestCase):
                 notices.read_license("no-such-library", entry, build),
                 "one\ntwo\n",
             )
+            entry["license_first_line"] = 2
+            self.assertEqual(
+                notices.read_license("no-such-library", entry, build),
+                "two\ncode\n",
+            )
+
+
+class LuaUseTest(unittest.TestCase):
+    def test_allows_lua_only_in_a_few_files(self):
+        for include in ("<lua.h>", "<lauxlib.h>", '"lua_stack.h"'):
+            text = f'extern "C" {{\n#include {include}\n}}\n'
+            for path, wrong in {
+                "engine/script/src/sandbox.cc": False,
+                "engine/script/src/math_functions.cc": True,
+                "engine/runtime/src/engine.cc": True,
+            }.items():
+                self.assertEqual(
+                    check_layers.uses_lua_wrongly(path, text), wrong
+                )
+        self.assertFalse(
+            check_layers.uses_lua_wrongly("a.cc", "#include <evaluator.h>\n")
+        )
 
 
 if __name__ == "__main__":

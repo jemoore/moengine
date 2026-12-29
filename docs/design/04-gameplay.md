@@ -109,14 +109,19 @@ A script file returns a table, which acts as a class. Each `Script` component en
 
 **Sandbox**
 
-- Available: `math`, `string`, `table`, `utf8`, `coroutine` and safe basic functions. `math.random` is seeded by the engine.
+- Available: `math`, `string`, `table`, `utf8`, `coroutine` and safe basic functions. `print` writes to the log.
+- Everything is the same in each run: `math.random` is seeded by the engine, and `pairs` visits names in the same order. Only the order of keys that are tables or functions can differ.
 - Removed: `io`, `os`, `debug`, `package`, `dofile`, `loadfile`, `string.dump`, and loading of bytecode.
 - `require("scripts.board")` loads only from the project's assets.
-- Limits: 256 MB of memory, and an instruction limit per callback that stops infinite loops with an error naming the line. Both are configurable.
+- Limits for each call from the engine: 256 MB of memory, 50 million instructions, and 10 seconds for scripts that spend their time in slow library functions. They are configurable, and `pcall` cannot get around them. The error names the line.
+- Global variables are errors, because a misspelled name would otherwise be a new variable. Scripts share data through modules.
+- Finalizers (`__gc`) are refused, since they would run at any time. `table` functions refuse tables with `__len`, which could make them run forever.
+- One thing can still take long: searching a long text for a pattern with many repetitions, since limits only apply when a library function is done.
 
 **Binding rules**
 
-- Lua reports errors by jumping out of C code, which skips C++ destructors. Bound functions therefore never call a raising Lua function directly. They read arguments with non-raising checks and return `StatusOr`; a single wrapper raises the Lua error after all C++ objects are gone. A lint rule enforces this.
+- Lua reports errors by jumping out of C code, which skips C++ destructors. Bound functions therefore never call a raising Lua function directly. They read arguments with non-raising checks and return `StatusOr`; a single wrapper raises the Lua error after all C++ objects are gone. Only a few files of the `script` module may include Lua's headers, which `tools/check_layers.py` enforces.
+- Vectors, rotations and colors are values whose fields cannot be changed. `entity.Transform.position.x = 5` would otherwise change a copy without effect; now it says what to do instead.
 - Entities in Lua are checked handles. Using a destroyed one raises "entity was destroyed", never a crash. `entity:is_valid()` tests it.
 - Component access goes by entity and field on each use; Lua never holds a pointer to component memory.
 - Reloading a script keeps each instance's `self` data and swaps its functions. If the new file has an error, the old one stays.

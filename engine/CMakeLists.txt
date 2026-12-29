@@ -5,6 +5,7 @@ add_subdirectory(scene)
 add_subdirectory(assets)
 add_subdirectory(renderer)
 add_subdirectory(physics)
+add_subdirectory(script)
 add_subdirectory(runtime)
 
 # The engine as one target. Applications link this.
@@ -14,4 +15,4 @@ target_link_libraries(
   moengine
   INTERFACE moengine::core moengine::platform moengine::reflect moengine::scene
             moengine::assets moengine::renderer moengine::physics
-            moengine::runtime)
+            moengine::script moengine::runtime)
