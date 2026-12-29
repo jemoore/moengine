@@ -3,7 +3,10 @@ moengine_add_module(
   SOURCES
   src/asset_meta.cc
   src/asset_pipeline.cc
+  src/environment_builder.cc
+  src/environment_importer.cc
   src/gltf_importer.cc
+  src/hdr_image.cc
   src/image.cc
   src/importer.cc
   src/mesh_builder.cc
@@ -12,7 +15,9 @@ moengine_add_module(
   TESTS
   tests/asset_meta_test.cc
   tests/asset_pipeline_test.cc
+  tests/environment_test.cc
   tests/gltf_importer_test.cc
+  tests/hdr_image_test.cc
   tests/image_files.cc
   tests/image_test.cc
   tests/importer_test.cc
@@ -35,4 +40,10 @@ if(MOENGINE_BUILD_TESTS)
   # For temp_dir.h.
   target_include_directories(moengine_editor_tests
                              PRIVATE "${PROJECT_SOURCE_DIR}/engine/core/tests")
+endif()
+
+# Without optimization, importing one HDRI would take minutes.
+if(NOT MSVC)
+  set_source_files_properties(src/environment_builder.cc
+                              PROPERTIES COMPILE_OPTIONS -O2)
 endif()
