@@ -10,6 +10,11 @@
 
 namespace moengine {
 
+// Samples per pixel for the first blurred level of the reflections. The next
+// three levels take four times as many each, since rough surfaces reflect more
+// of the sky, and the levels have a fourth of the pixels.
+inline constexpr uint32_t kSpecularSamples = 1024;
+
 struct BuiltEnvironment {
   EnvironmentMap map;
   // Whether a large part of the light comes from a tiny area.
@@ -23,7 +28,8 @@ struct BuiltEnvironment {
 //
 // Runs on the CPU, so that importing needs no GPU and always gives the same
 // result.
-BuiltEnvironment BuildEnvironment(const HdrImage& image, uint32_t max_size);
+BuiltEnvironment BuildEnvironment(const HdrImage& image, uint32_t max_size,
+                                  uint32_t specular_samples = kSpecularSamples);
 
 }  // namespace moengine
 

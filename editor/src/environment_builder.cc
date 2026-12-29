@@ -249,20 +249,15 @@ float RadicalInverse(uint32_t value) {
 // Directions distributed like the reflections of the GGX model. Assumes that
 // the surface is seen from straight above, as usual for such maps. See Karis,
 // "Real Shading in Unreal Engine 4", 2013.
-std::vector<Sample> SpecularSamples(float roughness, uint32_t sky_size) {
-  // With a small and bright sun, a fourth of the samples would give errors of
-  // up to 20%. One level blurrier than the area of a sample hides the gaps
-  // between them. Both were chosen by comparing with an exact solution, as the
-  // test does.
-  constexpr uint32_t kCount = 2048;
-  constexpr float kLodBias = 1;
+std::vector<Sample> SpecularSamples(float roughness, uint32_t sky_size,
+                                    uint32_t count) {
   const float alpha2 = roughness * roughness * roughness * roughness;
   const float pixel_angle =
       4 * kPi / (6.0f * static_cast<float>(sky_size * sky_size));
   std::vector<Sample> samples;
   float weight_sum = 0;
-  for (uint32_t i = 0; i < kCount; ++i) {
-    const float u = (static_cast<float>(i) + 0.5f) / kCount;
+  for (uint32_t i = 0; i < count; ++i) {
+    const float u = (static_cast<float>(i) + 0.5f) / static_cast<float>(count);
     const float phi = 2 * kPi * RadicalInverse(i);
     const float cos2 = (1 - u) / (1 + (alpha2 - 1) * u);
     const float cos = std::sqrt(cos2);
@@ -274,12 +269,11 @@ std::vector<Sample> SpecularSamples(float roughness, uint32_t sky_size) {
     const float density = alpha2 / (kPi * base * base) / 4;
     // Where samples are far apart, each stands for a larger area. Without this,
     // a small sun would give bright dots.
-    const float sample_angle = 1 / (density * kCount);
+    const float sample_angle = 1 / (density * static_cast<float>(count));
     samples.push_back(
         {.direction = direction,
          .weight = direction.z,
-         .lod = std::max(
-             0.5f * std::log2(sample_angle / pixel_angle) + kLodBias, 0.0f)});
+         .lod = std::max(0.5f * std::log2(sample_angle / pixel_angle), 0.0f)});
     weight_sum += direction.z;
   }
   for (Sample& sample : samples) sample.weight /= weight_sum;
@@ -287,9 +281,9 @@ std::vector<Sample> SpecularSamples(float roughness, uint32_t sky_size) {
 }
 
 Level FilterSpecular(const std::vector<Level>& sky, uint32_t size,
-                     float roughness) {
+                     float roughness, uint32_t sample_count) {
   const std::vector<Sample> samples =
-      SpecularSamples(roughness, sky.front().size);
+      SpecularSamples(roughness, sky.front().size, sample_count);
   return MakeLevel(size, [&](uint32_t face, uint32_t x, uint32_t y) {
     const Vec3 normal = glm::normalize(PixelDirection(face, x, y, size));
     const Vec3 up = std::abs(normal.y) < 0.9f ? Vec3(0, 1, 0) : Vec3(1, 0, 0);
@@ -345,13 +339,15 @@ std::string EncodeLevel(const Level& level) {
 
 }  // namespace
 
-BuiltEnvironment BuildEnvironment(const HdrImage& image, uint32_t max_size) {
+BuiltEnvironment BuildEnvironment(const HdrImage& image, uint32_t max_size,
+                                  uint32_t specular_samples) {
   MO_CHECK(image.height > 0 && image.width == 2 * image.height &&
                image.pixels.size() == size_t{image.width} * image.height,
            "invalid panorama");
   MO_CHECK(std::has_single_bit(max_size) && max_size >= kMinCubeSize &&
                max_size <= kMaxCubeSize,
            "invalid size");
+  MO_CHECK(specular_samples > 0, "there must be samples");
   // Four faces surround the horizon.
   const uint32_t size =
       std::clamp(std::bit_ceil(image.width / 4), kMinCubeSize, max_size);
@@ -376,7 +372,8 @@ BuiltEnvironment BuildEnvironment(const HdrImage& image, uint32_t max_size) {
   for (uint32_t i = 1; i < kSpecularLevels; ++i) {
     result.map.specular.mips.push_back(EncodeLevel(FilterSpecular(
         sky, specular_size >> i,
-        static_cast<float>(i) / static_cast<float>(kSpecularLevels - 1))));
+        static_cast<float>(i) / static_cast<float>(kSpecularLevels - 1),
+        specular_samples << (2 * std::min(i - 1, 3u)))));
   }
   result.has_sun = HasSun(sky.front());
   return result;

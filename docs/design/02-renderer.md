@@ -98,7 +98,7 @@ HDRIs from Poly Haven (CC0) are imported from `.hdr` files. The importer produce
 
 - This runs on the CPU, not in compute passes, so that importing works without a GPU, in CI and for agents, and gives the same result on each run. A 2K HDRI takes a few seconds.
 - Both cubemaps use 16-bit floating-point numbers, so light is clamped to 65504.
-- Reflections use 2048 samples per pixel, read from lower mips. With a small, bright sun they are within 10% of the exact result, which a test checks. Fewer samples gave visible errors.
+- Reflections use 1024 samples per pixel for the sharpest blurred level, and up to 65536 for the roughest ones, which have few pixels. With a small, bright sun, the error compared to an exact solution is then below 5% on rough surfaces. With 2048 for all levels it was up to 50%, seen as bright dots. On nearly smooth surfaces, up to 30% remain at the edge of the sun, where the resolution is the limit.
 - The middle of the image is -Z (forward), and +X is right of it.
 - Results are cached with the imported asset, so games never pay this cost.
 - `Environment` sets the HDRI, rotation, intensity, and whether the sky is visible. Without an HDRI, a neutral gradient is used.

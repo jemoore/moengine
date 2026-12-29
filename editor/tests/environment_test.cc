@@ -1,6 +1,8 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <functional>
@@ -10,6 +12,7 @@
 #include <string>
 
 #include "moengine/assets/environment_map.h"
+#include "moengine/editor/asset_meta.h"
 #include "moengine/editor/asset_pipeline.h"
 #include "moengine/editor/environment_builder.h"
 #include "moengine/editor/environment_importer.h"
@@ -18,11 +21,18 @@
 namespace moengine {
 namespace {
 
+using testing::Each;
+using testing::ElementsAre;
 using testing::HasSubstr;
 using testing::IsEmpty;
+using testing::Lt;
 using testing::SizeIs;
 
 constexpr double kPi = std::numbers::pi;
+
+// For tests that do not need exact reflections, which take long to calculate in
+// debug builds.
+constexpr uint32_t kFewSamples = 16;
 
 // A panorama of `light(direction)`.
 HdrImage MakePanorama(uint32_t height,
@@ -58,7 +68,7 @@ void ExpectNear(const Vec3& actual, const Vec3& expected, float tolerance) {
 TEST(BuildEnvironmentTest, KeepsConstantLight) {
   const Vec3 light(0.5f, 1, 20);
   const BuiltEnvironment built = BuildEnvironment(
-      MakePanorama(16, [&](const Vec3&) { return light; }), 1024);
+      MakePanorama(16, [&](const Vec3&) { return light; }), 1024, kFewSamples);
   EXPECT_FALSE(built.has_sun);
   EXPECT_EQ(built.map.sky.size, 32);
   EXPECT_THAT(built.map.sky.mips, SizeIs(6));
@@ -79,7 +89,8 @@ TEST(BuildEnvironmentTest, KeepsConstantLight) {
 TEST(BuildEnvironmentTest, ShowsEachDirectionInItsPlace) {
   // Each direction has its own color.
   const BuiltEnvironment built = BuildEnvironment(
-      MakePanorama(256, [](const Vec3& d) { return d * 0.5f + 0.5f; }), 32);
+      MakePanorama(256, [](const Vec3& d) { return d * 0.5f + 0.5f; }), 32,
+      kFewSamples);
   EXPECT_EQ(built.map.sky.size, 32);
   for (uint32_t face = 0; face < 6; ++face) {
     for (const uint32_t x : {0u, 10u, 31u}) {
@@ -100,7 +111,7 @@ TEST(BuildEnvironmentTest, DiffuseLightMatchesTheExactSolution) {
   const auto above = BuildEnvironment(
       MakePanorama(64,
                    [](const Vec3& d) { return Vec3(d.y > 0 ? 1.0f : 0.0f); }),
-      32);
+      32, kFewSamples);
   for (const float y : {-1.0f, -0.6f, 0.0f, 0.8f, 1.0f}) {
     const Vec3 normal(std::sqrt(1 - y * y), y, 0);
     ExpectNear(DiffuseLight(above.map.diffuse, normal), Vec3((1 + y) / 2),
@@ -114,12 +125,15 @@ TEST(BuildEnvironmentTest, DiffuseLightMatchesTheExactSolution) {
     return Vec3(3 * d.z * d.z - 1, d.x * d.x - d.y * d.y, d.x) + 1.0f;
   };
   const Vec3 n = glm::normalize(Vec3(1, 2, -3));
-  ExpectNear(DiffuseLight(
-                 BuildEnvironment(MakePanorama(64, light), 32).map.diffuse, n),
-             (light(n) - 1.0f) / 4.0f + 1.0f, 0.002f);
+  ExpectNear(
+      DiffuseLight(BuildEnvironment(MakePanorama(64, light), 32, kFewSamples)
+                       .map.diffuse,
+                   n),
+      (light(n) - 1.0f) / 4.0f + 1.0f, 0.002f);
   const Vec3 expected = (squares(n) - 1.0f) * Vec3(0.25f, 0.25f, 2.0f / 3);
   ExpectNear(
-      DiffuseLight(BuildEnvironment(MakePanorama(64, squares), 32).map.diffuse,
+      DiffuseLight(BuildEnvironment(MakePanorama(64, squares), 32, kFewSamples)
+                       .map.diffuse,
                    n),
       expected + 1.0f, 0.002f);
 }
@@ -127,7 +141,8 @@ TEST(BuildEnvironmentTest, DiffuseLightMatchesTheExactSolution) {
 TEST(BuildEnvironmentTest, JoinsTheBordersOfThePanorama) {
   // Behind the viewer, this light changes quickly from left to right.
   const auto built = BuildEnvironment(
-      MakePanorama(16, [](const Vec3& d) { return Vec3(1 + d.x); }), 32);
+      MakePanorama(16, [](const Vec3& d) { return Vec3(1 + d.x); }), 32,
+      kFewSamples);
   for (uint32_t x = 12; x < 20; ++x) {
     const Vec3 direction = glm::normalize(
         CubeDirection(4, (static_cast<float>(x) + 0.5f) / 32, 0.5f));
@@ -160,19 +175,12 @@ double ExactReflection(const HdrImage& image, const Vec3& normal,
   return sum / weights;
 }
 
-TEST(BuildEnvironmentTest, ReflectionsMatchTheExactSolution) {
-  // Different in all directions, and with a small sun, which gives bright dots
-  // if the samples miss it or count it too much.
-  const Vec3 sun = glm::normalize(Vec3(1, 0.8f, 0.6f));
-  const HdrImage image = MakePanorama(128, [&](const Vec3& d) {
-    const float sky = 2 + d.x + 0.5f * d.y - 0.3f * d.z;
-    return Vec3(glm::dot(d, sun) > 0.999f ? 5'000 : sky);
-  });
-  const BuiltEnvironment built = BuildEnvironment(image, 64);
-  EXPECT_TRUE(built.has_sun);
-  ASSERT_EQ(built.map.specular.size, 64);
+// The largest relative error of the reflections in each blurred level.
+std::array<double, 5> ReflectionErrors(const HdrImage& image,
+                                       const CubeMap& specular) {
+  std::array<double, 5> errors = {};
   for (uint32_t level = 1; level < 6; ++level) {
-    const uint32_t size = 64 >> level;
+    const uint32_t size = specular.size >> level;
     for (uint32_t face = 0; face < 6; ++face) {
       for (const uint32_t x : {0u, size / 2}) {
         for (const uint32_t y : {0u, size - 1}) {
@@ -181,19 +189,46 @@ TEST(BuildEnvironmentTest, ReflectionsMatchTheExactSolution) {
               CubeDirection(face, (static_cast<float>(x) + 0.5f) * scale,
                             (static_cast<float>(y) + 0.5f) * scale));
           const double exact = ExactReflection(image, normal, level / 5.0);
-          EXPECT_NEAR(PixelOf(built.map.specular, level, face, x, y).x / exact,
-                      1, 0.1)
-              << "level " << level << ", face " << face << ", " << x << ", "
-              << y << ", exact " << exact;
+          const double actual = PixelOf(specular, level, face, x, y).x;
+          errors[level - 1] =
+              std::max(errors[level - 1], std::abs(actual / exact - 1));
         }
       }
     }
   }
+  return errors;
+}
+
+float SmoothSky(const Vec3& d) { return 2 + d.x + 0.5f * d.y - 0.3f * d.z; }
+
+TEST(BuildEnvironmentTest, ReflectsASmoothSkyExactly) {
+  const HdrImage image =
+      MakePanorama(64, [](const Vec3& d) { return Vec3(SmoothSky(d)); });
+  const BuiltEnvironment built = BuildEnvironment(image, 32, 64);
+  EXPECT_FALSE(built.has_sun);
+  EXPECT_THAT(ReflectionErrors(image, built.map.specular), Each(Lt(0.02)));
+}
+
+TEST(BuildEnvironmentTest, ReflectsASmallSunWithoutBrightDots) {
+  // Dots appear if the samples miss the sun, or count it too much.
+  const Vec3 sun = glm::normalize(Vec3(1, 0.8f, 0.6f));
+  const HdrImage image = MakePanorama(64, [&](const Vec3& d) {
+    return Vec3(glm::dot(d, sun) > 0.999f ? 5'000 : SmoothSky(d));
+  });
+  const BuiltEnvironment built = BuildEnvironment(image, 32);
+  EXPECT_TRUE(built.has_sun);
+  // The first two still show the edge of the sun, which has few pixels here.
+  EXPECT_THAT(ReflectionErrors(image, built.map.specular),
+              ElementsAre(Lt(0.35), Lt(0.1), Lt(0.05), Lt(0.05), Lt(0.05)));
+  // Fewer samples have to be blurrier, or they would miss the sun.
+  const BuiltEnvironment coarse = BuildEnvironment(image, 32, 16);
+  EXPECT_THAT(ReflectionErrors(image, coarse.map.specular), Each(Lt(1.0)));
 }
 
 TEST(BuildEnvironmentTest, LimitsExtremeLight) {
   const auto built = BuildEnvironment(
-      MakePanorama(16, [](const Vec3&) { return Vec3(1e38f); }), 32);
+      MakePanorama(16, [](const Vec3&) { return Vec3(1e38f); }), 32,
+      kFewSamples);
   EXPECT_EQ(PixelOf(built.map.sky, 0, 0, 0, 0), Vec3(65504));
   EXPECT_EQ(PixelOf(built.map.specular, 5, 0, 0, 0), Vec3(65504));
   EXPECT_TRUE(std::isfinite(DiffuseLight(built.map.diffuse, {0, 1, 0}).x));
@@ -211,7 +246,12 @@ std::string MakeHdr(uint32_t width, uint32_t height) {
 TEST(EnvironmentImporterTest, ImportsThroughThePipeline) {
   const TempDir dir;
   const FileSystem files = *FileSystem::Open(dir.path());
-  ASSERT_EQ(files.WriteFile("assets/sky.hdr", MakeHdr(64, 32)), OkStatus());
+  ASSERT_EQ(files.WriteFile("assets/sky.hdr", MakeHdr(256, 128)), OkStatus());
+  // Not a power of two.
+  const auto meta =
+      WriteAssetMeta({.id = AssetId::Random(), .settings = {{"max_size", 33}}});
+  ASSERT_EQ(meta.status(), OkStatus());
+  ASSERT_EQ(files.WriteFile("assets/sky.hdr.meta", *meta), OkStatus());
   AssetPipeline pipeline(files);
   pipeline.AddImporter(std::make_unique<EnvironmentImporter>());
   const auto report = pipeline.Refresh();
@@ -221,6 +261,7 @@ TEST(EnvironmentImporterTest, ImportsThroughThePipeline) {
   EXPECT_EQ(pipeline.List()[0]->type, AssetType::kEnvironment);
   const auto map = DecodeEnvironmentMap(*pipeline.Load(pipeline.List()[0]->id));
   ASSERT_EQ(map.status(), OkStatus());
+  EXPECT_EQ(map->sky.size, 32);
   ExpectNear(PixelOf(map->sky, 0, 0, 0, 0), Vec3(1, 0.5f, 0.25f), 1e-3f);
 }
 
@@ -235,7 +276,6 @@ TEST(EnvironmentImporterTest, ExplainsErrors) {
   EXPECT_THAT(error(MakeHdr(4, 4), Json::object()), HasSubstr("4 x 4"));
   EXPECT_THAT(error("x", Json::object()), HasSubstr("not a Radiance"));
   EXPECT_THAT(error(MakeHdr(4, 2), {{"max_size", 16}}), HasSubstr("settings"));
-  EXPECT_EQ(error(MakeHdr(4, 2), {{"max_size", 33}}), "ok");
 }
 
 }  // namespace
