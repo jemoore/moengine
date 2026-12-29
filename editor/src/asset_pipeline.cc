@@ -4,6 +4,8 @@
 #include <chrono>
 #include <filesystem>
 #include <format>
+#include <mutex>
+#include <shared_mutex>
 #include <utility>
 
 #include "moengine/core/check.h"
