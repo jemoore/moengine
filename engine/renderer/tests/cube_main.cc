@@ -77,6 +77,7 @@ Status TestRenderer() {
       Window::Create({.title = "moengine renderer",
                       .size = {640, 360},
                       .vulkan_get_instance_proc_addr = vulkan}));
+  JobSystem jobs(2);
   MO_ASSIGN_OR_RETURN(
       const std::unique_ptr<Renderer> renderer,
       CreateTestRenderer(
@@ -84,6 +85,7 @@ Status TestRenderer() {
            .load_asset = [](const AssetId&) -> StatusOr<std::string> {
              return Status(StatusCode::kNotFound, "this test has no assets");
            },
+           .jobs = &jobs,
            .window = window.get(),
            .enable_validation = true}));
   RenderScene scene;

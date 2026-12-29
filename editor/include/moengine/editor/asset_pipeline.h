@@ -7,6 +7,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <shared_mutex>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -47,7 +48,7 @@ struct RefreshReport {
 
 // Source files are in "assets/", results in ".moengine/cache/", which can be
 // deleted at any time. Only one pipeline may use a project at a time. Not
-// thread-safe, except as described for PrepareRefresh.
+// thread-safe, except as described for Load and PrepareRefresh.
 class AssetPipeline {
   struct Output {
     std::string key;
@@ -113,7 +114,8 @@ class AssetPipeline {
   std::vector<const AssetInfo*> List() const;
 
   // The cooked file, for DecodeCookedFile. If the cache was damaged, the source
-  // is imported again.
+  // is imported again. May be called from any thread at any time, so also from
+  // the jobs of a renderer.
   StatusOr<std::string> Load(const AssetId& id) const;
 
   // Files outside "assets/" that imports have used, or would have if they
@@ -156,8 +158,10 @@ class AssetPipeline {
 
   const FileSystem& files_;
   std::vector<std::unique_ptr<Importer>> importers_;
-  std::map<AssetId, Source> sources_;
-  std::map<AssetId, Asset> assets_;
+  // For Load, which other threads may call during ApplyRefresh.
+  mutable std::shared_mutex mutex_;
+  std::map<AssetId, Source> sources_;  // Only changed with mutex_ locked.
+  std::map<AssetId, Asset> assets_;    // The same.
   // By path. Only for PrepareRefresh.
   std::map<std::string, KnownHash> known_hashes_;
 };

@@ -60,6 +60,12 @@ void JobSystem::Wait(const Handle& handle) {
   }
 }
 
+bool JobSystem::IsDone(const Handle& handle) const {
+  MO_CHECK(handle.job_ != nullptr, "an empty job handle is never done");
+  const std::scoped_lock lock(mutex_);
+  return handle.job_->done;
+}
+
 void JobSystem::ParallelFor(
     size_t count, size_t grain,
     const std::function<void(size_t, size_t)>& function) {

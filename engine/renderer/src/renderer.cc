@@ -30,10 +30,10 @@ auto CatchAll(Function&& function) -> decltype(function()) {
 
 class Renderer::Impl {
  public:
-  Impl(std::unique_ptr<GraphicsDevice> graphics, Options options)
+  Impl(std::unique_ptr<GraphicsDevice> graphics, const Options& options)
       : graphics_(std::move(graphics)),
         logger_(*options.logger),
-        assets_(graphics_->nvrhi(), std::move(options.load_asset), logger_),
+        assets_(graphics_->nvrhi(), options.load_asset, options.jobs, logger_),
         timers_(graphics_->nvrhi()),
         scene_renderer_(graphics_->nvrhi(), assets_, timers_, logger_,
                         options.antialiasing ? 4 : 1),
@@ -43,7 +43,7 @@ class Renderer::Impl {
     MO_ASSIGN_OR_RETURN(nvrhi::IFramebuffer* const target,
                         graphics_->BeginFrame());
     if (!target) return OkStatus();
-    StartRecording();
+    StartRecording(GpuAssets::Mode::kPoll);
     if (scene.camera) {
       scene_renderer_.Draw(commands_, scene, target);
     } else {
@@ -82,7 +82,7 @@ class Renderer::Impl {
     }
     const nvrhi::FramebufferHandle framebuffer = device->createFramebuffer(
         nvrhi::FramebufferDesc().addColorAttachment(target));
-    StartRecording();
+    StartRecording(GpuAssets::Mode::kWait);
     scene_renderer_.Draw(commands_, scene, framebuffer);
     commands_->copyTexture(staging, {}, target, {});
     commands_->close();
@@ -112,18 +112,30 @@ class Renderer::Impl {
     return image;
   }
 
+  Status Preload(const RenderScene& scene) {
+    StartRecording(GpuAssets::Mode::kPoll);
+    assets_.Preload(commands_, scene);
+    commands_->close();
+    is_recording_ = false;
+    graphics_->nvrhi()->executeCommandList(commands_);
+    timers_.EndFrame();
+    return OkStatus();
+  }
+
   bool is_usable() const { return scene_renderer_.is_usable(); }
   GpuAssets& assets() { return assets_; }
+  const GpuAssets& assets() const { return assets_; }
   const GpuTimers& timers() const { return timers_; }
   int problem_count() const { return graphics_->problem_count(); }
 
  private:
-  void StartRecording() {
+  void StartRecording(GpuAssets::Mode mode) {
     // If the driver threw during the last frame, that list cannot be used.
     if (is_recording_) commands_ = graphics_->nvrhi()->createCommandList();
     commands_->open();
     is_recording_ = true;
     timers_.BeginFrame();
+    assets_.Begin(commands_, mode);
   }
 
   // First, because it has to be destroyed last.
@@ -147,7 +159,7 @@ StatusOr<std::unique_ptr<Renderer>> Renderer::Create(Options options) {
                               .enable_validation = options.enable_validation,
                               .vsync = options.vsync}));
   return CatchAll([&]() -> StatusOr<std::unique_ptr<Renderer>> {
-    auto impl = std::make_unique<Impl>(std::move(graphics), std::move(options));
+    auto impl = std::make_unique<Impl>(std::move(graphics), options);
     if (!impl->is_usable()) {
       return Status(StatusCode::kInternal,
                     "the graphics driver refused a shader or pipeline");
@@ -177,6 +189,14 @@ StatusOr<RenderedImage> Renderer::RenderImage(const RenderScene& scene,
   return CatchAll([&]() -> StatusOr<RenderedImage> {
     return impl_->RenderImage(scene, width, height);
   });
+}
+
+Status Renderer::Preload(const RenderScene& scene) {
+  return CatchAll([&]() -> Status { return impl_->Preload(scene); });
+}
+
+bool Renderer::IsLoading() const {
+  return std::as_const(*impl_).assets().is_loading();
 }
 
 void Renderer::ReloadAssets(std::span<const AssetId> ids) {

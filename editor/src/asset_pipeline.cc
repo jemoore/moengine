@@ -170,6 +170,8 @@ StatusOr<AssetPipeline::Prepared> AssetPipeline::PrepareRefresh() {
 }
 
 RefreshReport AssetPipeline::ApplyRefresh(Prepared prepared) {
+  // Until the old files are gone too, or Load could look for one of them.
+  const std::unique_lock lock(mutex_);
   sources_ = std::move(prepared.sources_);
   assets_ = std::move(prepared.assets_);
   if (prepared.all_known_) RemoveUnusedCacheFiles();
@@ -434,6 +436,7 @@ std::vector<std::string> AssetPipeline::OutsideFiles() const {
 }
 
 StatusOr<std::string> AssetPipeline::Load(const AssetId& id) const {
+  const std::shared_lock lock(mutex_);
   const auto found = assets_.find(id);
   if (found == assets_.end()) {
     return Status(StatusCode::kNotFound,

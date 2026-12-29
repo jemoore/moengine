@@ -134,11 +134,39 @@ EnvironmentMap NeutralEnvironment() {
   return map;
 }
 
+std::array<const TextureSlot*, kTextureSlots> TexturesOf(
+    const Material& material) {
+  return {&material.base_color_texture, &material.metallic_roughness_texture,
+          &material.normal_texture, &material.occlusion_texture,
+          &material.emissive_texture};
+}
+
+// Reads a file and decodes it.
+template <typename T, typename Decode>
+AssetCache<T>::Loader LoaderOf(const Renderer::AssetLoader& load,
+                               Decode decode) {
+  return [load, decode](const AssetId& id) -> StatusOr<T> {
+    MO_ASSIGN_OR_RETURN(const std::string file, load(id));
+    return decode(file);
+  };
+}
+
 }  // namespace
 
-GpuAssets::GpuAssets(nvrhi::IDevice* device, Renderer::AssetLoader load,
-                     Logger& logger)
-    : device_(device), load_(std::move(load)), logger_(logger) {
+GpuAssets::GpuAssets(nvrhi::IDevice* device, const Renderer::AssetLoader& load,
+                     JobSystem* jobs, Logger& logger)
+    : device_(device),
+      logger_(logger),
+      always_waits_(!jobs || jobs->worker_count() == 0),
+      mesh_cache_(jobs, LoaderOf<Mesh>(load, DecodeMesh)),
+      material_cache_(jobs, LoaderOf<Material>(load,
+                                               [this](std::string_view file) {
+                                                 return DecodeMaterial(types_,
+                                                                       file);
+                                               })),
+      texture_cache_(jobs, LoaderOf<Texture>(load, DecodeTexture)),
+      environment_cache_(jobs,
+                         LoaderOf<EnvironmentMap>(load, DecodeEnvironmentMap)) {
   RegisterMaterialTypes(types_);
   nvrhi::BindingLayoutDesc desc;
   desc.setVisibility(nvrhi::ShaderType::Pixel)
@@ -151,13 +179,57 @@ GpuAssets::GpuAssets(nvrhi::IDevice* device, Renderer::AssetLoader load,
   material_layout_ = device_->createBindingLayout(desc);
 }
 
-template <typename T>
-GpuAssets::Slot& GpuAssets::FindSlot(const AssetId& id, Slots& slots,
-                                     std::vector<T>& items) {
-  const auto [it, is_new] =
-      slots.try_emplace(id, Slot{.index = static_cast<uint32_t>(items.size())});
-  if (is_new) items.emplace_back();
+void GpuAssets::Begin(nvrhi::ICommandList* commands, Mode mode) {
+  commands_ = commands;
+  mode_ = always_waits_ ? Mode::kWait : mode;
+  ++frame_;
+  uploaded_ = 0;
+  is_loading_ = false;
+}
+
+void GpuAssets::Preload(nvrhi::ICommandList* commands,
+                        const RenderScene& scene) {
+  const auto find_all = [&](Mode mode) {
+    Begin(commands, mode);
+    for (const RenderObject& object : scene.objects) {
+      FindMesh(object.mesh);
+      for (const AssetId& material : object.materials) FindMaterial(material);
+    }
+    FindEnvironment(scene.environment.hdri.id);
+  };
+  // First start all, because waiting for one after the other would leave most
+  // workers without work. Only materials know the textures.
+  find_all(Mode::kPoll);
+  for (const auto& [id, slot] : material_slots_) {
+    if (!slot.request.is_empty()) material_cache_.Wait(slot.request);
+  }
+  find_all(Mode::kPoll);
+  find_all(Mode::kWait);
+}
+
+template <typename T, typename Item>
+GpuAssets::Slot<T>& GpuAssets::FindSlot(const AssetId& id, Slots<T>& slots,
+                                        std::vector<Item>& items) {
+  const auto [it, is_new] = slots.try_emplace(id);
+  if (is_new) {
+    it->second.index = static_cast<uint32_t>(items.size());
+    items.emplace_back();
+  }
   return it->second;
+}
+
+template <typename T>
+bool GpuAssets::IsReady(const AssetId& id, AssetCache<T>& cache,
+                        AssetHandle<T>& request) {
+  if (request.is_empty()) request = cache.Load(id);
+  if (mode_ == Mode::kWait) {
+    cache.Wait(request);
+    return true;
+  }
+  const bool is_ready =
+      request.state() != AssetState::kLoading && uploaded_ < kMaxUploadPerFrame;
+  is_loading_ |= !is_ready;
+  return is_ready;
 }
 
 void GpuAssets::Report(const AssetId& id, std::string_view kind,
@@ -168,97 +240,134 @@ void GpuAssets::Report(const AssetId& id, std::string_view kind,
                  {"reason", status.message()}});
 }
 
-StatusOr<Mesh> GpuAssets::LoadMesh(const AssetId& id) const {
-  MO_ASSIGN_OR_RETURN(const std::string file, load_(id));
-  return DecodeMesh(file);
-}
-
-StatusOr<Material> GpuAssets::LoadMaterial(const AssetId& id) const {
-  MO_ASSIGN_OR_RETURN(const std::string file, load_(id));
-  return DecodeMaterial(types_, file);
-}
-
 DrawMesh GpuAssets::FindMesh(const AssetId& id) {
-  Slot& slot = FindSlot(id, mesh_slots_, meshes_);
-  if (slot.outdated) {
-    StatusOr<Mesh> mesh = LoadMesh(id);
-    if (!mesh.ok()) {
-      Report(id, "mesh", mesh.status());
-      mesh = UnitCube();
-    }
-    meshes_[slot.index] = Upload(*mesh);
-    slot.outdated = false;
+  Slot<Mesh>& slot = FindSlot(id, mesh_slots_, meshes_);
+  // Only once in a frame. Otherwise the mesh could change after it has been
+  // added to one of the lists of what to draw.
+  if (slot.outdated && slot.last_look != frame_) {
+    slot.last_look = frame_;
+    Update(id, slot);
   }
   return {.index = slot.index, .submeshes = meshes_[slot.index].submeshes};
 }
 
-DrawMaterial GpuAssets::FindMaterial(const AssetId& id) {
-  Slot& slot = FindSlot(id, material_slots_, materials_);
-  if (slot.outdated) {
-    Material material;
-    if (id.is_nil()) {
-      material.base_color = {.r = 0.5f, .g = 0.5f, .b = 0.5f};
-    } else if (StatusOr<Material> loaded = LoadMaterial(id); loaded.ok()) {
-      material = *std::move(loaded);
-    } else {
-      Report(id, "material", loaded.status());
-      material.base_color = {.r = 1, .g = 0, .b = 1};
-      material.unlit = true;
-    }
-    materials_[slot.index] = Upload(material);
-    slot.outdated = false;
+void GpuAssets::Update(const AssetId& id, Slot<Mesh>& slot) {
+  if (!IsReady(id, mesh_cache_, slot.request)) return;
+  if (const Mesh* const mesh = slot.request.get()) {
+    meshes_[slot.index] = Upload(*mesh);
+  } else {
+    Report(id, "mesh", slot.request.status());
+    meshes_[slot.index] = Upload(UnitCube());
   }
+  slot.request = {};
+  slot.has_content = true;
+  slot.outdated = false;
+}
+
+DrawMaterial GpuAssets::FindMaterial(const AssetId& id) {
+  Slot<Material>& slot = FindSlot(id, material_slots_, materials_);
+  if (slot.outdated && slot.last_look != frame_) {
+    slot.last_look = frame_;
+    Update(id, slot);
+  }
+  if (!slot.has_content) return FindMaterial(AssetId());
   return {.index = slot.index,
           .alpha_mode = materials_[slot.index].alpha_mode,
           .double_sided = materials_[slot.index].double_sided};
 }
 
-nvrhi::TextureHandle GpuAssets::FindTexture(const AssetId& id) {
-  const auto it = textures_.find(id);
-  if (it != textures_.end()) return it->second;
-  const StatusOr<Texture> texture = [&]() -> StatusOr<Texture> {
-    MO_ASSIGN_OR_RETURN(const std::string file, load_(id));
-    return DecodeTexture(file);
-  }();
-  if (!texture.ok()) Report(id, "texture", texture.status());
-  return textures_[id] = texture.ok() ? Upload(*texture) : nullptr;
+void GpuAssets::Update(const AssetId& id, Slot<Material>& slot) {
+  Material material;
+  if (id.is_nil()) {
+    material.base_color = {.r = 0.5f, .g = 0.5f, .b = 0.5f};
+  } else {
+    if (!IsReady(id, material_cache_, slot.request)) return;
+    if (const Material* const loaded = slot.request.get()) {
+      material = *loaded;
+    } else {
+      Report(id, "material", slot.request.status());
+      material.base_color = {.r = 1, .g = 0, .b = 1};
+      material.unlit = true;
+    }
+  }
+  std::vector<AssetId> textures;
+  bool has_textures = true;
+  for (const TextureSlot* const texture : TexturesOf(material)) {
+    if (texture->texture.id.is_nil()) continue;
+    textures.push_back(texture->texture.id);
+    // Not only until the first one that is missing, so that all are loaded at
+    // the same time.
+    has_textures &= UpdateTexture(texture->texture.id);
+  }
+  if (!has_textures) return;
+  materials_[slot.index] = Upload(material);
+  slot.textures = std::move(textures);
+  slot.request = {};
+  slot.has_content = true;
+  slot.outdated = false;
+}
+
+bool GpuAssets::UpdateTexture(const AssetId& id) {
+  GpuTextureSlot& slot = textures_[id];
+  if (!slot.outdated) return true;
+  // Another material has asked in this frame.
+  if (slot.last_look == frame_) return false;
+  slot.last_look = frame_;
+  if (!IsReady(id, texture_cache_, slot.request)) return false;
+  if (const Texture* const texture = slot.request.get()) {
+    slot.texture = Upload(*texture);
+  } else {
+    Report(id, "texture", slot.request.status());
+    slot.texture = nullptr;
+  }
+  slot.request = {};
+  slot.outdated = false;
+  return true;
 }
 
 const GpuEnvironment& GpuAssets::FindEnvironment(const AssetId& id) {
-  if (has_environment_ && environment_id_ == id) return environment_;
-  has_environment_ = false;
-  environment_ = LoadEnvironment(id);
+  if (environment_id_ == id) return environment_;
+  if (id.is_nil()) {
+    environment_ = Upload(NeutralEnvironment());
+    environment_id_ = id;
+    return environment_;
+  }
+  if (requested_environment_ != id) environment_request_ = {};
+  requested_environment_ = id;
+  if (!IsReady(id, environment_cache_, environment_request_)) {
+    if (!environment_.sky) environment_ = Upload(NeutralEnvironment());
+    return environment_;
+  }
+  environment_id_ = std::nullopt;
+  if (const EnvironmentMap* const map = environment_request_.get()) {
+    environment_ = Upload(*map);
+  } else {
+    Report(id, "environment", environment_request_.status());
+    environment_ = Upload(NeutralEnvironment());
+  }
+  environment_request_ = {};
   environment_id_ = id;
-  has_environment_ = true;
   return environment_;
 }
 
-GpuEnvironment GpuAssets::LoadEnvironment(const AssetId& id) {
-  if (!id.is_nil()) {
-    const StatusOr<EnvironmentMap> map = [&]() -> StatusOr<EnvironmentMap> {
-      MO_ASSIGN_OR_RETURN(const std::string file, load_(id));
-      return DecodeEnvironmentMap(file);
-    }();
-    if (map.ok()) return Upload(*map);
-    Report(id, "environment", map.status());
-  }
-  return Upload(NeutralEnvironment());
-}
-
 void GpuAssets::Reload(std::span<const AssetId> ids) {
-  bool textures_changed = false;
+  const auto reload = [](const AssetId& id, auto& cache, auto& slots) {
+    cache.Forget(id);
+    const auto it = slots.find(id);
+    if (it == slots.end()) return;
+    it->second.outdated = true;
+    it->second.request = {};
+  };
   for (const AssetId& id : ids) {
-    if (const auto it = mesh_slots_.find(id); it != mesh_slots_.end()) {
-      it->second.outdated = true;
+    reload(id, mesh_cache_, mesh_slots_);
+    reload(id, material_cache_, material_slots_);
+    reload(id, texture_cache_, textures_);
+    for (auto& [material, slot] : material_slots_) {
+      slot.outdated |= std::ranges::count(slot.textures, id) > 0;
     }
-    if (const auto it = material_slots_.find(id); it != material_slots_.end()) {
-      it->second.outdated = true;
-    }
-    textures_changed |= textures_.erase(id) > 0;
-    if (id == environment_id_) has_environment_ = false;
-  }
-  if (textures_changed) {  // Any material may use them.
-    for (auto& [id, slot] : material_slots_) slot.outdated = true;
+    environment_cache_.Forget(id);
+    if (environment_id_ == id) environment_id_ = std::nullopt;
+    if (requested_environment_ == id) environment_request_ = {};
   }
 }
 
@@ -274,6 +383,7 @@ GpuMesh GpuAssets::Upload(const Mesh& mesh) {
     desc.isVertexBuffer = !is_index;
     nvrhi::BufferHandle buffer = device_->createBuffer(desc);
     if (size > 0) commands_->writeBuffer(buffer, data, size);
+    uploaded_ += size;
     return buffer;
   };
   return {.vertices = create(mesh.vertices.data(),
@@ -297,6 +407,7 @@ nvrhi::TextureHandle GpuAssets::Upload(const Texture& texture) {
   for (uint32_t level = 0; level < texture.mips.size(); ++level) {
     commands_->writeTexture(result, 0, level, texture.mips[level].data(),
                             size_t{MipSize(texture.width, level)} * 4);
+    uploaded_ += texture.mips[level].size();
   }
   return result;
 }
@@ -320,6 +431,7 @@ nvrhi::TextureHandle GpuAssets::Upload(const CubeMap& cube, const char* name) {
                               cube.mips[level].data() + face * face_size,
                               pitch);
     }
+    uploaded_ += cube.mips[level].size();
   }
   return result;
 }
@@ -358,14 +470,12 @@ GpuMaterial GpuAssets::Upload(const Material& material) {
     white_ = pixel('\xff');
     magenta_ = pixel('\0');
   }
-  const std::array<const TextureSlot*, kTextureSlots> slots = {
-      &material.base_color_texture, &material.metallic_roughness_texture,
-      &material.normal_texture, &material.occlusion_texture,
-      &material.emissive_texture};
+  const std::array<const TextureSlot*, kTextureSlots> slots =
+      TexturesOf(material);
   std::array<nvrhi::TextureHandle, kTextureSlots> textures;
   for (uint32_t i = 0; i < kTextureSlots; ++i) {
     const AssetId& id = slots[i]->texture.id;
-    if (!id.is_nil()) textures[i] = FindTexture(id);
+    if (!id.is_nil()) textures[i] = textures_[id].texture;
   }
   const bool has_normal_texture = textures[2] != nullptr;
   if (!textures[0] && !slots[0]->texture.id.is_nil()) textures[0] = magenta_;

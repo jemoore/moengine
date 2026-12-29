@@ -872,6 +872,35 @@ TEST_F(RendererTest, LoadsAssetsOnceUntilTheyChange) {
   EXPECT_EQ(loads_[quad_], 2);
 }
 
+TEST_F(RendererTest, ImagesWaitForAssetsThatJobsLoad) {
+  scene_.environment.hdri.id = white_;
+  scene_.environment.intensity = 0.5f;
+  Material material;
+  material.base_color_texture = AddTexture(1, {{255, 128, 0, 255}});
+  AddObject(sphere_, Add(material));
+  AddObject(box_, AssetId::Random());
+  const Image expected = Render();
+  JobSystem jobs(4);
+  StatusOr<std::unique_ptr<Renderer>> renderer = CreateTestRenderer(
+      {.logger = &logger_,
+       .load_asset = [this](const AssetId& id) -> StatusOr<std::string> {
+         const auto it = files_.find(id);
+         if (it != files_.end()) return it->second;
+         return Status(StatusCode::kNotFound, "no such asset");
+       },
+       .jobs = &jobs,
+       .enable_validation = true});
+  ASSERT_EQ(renderer.status(), OkStatus());
+  renderer_ = *std::move(renderer);
+  EXPECT_EQ(Render().pixels, expected.pixels);
+  EXPECT_FALSE(renderer_->IsLoading());
+  AddObject(quad_, Add(Unlit({0, 1, 0})), {.position = {0, 0, 2}});
+  EXPECT_EQ(renderer_->Preload(scene_), OkStatus());
+  EXPECT_FALSE(renderer_->IsLoading());
+  ExpectCenter(Render(), {0, 1, 0});
+  renderer_ = nullptr;  // Before the jobs.
+}
+
 TEST_F(RendererTest, UsesAsManyLightsAsItCan) {
   AddObject(quad_, Add(Material{}));
   for (int i = 0; i < 6; ++i) {

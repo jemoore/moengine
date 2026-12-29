@@ -100,6 +100,7 @@ if(MOENGINE_BUILD_TESTS)
   add_executable(
     moengine_renderer_tests
     tests/brdf_test.cc tests/components_test.cc tests/cube_test.cc tests/draw_list_test.cc
+    tests/gpu_assets_test.cc
     tests/image_test.cc tests/light_clusters_test.cc tests/local_shadows_test.cc tests/render_scene_test.cc tests/renderer_test.cc
     tests/shadow_cascades_test.cc)
   target_link_libraries(

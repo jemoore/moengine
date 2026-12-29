@@ -52,6 +52,9 @@ class JobSystem {
   // jobs, possibly unrelated ones, so do not hold locks that jobs need.
   void Wait(const Handle& handle);
 
+  // Whether the job has run. Returns immediately.
+  bool IsDone(const Handle& handle) const;
+
   // Splits [0, count) into ranges of at most `grain` items, calls
   // `function(begin, end)` for each, and returns when all are finished.
   void ParallelFor(size_t count, size_t grain,
@@ -64,7 +67,7 @@ class JobSystem {
   // Runs the oldest queued job with `lock` released, then reacquires it.
   void RunOne(std::unique_lock<std::mutex>& lock);
 
-  std::mutex mutex_;
+  mutable std::mutex mutex_;
   std::condition_variable changed_;  // A job was queued or finished, or stop.
   std::deque<std::shared_ptr<Job>> queue_;  // Guarded by mutex_.
   bool stopping_ = false;                   // Guarded by mutex_.

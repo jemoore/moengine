@@ -8,16 +8,19 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
 
 #include "draw_list.h"
+#include "moengine/assets/asset_cache.h"
 #include "moengine/assets/environment_map.h"
 #include "moengine/assets/material.h"
 #include "moengine/assets/mesh.h"
 #include "moengine/assets/texture.h"
+#include "moengine/core/job_system.h"
 #include "moengine/core/log.h"
 #include "moengine/reflect/type_registry.h"
 #include "moengine/renderer/renderer.h"
@@ -57,19 +60,37 @@ struct GpuEnvironment {
 };
 
 // Loads assets when they are first asked for. What cannot be loaded is reported
-// once, and replaced.
+// once, and replaced. Jobs read and decode the files.
 class GpuAssets : public DrawSource {
  public:
-  // `logger` must outlive this.
-  GpuAssets(nvrhi::IDevice* device, Renderer::AssetLoader load, Logger& logger);
+  enum class Mode {
+    kPoll,  // Uses what is there, and uploads only so much in one frame.
+    kWait,  // Waits for each asset.
+  };
+  // How much Mode::kPoll uploads. The last asset may exceed it.
+  static constexpr size_t kMaxUploadPerFrame = size_t{32} << 20;
 
-  // Uploads are recorded to `commands`, which must be open, until the next
-  // call. Required before any of the functions below.
-  void Begin(nvrhi::ICommandList* commands) { commands_ = commands; }
+  // `jobs` may be null, and otherwise must outlive this, like `logger`.
+  GpuAssets(nvrhi::IDevice* device, const Renderer::AssetLoader& load,
+            JobSystem* jobs, Logger& logger);
 
+  // Begins a frame. Uploads are recorded to `commands`, which must be open,
+  // until the next call. Required before any of the functions below. During a
+  // frame, they always return the same for the same asset.
+  void Begin(nvrhi::ICommandList* commands, Mode mode);
+
+  // Loads everything that the scene uses, as several frames.
+  void Preload(nvrhi::ICommandList* commands, const RenderScene& scene);
+
+  // Whether something was asked for in this frame that is not loaded yet.
+  bool is_loading() const { return is_loading_; }
+
+  // Without any submeshes until it is loaded.
   DrawMesh FindMesh(const AssetId& id) override;
+  // The default material until it is loaded, with all of its textures.
   DrawMaterial FindMaterial(const AssetId& id) override;
-  // A neutral gradient if `id` is nil. Valid until the next call.
+  // A neutral gradient if `id` is nil. The previous one until it is loaded.
+  // Valid until the next call.
   const GpuEnvironment& FindEnvironment(const AssetId& id);
 
   const GpuMesh& mesh(uint32_t index) const { return meshes_[index]; }
@@ -78,27 +99,45 @@ class GpuAssets : public DrawSource {
   }
   nvrhi::IBindingLayout* material_layout() const { return material_layout_; }
 
-  // Loads these again when they are next used.
+  // Loads these again when they are next used. The previous versions stay in
+  // use until then.
   void Reload(std::span<const AssetId> ids);
 
  private:
+  template <typename T>
   struct Slot {
     uint32_t index = 0;
     // Until it has been loaded completely, even if the driver throws.
     bool outdated = true;
+    bool has_content = false;       // Maybe outdated.
+    uint64_t last_look = 0;         // The frame in which this was last updated.
+    AssetHandle<T> request;         // Empty unless it is being loaded.
+    std::vector<AssetId> textures;  // For materials: those in use.
   };
-  using Slots = std::unordered_map<AssetId, Slot>;
+  template <typename T>
+  using Slots = std::unordered_map<AssetId, Slot<T>>;
+  struct GpuTextureSlot {
+    nvrhi::TextureHandle texture;  // Null if it cannot be loaded.
+    bool outdated = true;
+    uint64_t last_look = 0;
+    AssetHandle<Texture> request;
+  };
 
   // Returns the slot of `id`, adding one if there is none.
+  template <typename T, typename Item>
+  static Slot<T>& FindSlot(const AssetId& id, Slots<T>& slots,
+                           std::vector<Item>& items);
+  // Starts loading if `request` is empty. True once it is no longer loading and
+  // may be uploaded.
   template <typename T>
-  static Slot& FindSlot(const AssetId& id, Slots& slots, std::vector<T>& items);
+  bool IsReady(const AssetId& id, AssetCache<T>& cache,
+               AssetHandle<T>& request);
+  void Update(const AssetId& id, Slot<Mesh>& slot);
+  void Update(const AssetId& id, Slot<Material>& slot);
   void Report(const AssetId& id, std::string_view kind, const Status& status);
 
-  StatusOr<Mesh> LoadMesh(const AssetId& id) const;
-  StatusOr<Material> LoadMaterial(const AssetId& id) const;
-  GpuEnvironment LoadEnvironment(const AssetId& id);
-  // Null if it cannot be loaded.
-  nvrhi::TextureHandle FindTexture(const AssetId& id);
+  // False while it is loading. Then its texture is that of the last version.
+  bool UpdateTexture(const AssetId& id);
 
   GpuMesh Upload(const Mesh& mesh);
   GpuMaterial Upload(const Material& material);
@@ -108,25 +147,37 @@ class GpuAssets : public DrawSource {
   nvrhi::SamplerHandle FindSampler(const TextureSlot& slot);
 
   nvrhi::IDevice* const device_;
-  const Renderer::AssetLoader load_;
   Logger& logger_;
   TypeRegistry types_;
+  const bool always_waits_;
   nvrhi::ICommandList* commands_ = nullptr;
+  Mode mode_ = Mode::kWait;
+  uint64_t frame_ = 0;
+  size_t uploaded_ = 0;  // Bytes in this frame.
+  bool is_loading_ = false;
+
+  // Before the slots, so that nothing refers to what has not started to load
+  // when these are destroyed.
+  AssetCache<Mesh> mesh_cache_;
+  AssetCache<Material> material_cache_;
+  AssetCache<Texture> texture_cache_;
+  AssetCache<EnvironmentMap> environment_cache_;
 
   nvrhi::BindingLayoutHandle material_layout_;
   nvrhi::TextureHandle white_;
   nvrhi::TextureHandle magenta_;
   std::map<std::array<int, 3>, nvrhi::SamplerHandle> samplers_;
 
-  Slots mesh_slots_;
+  Slots<Mesh> mesh_slots_;
   std::vector<GpuMesh> meshes_;
-  Slots material_slots_;
+  Slots<Material> material_slots_;
   std::vector<GpuMaterial> materials_;
-  std::unordered_map<AssetId, nvrhi::TextureHandle> textures_;
+  std::unordered_map<AssetId, GpuTextureSlot> textures_;
   // Only the current one, because they are large.
-  AssetId environment_id_;
-  bool has_environment_ = false;
+  std::optional<AssetId> environment_id_;  // Nothing if it is outdated.
   GpuEnvironment environment_;
+  AssetId requested_environment_;
+  AssetHandle<EnvironmentMap> environment_request_;
 };
 
 }  // namespace moengine
