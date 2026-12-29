@@ -2,6 +2,8 @@
 // `gltf_samples/<model>.txt`. To update these files after an intended change,
 // set MOENGINE_UPDATE_GOLDENS=1, and review what is different.
 
+#include "gltf_samples.h"
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
@@ -29,14 +31,6 @@
 namespace moengine {
 namespace {
 
-struct Sample {
-  const char* model;
-  const char* file;
-};
-
-// How GoogleTest prints it, for example in ctest.
-void PrintTo(const Sample& sample, std::ostream* out) { *out << sample.model; }
-
 // Platforms may round the last digits differently.
 double Rounded(double value) {
   const double result = std::round(value * 1000) / 1000;
@@ -48,7 +42,7 @@ std::string Describe(const Vec3& value) {
                      Rounded(value.z));
 }
 
-class GltfSamplesTest : public testing::TestWithParam<Sample> {
+class GltfSamplesTest : public testing::TestWithParam<GltfSample> {
  protected:
   GltfSamplesTest() { RegisterMaterialTypes(types_); }
 
@@ -178,7 +172,7 @@ class GltfSamplesTest : public testing::TestWithParam<Sample> {
         texture->format == TextureFormat::kRgba8Srgb ? "sRGB" : "linear");
   }
 
-  std::string Import(const FileSystem& files, const Sample& sample) {
+  std::string Import(const FileSystem& files, const GltfSample& sample) {
     const std::string path = std::string(sample.model) + "/" + sample.file;
     const auto source = files.ReadFile(path);
     EXPECT_EQ(source.status(), OkStatus());
@@ -211,7 +205,7 @@ class GltfSamplesTest : public testing::TestWithParam<Sample> {
 };
 
 TEST_P(GltfSamplesTest, ImportsAsExpected) {
-  const Sample& sample = GetParam();
+  const GltfSample& sample = GetParam();
   const FileSystem files = *FileSystem::Open(MOENGINE_GLTF_SAMPLES_DIRECTORY);
   const std::string golden_path = std::string(sample.model) + ".txt";
   const std::string actual = Import(files, sample);
@@ -252,35 +246,8 @@ TEST(GltfSamplesPipelineTest, SecondImportDoesNoWork) {
   }
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    Khronos, GltfSamplesTest,
-    testing::Values(
-        Sample{"BoxInterleaved", "BoxInterleaved.glb"},
-        Sample{"BoxVertexColors", "BoxVertexColors.glb"},
-        Sample{"Cameras", "Cameras.gltf"},
-        Sample{"EmissiveStrengthTest", "EmissiveStrengthTest.glb"},
-        Sample{"MeshPrimitiveModes", "MeshPrimitiveModes.gltf"},
-        Sample{"MeshoptCubeTest", "MeshoptCubeTest.gltf"},
-        Sample{"MetalRoughSpheresNoTextures",
-               "MetalRoughSpheresNoTextures.glb"},
-        Sample{"MultipleScenes", "MultipleScenes.gltf"},
-        Sample{"NegativeScaleTest", "NegativeScaleTest.glb"},
-        Sample{"OrientationTest", "OrientationTest.glb"},
-        Sample{"PointLightIntensityTest", "PointLightIntensityTest.glb"},
-        Sample{"SimpleMeshes", "SimpleMeshes.gltf"},
-        Sample{"SimpleMorph", "SimpleMorph.gltf"},
-        Sample{"SimpleSkin", "SimpleSkin.gltf"},
-        Sample{"SimpleSparseAccessor", "SimpleSparseAccessor.gltf"},
-        Sample{"SimpleTexture", "SimpleTexture.gltf"},
-        Sample{"TextureCoordinateTest", "TextureCoordinateTest.glb"},
-        Sample{"TextureEncodingTest", "TextureEncodingTest.glb"},
-        Sample{"TextureSettingsTest", "TextureSettingsTest.glb"},
-        Sample{"TextureTransformTest", "TextureTransformTest.gltf"},
-        Sample{"Triangle", "Triangle.gltf"},
-        Sample{"TriangleWithoutIndices", "TriangleWithoutIndices.gltf"},
-        Sample{"Unicode❤♻Test", "Unicode❤♻Test.gltf"},
-        Sample{"UnlitTest", "UnlitTest.glb"},
-        Sample{"VertexColorTest", "VertexColorTest.glb"}));
+INSTANTIATE_TEST_SUITE_P(Khronos, GltfSamplesTest,
+                         testing::ValuesIn(kGltfSamples));
 
 }  // namespace
 }  // namespace moengine

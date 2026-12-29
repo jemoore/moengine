@@ -32,7 +32,7 @@ source file + .meta  ──import──▶  cooked file in cache  ──load─�
   - A file is imported once it has stayed the same between two looks, so half-written files are not read.
   - Imports run in a job. Their results appear in one step between two frames.
   - Files whose size and time are unchanged are not read again while the editor runs.
-- From M4, when the renderer needs it, runtime code holds `AssetHandle<T>`, a counted reference with a state: loading, ready or failed. Until it is ready, a placeholder is used. `Preload` waits, for tests and level loading.
+- Later in M4, when loading moves to jobs, runtime code holds `AssetHandle<T>`, a counted reference with a state: loading, ready or failed. Until it is ready, a placeholder is used. `Preload` waits, for tests and level loading.
 
 | Asset | Source | Cooked form |
 |---|---|---|

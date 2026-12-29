@@ -59,7 +59,9 @@ Passes are an ordered list of small classes, each with `Resize` and `Execute`. N
 | Shadows | D32F |
 | Output | 8-bit sRGB, or offscreen RGBA8 |
 
-**Anti-aliasing:** MSAA off, 2× or 4× (default 4×), checked against device support. With MSAA, SSAO uses a resolved copy of sample 0 for depth and normals. Normal-map shimmer is reduced by widening roughness where normals vary quickly.
+**Anti-aliasing:** MSAA off or 4× (default). Every Vulkan 1.3 device supports 4×, but not 2×. With MSAA, SSAO uses a resolved copy of sample 0 for depth and normals. Normal-map shimmer is reduced by widening roughness where normals vary quickly.
+
+**Assets:** `Renderer` gets cooked files from a function, so it needs neither the editor nor a file system. They are loaded when first drawn, on the main thread for now, and again after `ReloadAssets`. What cannot be loaded is reported once: a material or base color becomes magenta, a mesh a cube, an environment the neutral gradient.
 
 **Drawing:** `ExtractRenderScene` copies what the renderer needs into a `RenderScene`. `BuildDrawList` then does CPU frustum culling against the bounding box of each submesh, in the space of the object, which is tighter than a box in world space. Opaque draws are sorted by pipeline, material and mesh, and identical mesh and material pairs are instanced. Transparent draws are sorted back to front by the center of their box.
 
@@ -67,11 +69,13 @@ Passes are an ordered list of small classes, each with `Resize` and `Execute`. N
 
 The glTF 2.0 metallic-roughness model:
 
-- Diffuse: Lambert. Specular: GGX distribution, height-correlated Smith visibility, Schlick Fresnel.
+- Diffuse: Lambert, reduced by what is reflected at the surface. Specular: GGX distribution, height-correlated Smith visibility, Schlick Fresnel.
 - Inputs: base color, metallic, roughness, normal, occlusion, emissive with strength; each a factor and an optional texture.
 - Alpha modes: opaque, mask, blend. Double-sided supported.
 - Roughness is clamped to 0.045 or more to avoid numerical artifacts.
 - Multiple-scattering energy compensation, so rough metals don't darken.
+- A dielectric and a metal are shaded separately, and `metallic` mixes the results. Mixing their properties instead loses up to a third of the light in between.
+- Unlit materials show their base color regardless of lights and exposure, but are tonemapped like everything else.
 
 Materials are assets. An entity can override parameters through `MeshRenderer` without copying the material.
 
@@ -101,7 +105,7 @@ HDRIs from Poly Haven (CC0) are imported from `.hdr` files. The importer produce
 - Reflections use 1024 samples per pixel for the sharpest blurred level, and up to 65536 for the roughest ones, which have few pixels. With a small, bright sun, the error compared to an exact solution is then below 5% on rough surfaces. With 2048 for all levels it was up to 50%, seen as bright dots. On nearly smooth surfaces, up to 30% remain at the edge of the sun, where the resolution is the limit.
 - The middle of the image is -Z (forward), and +X is right of it.
 - Results are cached with the imported asset, so games never pay this cost.
-- `Environment` sets the HDRI, rotation, intensity, and whether the sky is visible. Without an HDRI, a neutral gradient is used.
+- `Environment` sets the HDRI, rotation, intensity, and whether the sky is visible. Without an HDRI, a neutral gradient is used, gray and brighter above.
 - An HDRI containing a bright sun, combined with a directional light, counts the sun twice. The importer warns about it.
 
 ## 7. Soft shadows
@@ -133,8 +137,9 @@ Ground-truth ambient occlusion (GTAO) in compute:
 ## 9. HDR and output
 
 - All lighting is in linear HDR. Exposure is manual, in EV, per camera.
+- The shaders multiply light by the exposure before writing it, so bright scenes stay within the range of 16-bit numbers.
 - Tonemappers: **Khronos PBR Neutral** (default, keeps base colors faithful), ACES fitted, and none for tests.
-- Output is dithered to prevent banding in skies.
+- Output is dithered by less than one step of 255 to prevent banding in skies.
 - Exactly one sRGB conversion takes place, done by the output format. Game UI is composited after tonemapping, so its colors are not altered.
 
 ## 10. Budgets

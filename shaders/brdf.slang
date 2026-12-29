@@ -23,16 +23,12 @@ float VisibilitySmith(float n_dot_v, float n_dot_l, float alpha) {
   return 0.5 / max(v + l, 1e-7);
 }
 
+// Specular light is the product of the two above and this one.
+//
 // Schlick. `f0` is what is reflected when looking straight at the surface.
 float3 Fresnel(float3 f0, float v_dot_h) {
   const float f = pow(saturate(1 - v_dot_h), 5);
   return f0 + (1 - f0) * f;
-}
-
-float3 SpecularBrdf(float3 f0, float alpha, float n_dot_v, float n_dot_l,
-                    float n_dot_h, float v_dot_h) {
-  return DistributionGgx(n_dot_h, alpha) *
-         VisibilitySmith(n_dot_v, n_dot_l, alpha) * Fresnel(f0, v_dot_h);
 }
 
 // The table that brdf_table.slang makes holds, for an angle of view and a

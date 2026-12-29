@@ -21,6 +21,8 @@ void SpecularCs(uint3 id : SV_DispatchThreadID) {
   if (id.x >= count) return;
   const Input input = inputs[id.x];
   const float3 h = normalize(input.light + input.view);
-  outputs[id.x] = SpecularBrdf(input.f0, input.alpha, input.view.z,
-                               input.light.z, h.z, dot(input.view, h)).x;
+  outputs[id.x] =
+      DistributionGgx(h.z, input.alpha) *
+      VisibilitySmith(input.view.z, input.light.z, input.alpha) *
+      Fresnel(input.f0, dot(input.view, h)).x;
 }

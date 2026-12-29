@@ -1,0 +1,83 @@
+// Draws scenes, to a window or into memory.
+
+#ifndef MOENGINE_RENDERER_RENDERER_H_
+#define MOENGINE_RENDERER_RENDERER_H_
+
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <span>
+#include <string>
+#include <vector>
+
+#include "moengine/core/log.h"
+#include "moengine/core/status.h"
+#include "moengine/platform/window.h"
+#include "moengine/reflect/references.h"
+#include "moengine/renderer/render_scene.h"
+
+namespace moengine {
+
+struct RenderedImage {
+  uint32_t width = 0;
+  uint32_t height = 0;
+  // Rows from top to bottom: red, green, blue as sRGB, and 255.
+  std::vector<std::array<uint8_t, 4>> pixels;
+};
+
+inline constexpr uint32_t kMaxRenderSize = 8192;
+
+// Not thread-safe.
+class Renderer {
+ public:
+  // Returns the cooked file of an asset.
+  using AssetLoader = std::function<StatusOr<std::string>(const AssetId&)>;
+
+  struct Options {
+    // Receives messages. Must outlive the renderer.
+    Logger* logger = nullptr;
+    AssetLoader load_asset;
+    // The window to present to, or null. Must outlive the renderer.
+    Window* window = nullptr;
+    // Path of the Vulkan library, or empty for the system's.
+    std::string vulkan_library;
+    // Smooth edges with four samples per pixel instead of one.
+    bool antialiasing = true;
+    bool vsync = true;
+    // Finds mistakes in the renderer. Slow.
+    bool enable_validation = false;
+  };
+
+  // kUnavailable if the machine has no suitable GPU or driver.
+  static StatusOr<std::unique_ptr<Renderer>> Create(Options options);
+  ~Renderer();
+  Renderer(const Renderer&) = delete;
+  Renderer& operator=(const Renderer&) = delete;
+
+  // Draws to the window and presents it. Requires a window. Does nothing while
+  // it is minimized. Assets are loaded when they are first seen. What cannot be
+  // loaded is reported once and replaced by something magenta.
+  Status Render(const RenderScene& scene);
+
+  // Draws into memory, and waits for the result. Fails if the scene has no
+  // camera. Sizes are from 1 to kMaxRenderSize.
+  StatusOr<RenderedImage> RenderImage(const RenderScene& scene, uint32_t width,
+                                      uint32_t height);
+
+  // Loads these assets again when they are next used, because they changed.
+  void ReloadAssets(std::span<const AssetId> ids);
+
+  // Warnings and errors from the graphics driver so far.
+  int problem_count() const;
+
+ private:
+  class Impl;
+  explicit Renderer(std::unique_ptr<Impl> impl);
+
+  const std::unique_ptr<Impl> impl_;
+};
+
+}  // namespace moengine
+
+#endif  // MOENGINE_RENDERER_RENDERER_H_

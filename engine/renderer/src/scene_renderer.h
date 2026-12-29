@@ -1,0 +1,88 @@
+// The passes that draw a scene.
+
+#ifndef MOENGINE_RENDERER_SRC_SCENE_RENDERER_H_
+#define MOENGINE_RENDERER_SRC_SCENE_RENDERER_H_
+
+#include <nvrhi/nvrhi.h>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+
+#include "draw_list.h"
+#include "gpu_assets.h"
+#include "moengine/core/log.h"
+#include "moengine/renderer/render_scene.h"
+
+namespace moengine {
+
+inline constexpr size_t kMaxDirectionalLights = 4;
+inline constexpr size_t kMaxLocalLights = 256;
+
+class SceneRenderer {
+ public:
+  // `samples` per pixel is 1 or 4. The references must outlive this.
+  SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets, Logger& logger,
+                uint32_t samples);
+
+  // False if the driver refused something. Then do not call Draw.
+  bool is_usable() const;
+
+  // Records everything needed to draw `scene`, which must have a camera, to
+  // `target`, whose format must be sRGB.
+  void Draw(nvrhi::ICommandList* commands, const RenderScene& scene,
+            nvrhi::IFramebuffer* target);
+
+ private:
+  void CreateScenePipelines();
+  void PrepareTargets(const nvrhi::FramebufferInfoEx& info);
+  void WriteFrame(nvrhi::ICommandList* commands, const RenderScene& scene,
+                  const GpuEnvironment& environment, const Mat4& view_from_clip,
+                  const DrawView& view, const Camera& camera);
+  void WriteInstances(nvrhi::ICommandList* commands, const RenderScene& scene,
+                      std::span<const uint32_t> instances);
+  void WriteLights(nvrhi::ICommandList* commands, const RenderScene& scene);
+  void UpdateBindings(const GpuEnvironment& environment);
+  void DrawBatches(nvrhi::ICommandList* commands,
+                   std::span<const DrawBatch> batches);
+
+  static size_t PipelineIndex(AlphaMode alpha_mode, bool double_sided,
+                              bool mirrored);
+
+  nvrhi::IDevice* const device_;
+  GpuAssets& assets_;
+  Logger& logger_;
+  const uint32_t samples_;
+  bool reported_lights_ = false;
+
+  nvrhi::BufferHandle frame_;
+  nvrhi::BufferHandle instances_;
+  nvrhi::BufferHandle local_lights_;
+  nvrhi::TextureHandle brdf_table_;
+  nvrhi::SamplerHandle linear_sampler_;
+  nvrhi::BindingLayoutHandle frame_layout_;
+  nvrhi::BindingSetHandle frame_bindings_;
+  // What frame_bindings_ was made for.
+  std::array<nvrhi::ResourceHandle, 3> bound_;
+
+  std::array<nvrhi::GraphicsPipelineHandle, 12> scene_pipelines_;
+  nvrhi::GraphicsPipelineHandle sky_pipeline_;
+
+  nvrhi::ShaderHandle tonemap_vertex_shader_;
+  nvrhi::ShaderHandle tonemap_pixel_shader_;
+  nvrhi::BindingLayoutHandle tonemap_layout_;
+  nvrhi::GraphicsPipelineHandle tonemap_pipeline_;
+  nvrhi::Format tonemap_format_ = nvrhi::Format::UNKNOWN;
+
+  // For the current size.
+  nvrhi::TextureHandle color_;
+  nvrhi::TextureHandle depth_;
+  nvrhi::TextureHandle resolved_;  // The same as color_ with one sample.
+  nvrhi::FramebufferHandle framebuffer_;
+  nvrhi::BindingSetHandle tonemap_bindings_;
+};
+
+}  // namespace moengine
+
+#endif  // MOENGINE_RENDERER_SRC_SCENE_RENDERER_H_
