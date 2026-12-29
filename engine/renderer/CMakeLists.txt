@@ -7,6 +7,7 @@ moengine_add_module(
   src/gpu_assets.cc
   src/gpu_timers.cc
   src/graphics_device.cc
+  src/light_clusters.cc
   src/local_shadows.cc
   src/occlusion_pass.cc
   src/render_scene.cc
@@ -99,7 +100,7 @@ if(MOENGINE_BUILD_TESTS)
   add_executable(
     moengine_renderer_tests
     tests/brdf_test.cc tests/components_test.cc tests/cube_test.cc tests/draw_list_test.cc
-    tests/image_test.cc tests/local_shadows_test.cc tests/render_scene_test.cc tests/renderer_test.cc
+    tests/image_test.cc tests/light_clusters_test.cc tests/local_shadows_test.cc tests/render_scene_test.cc tests/renderer_test.cc
     tests/shadow_cascades_test.cc)
   target_link_libraries(
     moengine_renderer_tests PRIVATE moengine_renderer_test_support

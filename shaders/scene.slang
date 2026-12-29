@@ -19,6 +19,8 @@ SamplerState linear_sampler : register(s0);
 // The result of occlusion.slang, and the depth it was made from.
 Texture2D<float> occlusion_map : register(t9);
 Texture2D<float> occlusion_depth : register(t10);
+// For each cluster, one bit for each local light that can reach it.
+StructuredBuffer<uint> light_masks : register(t11);
 
 Texture2D<float4> metallic_roughness_texture : register(t1, space1);
 Texture2D<float4> normal_texture : register(t2, space1);
@@ -117,6 +119,21 @@ float3 Shade(Surface surface, float3 to_light) {
   const float3 metal = specular * Fresnel(surface.base_color, v_dot_h) *
                        surface.metal_compensation;
   return lerp(dielectric, metal, surface.metallic) * n_dot_l;
+}
+
+// The number of the cluster at a place in the picture. See light_clusters.h.
+uint FindCluster(float2 pixel, float3 position) {
+  const float4x4 view = frame.world_from_view;
+  const float distance = dot(float3(view[0][3], view[1][3], view[2][3]) - position,
+                             float3(view[0][2], view[1][2], view[2][2]));
+  const float share = log2(max(distance, 1e-6) / kFirstSlice) /
+                      log2(kLastSlice / kFirstSlice);
+  const float slice = floor(share * (kClusters.z - 2)) + 1;
+  const uint2 tile =
+      min(uint2(pixel * frame.pixel_size * 0.5 * kClusters.xy), kClusters.xy - 1);
+  return (uint(clamp(slice, 0, kClusters.z - 1)) * kClusters.y + tile.y) *
+             kClusters.x +
+         tile.x;
 }
 
 // The light that arrives if nothing is in the way.
@@ -240,15 +257,22 @@ float4 ShadePixel(VertexOutput input, bool is_front) {
     }
     light += arriving;
   }
-  for (uint i = 0; i < frame.counts.y; ++i) {
-    const LocalLight local = local_lights[i];
-    float3 arriving = ShadeLocalLight(surface, input.world_position, local);
-    if (local.first_view >= 0 && input.receives_shadows > 0 &&
-        any(arriving > 0)) {
-      arriving *= LocalShadow(local, input.world_position, surface_normal,
-                              input.position.xy);
+  const uint first_word =
+      FindCluster(input.position.xy, input.world_position) * frame.counts.w;
+  for (uint word = 0; word < frame.counts.w; ++word) {
+    uint mask = light_masks[first_word + word];
+    while (mask != 0) {
+      const uint bit = firstbitlow(mask);
+      mask &= mask - 1;
+      const LocalLight local = local_lights[word * 32 + bit];
+      float3 arriving = ShadeLocalLight(surface, input.world_position, local);
+      if (local.first_view >= 0 && input.receives_shadows > 0 &&
+          any(arriving > 0)) {
+        arriving *= LocalShadow(local, input.world_position, surface_normal,
+                                input.position.xy);
+      }
+      light += arriving;
     }
-    light += arriving;
   }
 
   // The same with light from all around.

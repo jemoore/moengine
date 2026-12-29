@@ -14,6 +14,7 @@
 #include "draw_list.h"
 #include "gpu_assets.h"
 #include "gpu_timers.h"
+#include "light_clusters.h"
 #include "local_shadows.h"
 #include "moengine/core/log.h"
 #include "moengine/renderer/render_scene.h"
@@ -55,13 +56,14 @@ class SceneRenderer {
                   const GpuEnvironment& environment,
                   const nvrhi::FramebufferInfoEx& target, const DrawView& view,
                   const Camera& camera,
-                  const std::optional<SunShadows>& shadows);
+                  const std::optional<SunShadows>& shadows,
+                  uint32_t cluster_words);
   // Changes the lists to refer to places in SceneBuffers::instance_ids.
   void WriteInstances(nvrhi::ICommandList* commands, const RenderScene& scene,
                       std::span<DrawList* const> lists);
   // `shadows` says how many lights there are.
   void WriteLights(nvrhi::ICommandList* commands, const RenderScene& scene,
-                   const LocalShadows& shadows);
+                   const LocalShadows& shadows, const LightClusters& clusters);
   void WriteShadowViews(nvrhi::ICommandList* commands,
                         const std::optional<SunShadows>& sun_shadows,
                         const LocalShadows& local_shadows);
@@ -93,13 +95,14 @@ class SceneRenderer {
   OcclusionPass occlusion_pass_;
   SceneBuffers buffers_;
   nvrhi::BufferHandle local_lights_;
+  nvrhi::BufferHandle light_masks_;
   nvrhi::TextureHandle brdf_table_;
   nvrhi::SamplerHandle linear_sampler_;
   nvrhi::SamplerHandle shadow_sampler_;
   nvrhi::BindingLayoutHandle frame_layout_;
   nvrhi::BindingSetHandle frame_bindings_;
   // What frame_bindings_ was made for.
-  std::array<nvrhi::ResourceHandle, 9> bound_;
+  std::array<nvrhi::ResourceHandle, 10> bound_;
 
   // By PipelineIndex. The first ones write only depth and normals.
   std::array<nvrhi::GraphicsPipelineHandle, 8> depth_pipelines_;

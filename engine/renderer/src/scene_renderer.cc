@@ -206,6 +206,7 @@ SceneRenderer::SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets,
           .addItem(Item::StructuredBuffer_SRV(8))
           .addItem(Item::Texture_SRV(9))
           .addItem(Item::Texture_SRV(10))
+          .addItem(Item::StructuredBuffer_SRV(11))
           .addItem(Item::Sampler(0))
           .addItem(Item::Sampler(1)));
   CreateScenePipelines();
@@ -373,7 +374,8 @@ void SceneRenderer::WriteFrame(nvrhi::ICommandList* commands,
                                const GpuEnvironment& environment,
                                const nvrhi::FramebufferInfoEx& target,
                                const DrawView& view, const Camera& camera,
-                               const std::optional<SunShadows>& shadows) {
+                               const std::optional<SunShadows>& shadows,
+                               uint32_t cluster_words) {
   const bool orthographic = camera.projection == Projection::kOrthographic;
   const Mat4 view_from_clip = glm::inverse(view.clip_from_view);
   FrameConstants frame{};
@@ -401,7 +403,7 @@ void SceneRenderer::WriteFrame(nvrhi::ICommandList* commands,
   frame.counts = {static_cast<uint32_t>(directional),
                   static_cast<uint32_t>(
                       std::min(scene.local_lights.size(), kMaxLocalLights)),
-                  orthographic ? 1u : 0u, 0};
+                  orthographic ? 1u : 0u, cluster_words};
   frame.shadowed_light = -1;
   if (shadows) {
     const RenderDirectionalLight& settings =
@@ -476,7 +478,8 @@ void SceneRenderer::WriteInstances(nvrhi::ICommandList* commands,
 
 void SceneRenderer::WriteLights(nvrhi::ICommandList* commands,
                                 const RenderScene& scene,
-                                const LocalShadows& shadows) {
+                                const LocalShadows& shadows,
+                                const LightClusters& clusters) {
   std::vector<GpuLocalLight> data;
   data.reserve(shadows.lights.size());
   for (size_t i = 0; i < shadows.lights.size(); ++i) {
@@ -485,6 +488,12 @@ void SceneRenderer::WriteLights(nvrhi::ICommandList* commands,
   if (!data.empty()) {
     commands->writeBuffer(local_lights_, data.data(),
                           data.size() * sizeof(GpuLocalLight));
+  }
+  Grow(device_, light_masks_, sizeof(uint32_t), clusters.masks.size(),
+       "Light masks");
+  if (!clusters.masks.empty()) {
+    commands->writeBuffer(light_masks_, clusters.masks.data(),
+                          clusters.masks.size() * sizeof(uint32_t));
   }
   if (shadows.left_out > 0 && !reported_shadows_) {
     logger_.Warning("renderer", "Too many lights have shadows",
@@ -514,12 +523,12 @@ void SceneRenderer::WriteShadowViews(
 void SceneRenderer::UpdateBindings(const GpuEnvironment& environment,
                                    const ShadowPass::Maps& shadow_maps,
                                    const OcclusionPass::Maps& occlusion_maps) {
-  const std::array<nvrhi::ResourceHandle, 9> needed = {
+  const std::array<nvrhi::ResourceHandle, 10> needed = {
       buffers_.instances.Get(),    buffers_.instance_ids.Get(),
       buffers_.shadow_views.Get(), environment.sky.Get(),
       environment.specular.Get(),  shadow_maps.cascades,
       shadow_maps.atlas,           occlusion_maps.occlusion,
-      occlusion_maps.depth};
+      occlusion_maps.depth,        light_masks_.Get()};
   if (frame_bindings_ && bound_ == needed) return;
   bound_ = needed;
   using Item = nvrhi::BindingSetItem;
@@ -538,6 +547,7 @@ void SceneRenderer::UpdateBindings(const GpuEnvironment& environment,
           .addItem(Item::StructuredBuffer_SRV(8, buffers_.shadow_views))
           .addItem(Item::Texture_SRV(9, occlusion_maps.occlusion))
           .addItem(Item::Texture_SRV(10, occlusion_maps.depth))
+          .addItem(Item::StructuredBuffer_SRV(11, light_masks_))
           .addItem(Item::Sampler(0, linear_sampler_))
           .addItem(Item::Sampler(1, shadow_sampler_)),
       frame_layout_);
@@ -582,10 +592,13 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
           scene.objects, sun_shadows->cascades[i].view, assets_);
     }
   }
-  const LocalShadows local_shadows = PlaceLocalShadows(
-      camera, aspect,
+  const auto local_lights =
       std::span(scene.local_lights)
-          .first(std::min(scene.local_lights.size(), kMaxLocalLights)));
+          .first(std::min(scene.local_lights.size(), kMaxLocalLights));
+  const LightClusters clusters =
+      BuildLightClusters(camera, aspect, local_lights);
+  const LocalShadows local_shadows =
+      PlaceLocalShadows(camera, aspect, local_lights);
   std::vector<DrawList> atlas_lists;
   atlas_lists.reserve(local_shadows.views.size());
   for (const LocalShadowView& shadow_view : local_shadows.views) {
@@ -596,12 +609,12 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
   const GpuEnvironment& environment =
       assets_.FindEnvironment(scene.environment.hdri.id);
   WriteFrame(commands, scene, environment, info, view, camera.settings,
-             sun_shadows);
+             sun_shadows, clusters.words);
   std::vector<DrawList*> lists = {&list};
   for (DrawList& other : cascade_lists) lists.push_back(&other);
   for (DrawList& other : atlas_lists) lists.push_back(&other);
   WriteInstances(commands, scene, lists);
-  WriteLights(commands, scene, local_shadows);
+  WriteLights(commands, scene, local_shadows, clusters);
   WriteShadowViews(commands, sun_shadows, local_shadows);
   UpdateBindings(
       environment,

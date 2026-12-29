@@ -38,7 +38,7 @@ NVRHI wraps an existing Vulkan device; it does not create one, open a window or 
 RenderScene
   1  Shadow maps            cascades, spot and point atlas
   2  Depth + normal         reversed depth, opaque and alpha-tested
-  3  Light clustering       CPU jobs → GPU buffers
+  3  Light clustering       CPU → GPU buffer
   4  SSAO                   compute, then blur
   5  Opaque                 PBR, depth test EQUAL, same vertex shader as 2
   6  Sky
@@ -89,7 +89,7 @@ Materials are assets. An entity can override parameters through `MeshRenderer` w
 | Point | candela | 256 local lights in total |
 | Spot | candela | (included above) |
 
-Local lights fall off with the inverse square of distance, fading smoothly to zero at `range`. The view is split into 16×9×24 clusters, each holding up to 32 lights. If a cluster overflows, the lights that contribute least are dropped and a warning is logged.
+Local lights fall off with the inverse square of distance, fading smoothly to zero at `range`. The view is split into 16×9×24 clusters, and each has one bit for every light that can reach it. This needs up to 110 KB for each frame but can never overflow, and lights are added in the same order everywhere. Slices grow with distance from 0.5 m to 500 m. A spot light counts with a sphere around its cone, not its whole range. Building the clusters takes 0.05 ms for 256 lights that reach 6 m, and 0.7 ms if all reach everything, so it does not use jobs.
 
 ## 6. Image-based lighting
 
@@ -172,18 +172,18 @@ These are targets, not measurements. M4 measures them, and the defaults change i
 
 `Renderer::PassTimes` returns the time of each step for the last finished frame, without waiting for the GPU. The virtual Macs in CI cannot measure time and report 0. `moengine_render_benchmark` measures the scene above in a release build.
 
-**First measurement**, 2026-12-29, Apple M5, with 8 of the 32 local lights casting shadows:
+**Measured** on 2026-12-29, Apple M5 with 8 GPU cores, 8 of the 32 local lights casting shadows, median:
 
-| Step | Median |
-|---|---|
-| Shadows | 1.7 ms |
-| Depth and normals | 0.4 ms |
-| Occlusion | 1.1 ms |
-| Scene | 7.0 ms |
-| Tonemap | 0.1 ms |
-| **Total** | **10.4 ms** |
+| Step | At first | With light clusters |
+|---|---|---|
+| Shadows | 1.7 ms | 1.7 ms |
+| Depth and normals | 0.4 ms | 0.4 ms |
+| Occlusion | 1.1 ms | 1.1 ms |
+| Scene | 7.0 ms | 4.4 ms |
+| Tonemap | 0.1 ms | 0.1 ms |
+| **Total** | **10.4 ms** | **7.7 ms** |
 
-With 256 lights, the scene takes 29 ms, since every pixel checks every light. An M1 is slower than this machine, so the budget is **not met yet**. Light clusters come next.
+With 256 local lights, the scene went from 29 ms to 8.4 ms. Of the 4.4 ms, 2.0 ms are the lookup of the sun's shadow. No M1 was available. It is slower than this machine, so the budget is probably **not met yet**.
 
 ## 11. Verifying correctness
 

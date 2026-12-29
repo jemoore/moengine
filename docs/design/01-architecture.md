@@ -211,7 +211,7 @@ Version 1 is deliberately simple.
 | Thread | Work |
 |---|---|
 | Main | Window, input, scripts, scene, render command recording |
-| Job pool | Physics (through Jolt's job interface), asset loading, light clustering, cooking |
+| Job pool | Physics (through Jolt's job interface), asset loading, cooking |
 | Audio | miniaudio callback; receives commands through a lock-free queue |
 | Agent transport (editor) | Reads messages and passes them to the main thread |
 

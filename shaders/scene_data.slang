@@ -7,6 +7,11 @@
 static const uint kMaxDirectionalLights = 4;
 static const uint kShadowCascades = 4;
 
+// As in light_clusters.h.
+static const uint3 kClusters = uint3(16, 9, 24);
+static const float kFirstSlice = 0.5;
+static const float kLastSlice = 500;
+
 struct DirectionalLight {
   float4 to_light;     // xyz
   float4 illuminance;  // rgb
@@ -28,7 +33,9 @@ struct Frame {
   float4 environment;  // Intensity, sine and cosine of the rotation, exposure.
   float4 diffuse[9];   // rgb
   DirectionalLight directional_lights[kMaxDirectionalLights];
-  uint4 counts;  // Directional lights, local lights, 1 if orthographic.
+  // Directional lights, local lights, 1 if orthographic, and how many words each
+  // cluster has.
+  uint4 counts;
   ShadowCascade cascades[kShadowCascades];
   int shadowed_light;  // In directional_lights. -1 for none.
   float light_radius;  // Tangent of half the angle that the light covers.
