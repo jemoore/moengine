@@ -106,7 +106,8 @@ class PhysicsWorld {
   PhysicsWorld(const PhysicsWorld&) = delete;
   PhysicsWorld& operator=(const PhysicsWorld&) = delete;
 
-  // Advances by `delta` seconds, and moves the entities of dynamic bodies.
+  // Advances by `delta` seconds, and moves the entities of dynamic bodies and
+  // characters.
   void Step(float delta);
 
   // What happened in the last Step, in an order that is the same in each run.
@@ -116,7 +117,9 @@ class PhysicsWorld {
   // These fail unless `entity` has a dynamic body, or if a number is not
   // finite. All of them wake the body, except for the ones that only read.
 
-  StatusOr<Vec3> Velocity(Entity entity);         // Meters per second.
+  // Meters per second. Also works for characters, for which it is how they
+  // really moved in the last Step.
+  StatusOr<Vec3> Velocity(Entity entity);
   StatusOr<Vec3> AngularVelocity(Entity entity);  // Radians per second.
   Status SetVelocity(Entity entity, const Vec3& velocity);
   Status SetAngularVelocity(Entity entity, const Vec3& velocity);
@@ -132,6 +135,20 @@ class PhysicsWorld {
   // Until something touches it.
   Status Sleep(Entity entity);
   StatusOr<bool> IsAsleep(Entity entity);
+
+  // ---- Characters ---------------------------------------------------------
+  // These fail unless `entity` has a CharacterController that can move.
+
+  // Moves with this velocity during the next Step, as far as nothing is in the
+  // way. Gravity is up to the game: add it to the velocity while the character
+  // is not on the ground. On the ground, the velocity is relative to it, unless
+  // it goes up. Fails if a number is not finite.
+  Status MoveCharacter(Entity entity, const Vec3& velocity);
+  // Whether it stands on something that is not too steep. This can be false for
+  // a step at an edge, so games should allow jumps a moment later too.
+  StatusOr<bool> IsGrounded(Entity entity);
+  // Points away from the ground. Nothing if the character is not on any.
+  StatusOr<std::optional<Vec3>> GroundNormal(Entity entity);
 
   // ---- Queries ------------------------------------------------------------
   // `direction` need not have length 1. The result is empty if it is zero, or

@@ -19,6 +19,13 @@ namespace moengine {
 
 using ShapeRef = JPH::RefConst<JPH::Shape>;
 
+// How far a character stays away from everything, in meters. Its shape is
+// smaller by this, so that it seems to touch the ground.
+float CharacterPadding(const ColliderRecord& collider);
+
+// After scaling.
+float CapsuleRadius(const ColliderRecord& collider);
+
 class BodyShapes {
  public:
   explicit BodyShapes(PhysicsWorld::AssetLoader load_asset)

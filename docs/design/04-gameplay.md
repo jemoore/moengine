@@ -14,7 +14,7 @@
 | `Environment` | `hdri`, `rotation`, `intensity`, `sky_visible`, `occlusion`, `occlusion_radius`, `occlusion_strength`, `occlusion_full_resolution` |
 | `RigidBody` | `type` (static, kinematic, dynamic), `mass`, damping, `gravity_scale`, axis locks, `continuous` |
 | `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider` | shape, `offset`, `friction`, `restitution`, `layer`, `is_trigger` |
-| `CharacterController` | `height`, `radius`, `max_slope`, `step_height` |
+| `CharacterController` | `height`, `radius`, `offset`, `max_slope`, `step_height`, `push_force`, `layer` |
 | `AudioSource` | `clip`, `volume`, `pitch`, `loop`, `play_on_start`, `spatial`, distances, `bus` |
 | `AudioListener` | none |
 | `Script` | list of `{ script, properties }` |
@@ -35,6 +35,7 @@ Jolt, stepped at the engine's fixed rate. `PhysicsWorld` simulates one scene. Be
 - Friction, restitution, layer and `is_trigger` belong to each collider, not to the body, so a body can have solid parts and triggers. Triggers do not add to its mass.
 - **Who controls the transform:** physics for dynamic bodies, the game for the rest. Setting a dynamic body's transform from script is a teleport: it wakes the body and skips interpolation. Kinematic bodies are moved with velocity, so they push others properly.
 - Dynamic bodies must be root entities, because a parent's transform and the simulation would conflict. This is validated; a running game logs it and keeps the body still.
+- **Characters** move with the velocity that the game gives for each step, slide along walls, climb steps and slopes, and ride on what they stand on. Gravity is up to the game, which can then shape jumps as it likes. A character is a capsule at the root of the hierarchy. For everything else it is a kinematic body, so contacts, triggers and queries notice it.
 - 16 named layers with a collision matrix in `project.json`.
 - Contacts are collected during the step and delivered to Lua afterwards on the main thread, in the order in which the bodies were created. Entity IDs would not do, since those of spawned entities are random. A body that falls asleep still touches what it touched.
 - The result does not depend on the number of threads.
@@ -129,7 +130,7 @@ The reference in `docs/reference/lua.md` and type stubs for editor autocompletio
 | Component | read and write any registered field: `entity.PointLight.intensity = 5` |
 | `Transform` | `world_position`, `world_rotation`, `forward()`, `right()`, `up()`, `translate(v)`, `rotate(axis, degrees)`, `look_at(target, options?)`, `euler` |
 | `RigidBody` | `velocity`, `angular_velocity`, `add_force(v, point?)`, `add_impulse(v, point?)`, `add_torque(v)`, `move_kinematic(position, rotation?)`, `sleep()`, `wake()` |
-| `CharacterController` | `move(velocity)`, `is_grounded()`, `ground_normal()` |
+| `CharacterController` | `move(velocity)`, `velocity()`, `is_grounded()`, `ground_normal()` |
 | `Physics` | `raycast(origin, direction, distance, options?)`, `raycast_all(…)`, `sphere_cast(…)`, `overlap_box(…)`, `overlap_sphere(…)`, `gravity`, `set_layer_collision(a, b, enabled)` |
 | `Input` | `is_down(action)`, `is_pressed(action)`, `is_released(action)`, `axis(name)`, `is_key_down(key)`, `mouse_position()`, `mouse_delta()`, `scroll()`, `set_cursor_locked(locked)` |
 | `Audio` | `play(clip, options?)`, `set_bus_volume(bus, volume)`, `stop_all()` |

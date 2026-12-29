@@ -32,9 +32,11 @@ TEST_F(PhysicsComponentsTest, SurviveSaving) {
   scene_.Set(entity, CapsuleCollider{.height = 5, .friction = 0.1f});
   const AssetRef mesh{AssetId::Random()};
   scene_.Set(entity, MeshCollider{.mesh = mesh, .convex = true});
+  scene_.Set(entity, CharacterController{.height = 2, .step_height = 0});
 
-  for (const char* const name : {"RigidBody", "BoxCollider", "SphereCollider",
-                                 "CapsuleCollider", "MeshCollider"}) {
+  for (const char* const name :
+       {"RigidBody", "BoxCollider", "SphereCollider", "CapsuleCollider",
+        "MeshCollider", "CharacterController"}) {
     const StructInfo& type = **components_.types().FindComponent(name);
     const StatusOr<Json> saved = scene_.GetComponent(entity, type);
     ASSERT_TRUE(saved.ok()) << name;

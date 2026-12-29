@@ -38,7 +38,15 @@ class Reader {
       : scene_(scene), layers_(layers), report_(report) {}
 
   std::vector<BodyRecord> Read() {
+    scene_.ForEach<CharacterController>(
+        [&](Entity entity, const CharacterController& character) {
+          AddCharacter(entity, character);
+        });
     scene_.ForEach<RigidBody>([&](Entity entity, const RigidBody& settings) {
+      if (scene_.TryGet<CharacterController>(entity)) {
+        report_(entity, "a character does not use its RigidBody");
+        return;
+      }
       if (settings.type == BodyType::kDynamic &&
           scene_.Parent(entity) != kNullEntity) {
         report_(entity,
@@ -92,6 +100,24 @@ class Reader {
     return index;
   }
 
+  void AddCharacter(Entity entity, const CharacterController& character) {
+    const bool can_move = scene_.Parent(entity) == kNullEntity;
+    if (!can_move) {
+      report_(entity, "a character must be a root entity; it does not move");
+    }
+    const size_t index = AddBody(
+        entity, {.type = can_move ? BodyType::kKinematic : BodyType::kStatic});
+    if (index == kNone) return;
+    if (can_move) bodies_[index].character = character;
+    // The same fields as those of any collider.
+    const CapsuleCollider capsule = {.offset = character.offset,
+                                     .layer = character.layer};
+    Add(entity, capsule,
+        {.kind = Kind::kCapsule,
+         .size = {character.radius, character.height, 0},
+         .is_character = can_move});
+  }
+
   std::optional<Trs> PoseOf(Entity entity) const {
     // Exact for roots, so that a change by the game can be told from what
     // physics wrote.
@@ -107,7 +133,10 @@ class Reader {
   // The body that a collider on `entity` belongs to.
   size_t FindBody(Entity entity) {
     for (Entity e = entity; e != kNullEntity; e = scene_.Parent(e)) {
-      if (scene_.TryGet<RigidBody>(e)) return indices_.at(e);
+      if (scene_.TryGet<RigidBody>(e) ||
+          scene_.TryGet<CharacterController>(e)) {
+        return indices_.at(e);
+      }
     }
     if (const auto it = indices_.find(entity); it != indices_.end()) {
       return it->second;
@@ -179,7 +208,8 @@ bool HasSameShape(const ColliderRecord& a, const ColliderRecord& b) {
          IsNear(a.body_from_collider.position, b.body_from_collider.position) &&
          IsNear(a.body_from_collider.rotation, b.body_from_collider.rotation) &&
          IsNear(a.body_from_collider.scale, b.body_from_collider.scale) &&
-         a.layer == b.layer && a.is_trigger == b.is_trigger;
+         a.layer == b.layer && a.is_trigger == b.is_trigger &&
+         a.is_character == b.is_character;
 }
 
 std::vector<BodyRecord> ReadBodies(const Scene& scene,
