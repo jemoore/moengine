@@ -1,0 +1,19 @@
+moengine_add_module(
+  script
+  SOURCES
+  src/function_registry.cc
+  src/lua_stack.cc
+  src/math_functions.cc
+  src/sandbox.cc
+  src/script_value.cc
+  src/script_vm.cc
+  TESTS
+  tests/function_registry_test.cc
+  tests/math_functions_test.cc
+  tests/script_vm_test.cc
+  DEPENDS
+  moengine::core
+  moengine::reflect
+  moengine::scene
+  PRIVATE_DEPENDS
+  lua)

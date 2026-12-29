@@ -159,5 +159,16 @@
     "license": "MIT",
     "license_file": "LICENSE",
     "shipped": true
+  },
+  "lua": {
+    "repository": "lua/lua",
+    "version": "5.4.9",
+    "commit": "312b9efaa1061c2c4cad08554dbc1351c3270eef",
+    "sha256": "037711bab2600009d396dd83df7c64e51eb402447196e71b56ee9d70ae022115",
+    "license": "MIT",
+    "license_file": "lua.h",
+    "license_first_line": 500,
+    "license_lines": 20,
+    "shipped": true
   }
 }

@@ -164,3 +164,27 @@ if(MOENGINE_BUILD_TESTS)
   set(gtest_force_shared_crt ON CACHE INTERNAL "")
   FetchContent_MakeAvailable(googletest)
 endif()
+
+# Has no CMake project. Without the libraries that reach out of the sandbox.
+moengine_declare_dependency(lua)
+FetchContent_MakeAvailable(lua)
+set(lua_sources
+    lapi lauxlib lbaselib lcode lcorolib lctype ldebug ldo ldump lfunc lgc
+    llex lmathlib lmem lobject lopcodes lparser lstate lstring lstrlib ltable
+    ltablib ltm lundump lutf8lib lvm lzio)
+list(TRANSFORM lua_sources PREPEND "${lua_SOURCE_DIR}/")
+list(TRANSFORM lua_sources APPEND ".c")
+add_library(lua STATIC EXCLUDE_FROM_ALL ${lua_sources})
+target_include_directories(lua SYSTEM PUBLIC "${lua_SOURCE_DIR}")
+set(lua_config "${CMAKE_CURRENT_LIST_DIR}/lua_config.h")
+if(MSVC)
+  target_compile_options(lua PRIVATE "/FI${lua_config}")
+else()
+  target_compile_options(lua PRIVATE -include "${lua_config}")
+endif()
+set_source_files_properties(
+  ${lua_sources} PROPERTIES OBJECT_DEPENDS "${lua_config}")
+if(UNIX)
+  # Faster error handling.
+  target_compile_definitions(lua PRIVATE LUA_USE_POSIX)
+endif()
