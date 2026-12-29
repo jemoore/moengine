@@ -99,6 +99,13 @@ nvrhi::BufferHandle CreateStructuredBuffer(nvrhi::IDevice* device,
           .enableAutomaticStateTracking(ResourceStates::ShaderResource));
 }
 
+// Where the data of an object is in the buffers.
+struct InstancePlace {
+  static constexpr uint32_t kNone = ~0u;
+  uint32_t instance = kNone;
+  uint32_t first_override = 0;
+};
+
 GpuInstance InstanceOf(const RenderObject& object) {
   const Mat3 world(object.world_from_object);
   // The inverse of the transpose, times the determinant. This also works for
@@ -469,12 +476,7 @@ void SceneRenderer::WriteFrame(nvrhi::ICommandList* commands,
 void SceneRenderer::WriteInstances(nvrhi::ICommandList* commands,
                                    const RenderScene& scene,
                                    std::span<DrawList* const> lists) {
-  constexpr uint32_t kUnused = ~0u;
-  struct Place {
-    uint32_t instance = kUnused;
-    uint32_t first_override = 0;
-  };
-  std::vector<Place> places(scene.objects.size());
+  std::vector<InstancePlace> places(scene.objects.size());
   std::vector<GpuInstance> instances;
   std::vector<MaterialFactors> overrides;
   std::vector<std::array<uint32_t, 2>> ids;
@@ -484,8 +486,8 @@ void SceneRenderer::WriteInstances(nvrhi::ICommandList* commands,
     for (DrawBatch& batch : list->blended) batch.first_instance += first;
     for (size_t i = 0; i < list->instances.size(); ++i) {
       const RenderObject& object = scene.objects[list->instances[i]];
-      Place& place = places[list->instances[i]];
-      if (place.instance == kUnused) {
+      InstancePlace& place = places[list->instances[i]];
+      if (place.instance == InstancePlace::kNone) {
         place = {.instance = static_cast<uint32_t>(instances.size()),
                  .first_override = static_cast<uint32_t>(overrides.size())};
         instances.push_back(InstanceOf(object));
