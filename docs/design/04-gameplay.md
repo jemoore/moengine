@@ -44,13 +44,18 @@ Jolt, stepped at the engine's fixed rate. `PhysicsWorld` simulates one scene. Be
 
 ## 3. Audio
 
-miniaudio's engine API.
+miniaudio's engine API, with a device of our own.
 
-- Sounds up to 10 seconds are decoded in memory; longer ones stream.
-- Buses `master`, `music` and `sfx` each have a volume. Spatial sounds use distance attenuation and panning relative to the `AudioListener`, or to the active camera if there is none.
-- At most 64 simultaneous voices; the quietest is stopped first.
-- Parameter changes ramp over a few milliseconds to avoid clicks.
-- Tests use miniaudio without a device and check the rendered samples.
+- `AudioMixer` plays sounds, and `AudioWorld` connects it to the `AudioSource` components of a scene.
+- **Which sounds play is decided by the time of the game**, not by the sound card. A sound of one second ends after one second of game time. So `is_playing` is the same in each run, and without a sound card.
+- Sounds up to 10 seconds are decoded in memory by a job, and until that is done while they play, as longer ones always are. The whole file stays in memory; there is no reading from disk while playing.
+- Buses `master`, `music` and `sfx` each have a volume. The volume of `master` applies to all.
+- Spatial sounds are panned, and their volume falls evenly from `min_distance` to `max_distance`, where they are silent. The player hears from the `AudioListener`, or from the camera that is drawn if there is none.
+- At most 64 simultaneous voices; the quietest is stopped first, which can be the new one. A paused one counts as silent.
+- Volume changes, stops and pauses take 10 ms, to avoid clicks.
+- miniaudio does not protect all values against changes while it mixes. Changes therefore go through a queue, and only the thread that mixes applies them. It never waits for the game.
+- Without a device, or when it is lost, the game goes on silently and tries again every 5 seconds.
+- Tests use the mixer without a device and check the rendered samples.
 
 ## 4. Input
 

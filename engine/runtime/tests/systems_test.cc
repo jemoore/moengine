@@ -11,11 +11,14 @@
 #include <utility>
 #include <vector>
 
+#include "moengine/audio/audio_mixer.h"
+#include "moengine/audio/components.h"
 #include "moengine/core/job_system.h"
 #include "moengine/core/log.h"
 #include "moengine/physics/components.h"
 #include "moengine/platform/input.h"
 #include "moengine/renderer/components.h"
+#include "moengine/runtime/audio_system.h"
 #include "moengine/runtime/engine.h"
 #include "moengine/runtime/input_system.h"
 #include "moengine/runtime/physics_system.h"
@@ -235,6 +238,74 @@ TEST(ScriptSystemTest, RunsWithPhysicsTheSameEachTime) {
   EXPECT_EQ(lines[lines.size() - 2], "hit floor true");
   EXPECT_EQ(lines.back(), "gone");
   EXPECT_EQ(DropBall(), lines);
+}
+
+// ---- AudioSystem -----------------------------------------------------------
+
+// A WAV file with 0.1 seconds of the same value.
+std::string MakeSound() {
+  constexpr size_t kSamples = 4800;
+  std::string file("RIFF\xa4\x25\0\0WAVEfmt \x10\0\0\0\1\0\1\0", 24);
+  file += std::string("\x80\xbb\0\0\0\x77\1\0\2\0\x10\0", 12);
+  file += std::string("data\x80\x25\0\0", 8);
+  for (size_t i = 0; i < kSamples; ++i) file += std::string("\0\x40", 2);
+  return file;
+}
+
+TEST(AudioSystemTest, PlaysWhatTheCameraHears) {
+  ComponentRegistry components;
+  RegisterAudioComponents(components);
+  RegisterRendererComponents(components);
+  Logger logger;
+  AudioMixer mixer(
+      {.logger = &logger,
+       .load_asset =
+           [](const AssetId&) { return StatusOr<std::string>(MakeSound()); },
+       .open_device = false});
+  Engine engine(components, logger);
+  auto system = std::make_unique<AudioSystem>(mixer);
+  AudioSystem& audio = *system;
+  engine.AddSystem(std::move(system));
+  Scene& scene = engine.scene();
+  const auto add_camera = [&](float x, int priority) {
+    const Entity camera = scene.Create("camera");
+    scene.Set(camera, Transform{.position = Vec3(x, 0, 0)});
+    scene.Set(camera, Camera{.priority = priority});
+    return camera;
+  };
+  // Left or right of the sound.
+  const Entity left = add_camera(-5, 0);
+  const Entity sound = scene.Create("sound");
+  scene.Set(sound, AudioSource{.clip = {.id = AssetId::Random(), .path = "a"},
+                               .loop = true,
+                               .min_distance = 10,
+                               .max_distance = 20});
+  const auto is_right = [&] {
+    EXPECT_EQ(engine.Step(1), OkStatus());
+    std::vector<float> samples(size_t{4800} * 2);
+    mixer.Render(samples);
+    const float difference = samples.back() - samples[samples.size() - 2];
+    EXPECT_GT(std::abs(difference), 0.1f);
+    return difference > 0;
+  };
+  EXPECT_TRUE(is_right());
+  add_camera(5, 0);
+  EXPECT_TRUE(is_right());
+  const Entity important = add_camera(5, 1);
+  EXPECT_FALSE(is_right());
+  scene.Destroy(important);
+  EXPECT_TRUE(is_right());
+  scene.Destroy(left);
+  EXPECT_FALSE(is_right());
+
+  EXPECT_TRUE(audio.world().IsPlaying(sound));
+  scene.Edit<AudioSource>(sound, [](AudioSource& it) { it.loop = false; });
+  EXPECT_EQ(engine.Step(10), OkStatus());
+  EXPECT_FALSE(audio.world().IsPlaying(sound));
+  audio.world().Play(sound);
+  EXPECT_EQ(mixer.active_voices(), 1);
+  engine.SetScene(std::make_unique<Scene>(components));
+  EXPECT_EQ(mixer.active_voices(), 0);
 }
 
 // ---- InterpolateMotions ----------------------------------------------------

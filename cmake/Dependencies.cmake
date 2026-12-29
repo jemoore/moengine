@@ -165,6 +165,21 @@ if(MOENGINE_BUILD_TESTS)
   FetchContent_MakeAvailable(googletest)
 endif()
 
+# Only the single source file is needed, not the project. It decodes Ogg Vorbis if
+# it finds stb_vorbis.
+moengine_declare_dependency(miniaudio SOURCE_SUBDIR none)
+FetchContent_MakeAvailable(miniaudio)
+add_library(miniaudio STATIC EXCLUDE_FROM_ALL
+            "${CMAKE_CURRENT_LIST_DIR}/miniaudio.c")
+target_include_directories(miniaudio SYSTEM PUBLIC "${miniaudio_SOURCE_DIR}")
+target_compile_definitions(miniaudio PUBLIC MA_NO_ENCODING MA_NO_GENERATION
+                                            MA_NO_RESOURCE_MANAGER)
+target_link_libraries(miniaudio PRIVATE stb)
+if(UNIX)
+  find_package(Threads REQUIRED)
+  target_link_libraries(miniaudio PRIVATE Threads::Threads ${CMAKE_DL_LIBS} m)
+endif()
+
 # Has no CMake project. Without the libraries that reach out of the sandbox.
 moengine_declare_dependency(lua)
 FetchContent_MakeAvailable(lua)
