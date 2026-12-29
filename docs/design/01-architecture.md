@@ -215,7 +215,7 @@ Version 1 is deliberately simple.
 |---|---|
 | Main | Window, input, scripts, scene, render command recording |
 | Job pool | Physics (through Jolt's job interface), asset loading, cooking |
-| Audio | miniaudio callback; receives commands through a lock-free queue |
+| Audio | miniaudio callback; receives commands through a queue and never waits for the main thread |
 | Agent transport (editor) | Reads messages and passes them to the main thread |
 
 Only the main thread touches `Scene` and Lua. The renderer sees only the copied `RenderScene`, so it can move to its own thread later without changing game code.

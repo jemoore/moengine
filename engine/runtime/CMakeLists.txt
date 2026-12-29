@@ -1,6 +1,7 @@
 moengine_add_module(
   runtime
   SOURCES
+  src/audio_system.cc
   src/engine.cc
   src/fixed_clock.cc
   src/physics_system.cc
@@ -10,6 +11,7 @@ moengine_add_module(
   tests/fixed_clock_test.cc
   tests/systems_test.cc
   DEPENDS
+  moengine::audio
   moengine::core
   moengine::physics
   moengine::platform

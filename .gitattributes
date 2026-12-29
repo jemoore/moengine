@@ -3,5 +3,9 @@
 *.png binary
 *.glb binary
 *.hdr binary
+*.flac binary
+*.mp3 binary
+*.ogg binary
+*.wav binary
 *.bin binary
 *.gltf -text
