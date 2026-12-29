@@ -98,7 +98,8 @@ TEST(BuildEnvironmentTest, DiffuseLightMatchesTheExactSolution) {
   // Light from above only: a surface tilted by the angle a gets (1 + cos a)
   // / 2.
   const auto above = BuildEnvironment(
-      MakePanorama(64, [](const Vec3& d) { return Vec3(d.y > 0 ? 1 : 0); }),
+      MakePanorama(64,
+                   [](const Vec3& d) { return Vec3(d.y > 0 ? 1.0f : 0.0f); }),
       32);
   for (const float y : {-1.0f, -0.6f, 0.0f, 0.8f, 1.0f}) {
     const Vec3 normal(std::sqrt(1 - y * y), y, 0);
