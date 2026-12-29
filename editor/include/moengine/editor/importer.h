@@ -80,7 +80,7 @@ class ImportContext {
 };
 
 // Imports must depend only on what the context provides, so that the same input
-// always gives the same bytes.
+// always gives the same bytes. They may run on several threads at once.
 class Importer {
  public:
   virtual ~Importer() = default;

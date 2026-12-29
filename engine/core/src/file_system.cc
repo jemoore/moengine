@@ -341,24 +341,70 @@ Status FileSystem::RemoveFile(std::string_view path) const {
   return OkStatus();
 }
 
-StatusOr<std::vector<std::string>> FileSystem::ListFiles(
-    std::string_view directory) const {
+template <typename Function>
+Status FileSystem::ForEachFile(std::string_view directory,
+                               const Function& visit) const {
   MO_ASSIGN_OR_RETURN(const std::string normalized,
                       NormalizeVirtualPath(directory));
   MO_ASSIGN_OR_RETURN(const fs::path real, Resolve(normalized));
   const std::string prefix = normalized.empty() ? "" : normalized + "/";
-  std::vector<std::string> files;
   std::error_code error;
   fs::recursive_directory_iterator entry(real, error);
   while (!error && entry != fs::recursive_directory_iterator()) {
     if (fs::is_regular_file(entry->symlink_status(error))) {
-      files.push_back(prefix +
-                      Utf8FromPath(entry->path().lexically_relative(real)));
+      visit(prefix + Utf8FromPath(entry->path().lexically_relative(real)),
+            *entry);
     }
     if (!error) entry.increment(error);
   }
   if (error) return FromError("list", directory, error);
+  return OkStatus();
+}
+
+StatusOr<std::vector<std::string>> FileSystem::ListFiles(
+    std::string_view directory) const {
+  std::vector<std::string> files;
+  MO_RETURN_IF_ERROR(
+      ForEachFile(directory, [&](std::string path, const fs::directory_entry&) {
+        files.push_back(std::move(path));
+      }));
   std::ranges::sort(files);
+  return files;
+}
+
+StatusOr<FileStamp> FileSystem::Stamp(std::string_view path) const {
+  MO_ASSIGN_OR_RETURN(const fs::path real, Resolve(path));
+  std::error_code error;
+  const fs::file_status status = fs::status(real, error);
+  if (status.type() == fs::file_type::not_found) {
+    return Status(StatusCode::kNotFound,
+                  std::format("\"{}\" does not exist", path));
+  }
+  if (error) return FromError("access", path, error);
+  // Windows gives a size for directories.
+  if (!fs::is_regular_file(status)) {
+    return Status(StatusCode::kInvalidArgument,
+                  std::format("\"{}\" is not a file", path));
+  }
+  FileStamp stamp;
+  stamp.size = fs::file_size(real, error);
+  if (!error) stamp.modified = fs::last_write_time(real, error);
+  if (error) return FromError("access", path, error);
+  return stamp;
+}
+
+StatusOr<std::map<std::string, FileStamp>> FileSystem::StampFiles(
+    std::string_view directory) const {
+  std::map<std::string, FileStamp> files;
+  MO_RETURN_IF_ERROR(ForEachFile(
+      directory, [&](std::string path, const fs::directory_entry& entry) {
+        std::error_code error;
+        FileStamp stamp;
+        stamp.size = entry.file_size(error);
+        if (!error) stamp.modified = entry.last_write_time(error);
+        // Otherwise it was deleted a moment ago.
+        if (!error) files.emplace(std::move(path), stamp);
+      }));
   return files;
 }
 

@@ -47,32 +47,8 @@ struct RefreshReport {
 
 // Source files are in "assets/", results in ".moengine/cache/", which can be
 // deleted at any time. Only one pipeline may use a project at a time. Not
-// thread-safe.
+// thread-safe, except as described for PrepareRefresh.
 class AssetPipeline {
- public:
-  // `files` is the project, and must outlive the pipeline.
-  explicit AssetPipeline(const FileSystem& files) : files_(files) {}
-  AssetPipeline(const AssetPipeline&) = delete;
-  AssetPipeline& operator=(const AssetPipeline&) = delete;
-
-  // Before the first Refresh. Names and extensions must be unique.
-  void AddImporter(std::unique_ptr<Importer> importer);
-
-  // Imports what is new or changed, and gives new source files an ID. If an
-  // import fails, the previous result stays in use. Returns an error only if
-  // the project cannot be read at all.
-  StatusOr<RefreshReport> Refresh();
-
-  // Null if there is no such asset. Valid until the next Refresh.
-  const AssetInfo* Find(const AssetId& id) const;
-  // Sorted by path.
-  std::vector<const AssetInfo*> List() const;
-
-  // The cooked file, for DecodeCookedFile. If the cache was damaged, the source
-  // is imported again.
-  StatusOr<std::string> Load(const AssetId& id);
-
- private:
   struct Output {
     std::string key;
     AssetType type = AssetType::kMesh;
@@ -90,11 +66,64 @@ class AssetPipeline {
     AssetMeta meta;
     const Importer* importer = nullptr;
     Record record;
+    // What the last import read or tried to read, also if it failed.
+    std::vector<std::string> tried_files;
   };
   struct Asset {
     AssetInfo info;
     ContentHash content;
     AssetId source;
+  };
+
+ public:
+  // The result of PrepareRefresh.
+  class Prepared {
+   private:
+    friend class AssetPipeline;
+    std::map<AssetId, Source> sources_;
+    std::map<AssetId, Asset> assets_;
+    RefreshReport report_;
+    // Whether the ID of every source file is known, and so what it replaces.
+    bool all_known_ = true;
+  };
+
+  // `files` is the project, and must outlive the pipeline.
+  explicit AssetPipeline(const FileSystem& files) : files_(files) {}
+  AssetPipeline(const AssetPipeline&) = delete;
+  AssetPipeline& operator=(const AssetPipeline&) = delete;
+
+  // Before the first Refresh. Names and extensions must be unique.
+  void AddImporter(std::unique_ptr<Importer> importer);
+
+  // Imports what is new or changed, and gives new source files an ID. If an
+  // import fails, the previous result stays in use. Returns an error only if
+  // the project cannot be read at all.
+  StatusOr<RefreshReport> Refresh();
+
+  // The two halves of Refresh. The first one does all the work and may run on
+  // another thread while this one calls Find, List, Load and OutsideFiles.
+  // Nothing they return changes until ApplyRefresh. Each result must be
+  // applied, or dropped, before the next one is prepared.
+  StatusOr<Prepared> PrepareRefresh();
+  RefreshReport ApplyRefresh(Prepared prepared);
+
+  // Null if there is no such asset. Valid until the next Refresh.
+  const AssetInfo* Find(const AssetId& id) const;
+  // Sorted by path.
+  std::vector<const AssetInfo*> List() const;
+
+  // The cooked file, for DecodeCookedFile. If the cache was damaged, the source
+  // is imported again.
+  StatusOr<std::string> Load(const AssetId& id) const;
+
+  // Files outside "assets/" that imports have used, or would have if they
+  // existed.
+  std::vector<std::string> OutsideFiles() const;
+
+ private:
+  struct KnownHash {
+    FileStamp stamp;
+    ContentHash hash;
   };
 
   static std::string RecordPath(const AssetId& id);
@@ -105,21 +134,32 @@ class AssetPipeline {
                                        const std::set<std::string>& all_files,
                                        std::map<AssetId, Source>& sources,
                                        RefreshReport& report) const;
+  // Of the content of a file. Reads it only if it may have changed since the
+  // last time. Nothing if it cannot be read.
+  std::optional<ContentHash> HashOf(const std::string& path);
   static StatusOr<ContentHash> InputHash(const Source& source,
-                                         std::string_view content);
+                                         const ContentHash& content);
+  // Imports the source if needed. If that fails, the previous result, if any,
+  // is still in `source.record`, and `has_record` says so.
+  Status Update(const AssetId& id, Source& source, bool& has_record,
+                RefreshReport& report);
   // Nothing if there is no usable record, in which case a new import helps.
   std::optional<Record> ReadRecord(const AssetId& id) const;
   Status WriteRecord(const AssetId& id, const Record& record) const;
-  bool IsUpToDate(const Record& record, const ContentHash& input) const;
+  bool IsUpToDate(const Record& record, const ContentHash& input);
   bool HasAllObjects(const Record& record) const;
+  // Adds what it reads to `tried_files`.
   StatusOr<Record> Import(const Source& source, std::string_view content,
-                          const ContentHash& input) const;
+                          const ContentHash& input,
+                          std::vector<std::string>& tried_files) const;
   void RemoveUnusedCacheFiles() const;
 
   const FileSystem& files_;
   std::vector<std::unique_ptr<Importer>> importers_;
   std::map<AssetId, Source> sources_;
   std::map<AssetId, Asset> assets_;
+  // By path. Only for PrepareRefresh.
+  std::map<std::string, KnownHash> known_hashes_;
 };
 
 }  // namespace moengine

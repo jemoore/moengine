@@ -3,6 +3,7 @@ moengine_add_module(
   SOURCES
   src/asset_meta.cc
   src/asset_pipeline.cc
+  src/asset_watcher.cc
   src/environment_builder.cc
   src/environment_importer.cc
   src/gltf_importer.cc
@@ -15,6 +16,7 @@ moengine_add_module(
   TESTS
   tests/asset_meta_test.cc
   tests/asset_pipeline_test.cc
+  tests/asset_watcher_test.cc
   tests/environment_test.cc
   tests/gltf_importer_test.cc
   tests/hdr_image_test.cc
