@@ -375,6 +375,17 @@ StatusOr<std::vector<std::string>> FileSystem::ListFiles(
 StatusOr<FileStamp> FileSystem::Stamp(std::string_view path) const {
   MO_ASSIGN_OR_RETURN(const fs::path real, Resolve(path));
   std::error_code error;
+  const fs::file_status status = fs::status(real, error);
+  if (status.type() == fs::file_type::not_found) {
+    return Status(StatusCode::kNotFound,
+                  std::format("\"{}\" does not exist", path));
+  }
+  if (error) return FromError("access", path, error);
+  // Windows gives a size for directories.
+  if (!fs::is_regular_file(status)) {
+    return Status(StatusCode::kInvalidArgument,
+                  std::format("\"{}\" is not a file", path));
+  }
   FileStamp stamp;
   stamp.size = fs::file_size(real, error);
   if (!error) stamp.modified = fs::last_write_time(real, error);

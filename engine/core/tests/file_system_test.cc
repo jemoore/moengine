@@ -184,7 +184,7 @@ TEST_F(FileSystemTest, StampsShowChanges) {
                                    stamp->modified + std::chrono::seconds(1));
   EXPECT_NE(*files().Stamp("a/b.txt"), *stamp);
   EXPECT_EQ(files().Stamp("missing").status().code(), StatusCode::kNotFound);
-  EXPECT_FALSE(files().Stamp("a").ok());
+  EXPECT_EQ(files().Stamp("a").status().code(), StatusCode::kInvalidArgument);
   EXPECT_FALSE(files().StampFiles("missing").ok());
 }
 
