@@ -12,5 +12,6 @@ moengine_add_module(
   DEPENDS
   moengine::core
   moengine::physics
+  moengine::platform
   moengine::renderer
   moengine::scene)

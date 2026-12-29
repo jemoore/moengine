@@ -5,14 +5,19 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
+#include "moengine/core/math.h"
 #include "moengine/core/status.h"
+#include "moengine/platform/input_types.h"
 
 struct GLFWwindow;
 
 namespace moengine {
+
+class GamepadReader;
 
 struct WindowSize {
   int width = 0;
@@ -40,6 +45,15 @@ class Window {
   // Handles pending events of every window.
   static void PollEvents();
 
+  // What the player did since the last call, for Input::Handle. Gamepads are
+  // read now, and only if this window has the focus.
+  std::vector<InputEvent> TakeInput();
+
+  // Hides the mouse pointer and lets it move without limit, for looking around.
+  void SetCursorLocked(bool locked);
+
+  void SetTitle(const std::string& title);
+
   bool ShouldClose() const;
 
   // Size in pixels. Zero while minimized on some platforms.
@@ -59,9 +73,16 @@ class Window {
   StatusOr<uint64_t> CreateVulkanSurface(void* vulkan_instance);
 
  private:
-  explicit Window(GLFWwindow* window) : window_(window) {}
+  // The functions that GLFW calls.
+  struct Callbacks;
+
+  explicit Window(GLFWwindow* window);
 
   GLFWwindow* const window_;
+  std::vector<InputEvent> events_;
+  const std::unique_ptr<GamepadReader> gamepads_;
+  // In screen coordinates. Nothing if the next position is not comparable.
+  std::optional<Vec2> last_cursor_;
   WindowSize windowed_size_;  // To go back to after full screen.
   int windowed_x_ = 0;
   int windowed_y_ = 0;

@@ -120,6 +120,7 @@ Rules:
 
 - At most 5 fixed steps per tick. Excess time is dropped and logged, so a slow frame cannot snowball.
 - Rendering interpolates physics poses between the last two steps, so it is at most one step late but smooth at any frame rate. Only where things are drawn changes, not the scene. The shift is relative to the current transform, so what the game changed since the step, such as a direction of view, shows at once. `Step(n)` draws exactly the current state.
+- `InputSystem` comes first. The player passes events of the window to `Input` between ticks.
 - `PhysicsSystem` has one `PhysicsWorld` per scene. `RenderSystem` gets a function to draw with, so tests need no GPU.
 - A button press reaches exactly one fixed step, even when a tick has none or several.
 - Time is kept as a whole number of 1/60 ns, so steps never drift, however long a game runs.

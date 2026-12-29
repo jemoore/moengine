@@ -1,9 +1,24 @@
 moengine_add_module(
   platform
   SOURCES
+  src/glfw_input.cc
+  src/input.cc
+  src/input_types.cc
   src/window.cc
+  TESTS
+  tests/glfw_input_test.cc
+  tests/input_test.cc
   DEPENDS
   moengine::core
   PRIVATE_DEPENDS
   glfw
   Vulkan::Headers)
+
+# GLFW would include OpenGL, which need not be installed.
+target_compile_definitions(moengine_platform PRIVATE GLFW_INCLUDE_NONE)
+
+if(MOENGINE_BUILD_TESTS)
+  # For its constants.
+  target_link_libraries(moengine_platform_tests PRIVATE glfw)
+  target_compile_definitions(moengine_platform_tests PRIVATE GLFW_INCLUDE_NONE)
+endif()
