@@ -57,6 +57,24 @@ TEST_F(RenderSceneTest, CameraIgnoresScale) {
   ExpectNear(Vec3(view * Vec4(2, 11, 9, 1)), Vec3(0, 1, 0));
 }
 
+TEST_F(RenderSceneTest, OffsetsApplyToEverythingBelow) {
+  const Entity root = Create({.position = {1, 0, 0}});
+  const Entity middle = Create({.position = {0, 1, 0}, .scale = Vec3(2)}, root);
+  const Entity light = Create({.position = {0, 0, 1}}, middle);
+  const Entity own = Create({.position = {0, 0, 2}}, middle);
+  const Entity other = Create({.position = {7, 0, 0}});
+  for (const Entity entity : {light, own, other}) {
+    scene().Set(entity, PointLight());
+  }
+  const RenderScene result = ExtractRenderScene(
+      scene(), {{root, ComposeTrs({.position = {10, 0, 0}})},
+                {own, ComposeTrs({.position = {0, 20, 0}})}});
+  ASSERT_EQ(result.local_lights.size(), 3);
+  ExpectNear(result.local_lights[0].position, {11, 1, 2});
+  ExpectNear(result.local_lights[1].position, {1, 21, 4});
+  ExpectNear(result.local_lights[2].position, {7, 0, 0});
+}
+
 TEST_F(RenderSceneTest, ChoosesCameraByPriorityThenOrder) {
   scene().Set(Create({}), Camera{.exposure = 1, .priority = -1});
   scene().Set(Create({}), Camera{.exposure = 2, .priority = 5});

@@ -28,6 +28,11 @@ class System {
   // For messages, such as "physics".
   virtual std::string_view name() const = 0;
 
+  // Called when the system is added to an engine, and whenever another scene
+  // replaces the current one, which still exists during this call. The scene
+  // exists until the next call, or until the system is destroyed.
+  virtual void SceneChanged(Scene& /*scene*/) {}
+
   // Called for each step of kFixedDelta seconds.
   virtual Status FixedUpdate(Scene& /*scene*/) { return OkStatus(); }
 
@@ -37,8 +42,9 @@ class System {
     return OkStatus();
   }
 
-  // Called last in a frame, to draw it. `interpolation` says how far the time
-  // is from the last fixed step, 0, to the next one, 1.
+  // Called last in a frame, to draw it. `interpolation` says what to draw: from
+  // 0, how things were before the last fixed step, to 1, how they are now. This
+  // is always a little late, but moves smoothly at any frame rate.
   virtual Status Present(const Scene& /*scene*/, float /*interpolation*/) {
     return OkStatus();
   }
@@ -64,7 +70,8 @@ class Engine {
   Status Tick(Duration real_delta);
 
   // Runs `count` frames of exactly one fixed step each, as fast as possible and
-  // regardless of the real time. The same start and the same calls give the
+  // regardless of the real time. Each draws how things are after its step. The
+  // same start and the same calls give the
   // same result, which tests and agents rely on.
   Status Step(int count);
 

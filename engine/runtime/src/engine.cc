@@ -17,6 +17,7 @@ Engine::Engine(const ComponentRegistry& components, Logger& logger)
 void Engine::AddSystem(std::unique_ptr<System> system) {
   MO_CHECK(system, "there is no system");
   MO_CHECK(!running_, "not allowed while a system runs");
+  system->SceneChanged(*scene_);
   systems_.push_back(std::move(system));
 }
 
@@ -24,7 +25,11 @@ void Engine::SetScene(std::unique_ptr<Scene> scene) {
   MO_CHECK(scene, "there is no scene");
   MO_CHECK(&scene->components() == &components_, "different component types");
   MO_CHECK(!running_, "not allowed while a system runs");
-  scene_ = std::move(scene);
+  // The old one is destroyed when no system uses it any more.
+  std::swap(scene_, scene);
+  for (const std::unique_ptr<System>& system : systems_) {
+    system->SceneChanged(*scene_);
+  }
 }
 
 Status Engine::Tick(Duration real_delta) {
@@ -40,7 +45,7 @@ Status Engine::Tick(Duration real_delta) {
 Status Engine::Step(int count) {
   for (int i = 0; i < count; ++i) {
     MO_RETURN_IF_ERROR(RunFrame(/*fixed_steps=*/1, kFixedDelta,
-                                /*interpolation=*/0));
+                                /*interpolation=*/1));
   }
   return OkStatus();
 }

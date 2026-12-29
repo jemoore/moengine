@@ -63,6 +63,13 @@ struct ContactEvent {
   float speed = 0;        // How fast they approached each other.
 };
 
+// How the last step moved a body. In world space, and always without scale.
+struct BodyMotion {
+  Entity entity = kNullEntity;
+  Trs from;
+  Trs to;
+};
+
 struct QueryOptions {
   uint32_t layers = 0xffff;     // One bit for each layer to include.
   bool triggers = false;        // Whether to include them.
@@ -112,6 +119,11 @@ class PhysicsWorld {
 
   // What happened in the last Step, in an order that is the same in each run.
   std::span<const ContactEvent> events() const;
+
+  // The bodies that moved in the last Step, including kinematic ones, for
+  // drawing what happened in between. If the game puts a body elsewhere, the
+  // way there is not part of it, unless the body is kinematic.
+  std::span<const BodyMotion> motions() const;
 
   // ---- Bodies -------------------------------------------------------------
   // These fail unless `entity` has a dynamic body, or if a number is not

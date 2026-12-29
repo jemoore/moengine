@@ -3,9 +3,14 @@ moengine_add_module(
   SOURCES
   src/engine.cc
   src/fixed_clock.cc
+  src/physics_system.cc
+  src/render_system.cc
   TESTS
   tests/engine_test.cc
   tests/fixed_clock_test.cc
+  tests/systems_test.cc
   DEPENDS
   moengine::core
+  moengine::physics
+  moengine::renderer
   moengine::scene)

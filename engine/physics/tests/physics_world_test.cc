@@ -49,6 +49,49 @@ TEST_F(PhysicsWorldTest, FallsAsFastAsItShould) {
   EXPECT_NEAR(PositionOf(heavy).y, 100 - fallen, 1e-3f);
 }
 
+TEST_F(PhysicsWorldTest, TellsHowBodiesMoved) {
+  AddFloor();
+  const Entity ball = AddBody({0, 5, 0}, SphereCollider(),
+                              {.lock_rotation = {true, true, true}});
+  const Entity parent = Add({0, 10, 0});
+  const Entity lift = Add({5, 0, 0}, parent);
+  scene_.Set(lift, BoxCollider());
+  scene_.Set(lift, RigidBody{.type = BodyType::kKinematic});
+  const Entity person = Add({9, 5, 0});
+  scene_.Set(person, CharacterController());
+  EXPECT_THAT(world().motions(), IsEmpty());
+  Step(5);
+
+  const Vec3 ball_before = PositionOf(ball);
+  Move(parent, {0, 11, 0});
+  ASSERT_EQ(world().MoveCharacter(person, {0, 0, 6}), OkStatus());
+  Step(1);
+  std::map<Entity, BodyMotion> motions;
+  for (const BodyMotion& motion : world().motions()) {
+    motions.emplace(motion.entity, motion);
+  }
+  ASSERT_THAT(world().motions(), SizeIs(3));
+  EXPECT_EQ(motions[ball].from.position, ball_before);
+  EXPECT_EQ(motions[ball].to.position, PositionOf(ball));
+  EXPECT_EQ(motions[lift].from.position, Vec3(5, 10, 0));
+  EXPECT_EQ(motions[lift].to.position, Vec3(5, 11, 0));
+  EXPECT_EQ(motions[person].from.position, Vec3(9, 5, 0));
+  EXPECT_EQ(motions[person].to.position, PositionOf(person));
+
+  // The way to where the game puts something is not a movement.
+  Move(ball, {50, 5, 0});
+  Move(person, {60, 5, 0});
+  ASSERT_EQ(world().MoveCharacter(person, {0, 0, 6}), OkStatus());
+  Step(1);
+  ASSERT_THAT(world().motions(), SizeIs(2));
+  for (const BodyMotion& motion : world().motions()) {
+    EXPECT_LT(glm::distance(motion.from.position, motion.to.position), 0.2f);
+  }
+
+  Step(300);
+  EXPECT_THAT(world().motions(), IsEmpty());  // Everything rests.
+}
+
 TEST_F(PhysicsWorldTest, DampingSlowsDown) {
   gravity_ = Vec3(0);
   const Entity ball =
