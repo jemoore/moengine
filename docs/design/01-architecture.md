@@ -57,7 +57,7 @@ docs/{design,reference}/      reference/ is generated
 | Slang | 2026.24.2 | build; later the editor | Shader compiler, prebuilt binary, checksum verified |
 | glm | 1.0.3 | core | Math |
 | EnTT | 3.16.0 | scene | Entity storage. 4.0.0 has just been released; revisit after 1.0 |
-| Jolt Physics | 5.7.0 | physics | Physics |
+| Jolt Physics | 5.7.0 | physics | Physics. Built for any x86-64 processor since 2009 (SSE4.2), so that older ones can run games |
 | miniaudio | 0.11.26 | audio | Audio |
 | Lua | 5.4.9 | script | Scripting. 5.4 over 5.5 for maturity |
 | nlohmann/json | 3.12.0 | core, editor | JSON |
@@ -150,7 +150,7 @@ class Scene {
 - Every entity has `Name`, `Transform` and a place in the hierarchy. Everything else is optional.
 - `Transform` stores local position, rotation and scale. World matrices are cached and recomputed only for changed subtrees. Reparenting that would form a cycle returns an error.
 - Destroying a parent destroys its children.
-- Components are read through `const` access and changed only through `Set`, `Edit` and `SetComponent`. That is how `Scene` knows which cached world matrices are outdated.
+- Components are read through `const` access and changed only through `Set`, `Edit` and `SetComponent`. That is how `Scene` knows which cached world matrices are outdated. `Scene::version()` changes with every change, so that a system such as physics knows when to compare its own objects with the components again.
 - Creating entities is always allowed, and a new handle is valid at once; `on_start` runs at the apply points in §4. Destruction requested while systems run is queued until then.
 - Components are plain data. Behavior lives in systems. Runtime objects such as Jolt bodies are kept in maps owned by their system, never in components, so scenes can be copied and compared.
 

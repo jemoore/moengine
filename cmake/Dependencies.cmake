@@ -105,6 +105,38 @@ set(FASTGLTF_DOWNLOAD_SIMDUTF OFF CACHE INTERNAL "")
 set(FASTGLTF_ENABLE_INSTALL OFF CACHE INTERNAL "")
 FetchContent_MakeAvailable(fastgltf)
 
+# Its project is in a subdirectory. Games must also run on older processors, so
+# only instructions that every x86-64 processor since 2009 has are used.
+moengine_declare_dependency(jolt SOURCE_SUBDIR Build)
+foreach(
+  option IN
+  ITEMS USE_AVX
+        USE_AVX2
+        USE_LZCNT
+        USE_TZCNT
+        USE_F16C
+        USE_FMADD
+        OVERRIDE_CXX_FLAGS
+        GENERATE_DEBUG_SYMBOLS
+        INTERPROCEDURAL_OPTIMIZATION
+        USE_STATIC_MSVC_RUNTIME_LIBRARY
+        FLOATING_POINT_EXCEPTIONS_ENABLED
+        ENABLE_ALL_WARNINGS
+        DEBUG_RENDERER_IN_DEBUG_AND_RELEASE
+        PROFILER_IN_DEBUG_AND_RELEASE
+        ENABLE_OBJECT_STREAM
+        ENABLE_INSTALL
+        JPH_USE_DX12
+        JPH_USE_VK
+        JPH_USE_MTL
+        JPH_USE_CPU_COMPUTE)
+  set(${option} OFF CACHE INTERNAL "")
+endforeach()
+# We derive from its classes, and our code is compiled with type information.
+set(CPP_RTTI_ENABLED ON CACHE INTERNAL "")
+set(OBJECT_LAYER_BITS 32 CACHE INTERNAL "")
+FetchContent_MakeAvailable(jolt)
+
 # NVRHI does not declare that its Vulkan part uses the common part. Linkers that
 # depend on the order of libraries need to know.
 target_link_libraries(nvrhi_vk INTERFACE nvrhi)

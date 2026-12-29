@@ -4,6 +4,8 @@
 #define MOENGINE_SCENE_SCENE_H_
 
 #include <concepts>
+#include <cstddef>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <span>
@@ -92,6 +94,11 @@ class Scene {
   EntityId Id(Entity entity) const { return NodeOf(entity).id; }
   StatusOr<Entity> FindById(EntityId id) const;
   size_t size() const { return ids_.size(); }
+
+  // Changes whenever anything in the scene does, and is never the same again.
+  // Systems that keep something for each component use this to notice when to
+  // look again.
+  uint64_t version() const { return version_; }
 
   // ---- Hierarchy --------------------------------------------------------
 
@@ -185,6 +192,7 @@ class Scene {
     CheckNotIterating();
     CheckAlive(entity);
     storage_.remove<T>(entity);
+    ++version_;
   }
 
   // Calls `visit(Entity, const Ts&...)` for each entity that has all of the
@@ -285,6 +293,7 @@ class Scene {
 
   template <typename T>
   void OnChanged(Entity entity) {
+    ++version_;
     if constexpr (std::same_as<T, Transform>) MarkWorldOutdated(entity);
   }
   void MarkWorldOutdated(Entity entity);
@@ -294,6 +303,7 @@ class Scene {
   std::unordered_map<EntityId, Entity> ids_;
   std::vector<Entity> roots_;
   std::vector<Entity> queued_destroys_;
+  uint64_t version_ = 0;
   mutable int iterating_ = 0;
 };
 
