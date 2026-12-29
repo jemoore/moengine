@@ -9,6 +9,7 @@
 #include <span>
 
 #include "gpu_assets.h"
+#include "local_shadows.h"
 #include "scene_data.h"
 #include "shadow_cascades.h"
 
@@ -22,15 +23,30 @@ class ShadowPass {
   // False if the driver refused something. Then do not call Draw.
   bool is_usable() const;
 
-  // An array with a layer for each cascade. Tiny and without meaning until
-  // `needed` is true for the first time, since full ones need 64 MB.
-  nvrhi::ITexture* PrepareMap(nvrhi::ICommandList* commands, bool needed);
+  struct Maps {
+    nvrhi::ITexture* cascades = nullptr;  // An array with a layer for each.
+    nvrhi::ITexture* atlas = nullptr;     // For local lights.
+  };
+  // A map is tiny and without meaning until it is needed for the first time,
+  // since each full one takes 64 MB.
+  Maps PrepareMaps(nvrhi::ICommandList* commands, bool needs_cascades,
+                   bool needs_atlas);
 
-  // `lists` has the draws of each cascade. Their matrices are in `buffers`.
-  void Draw(nvrhi::ICommandList* commands, const SceneBuffers& buffers,
-            std::span<const DrawList, kShadowCascades> lists);
+  // With the draws of each cascade.
+  void DrawCascades(nvrhi::ICommandList* commands, const SceneBuffers& buffers,
+                    std::span<const DrawList, kShadowCascades> lists);
+  // With the draws of each view.
+  void DrawAtlas(nvrhi::ICommandList* commands, const SceneBuffers& buffers,
+                 std::span<const LocalShadowView> views,
+                 std::span<const DrawList> lists);
 
  private:
+  void CreateCascades(uint32_t size);
+  void CreateAtlas(uint32_t size);
+  void UpdateBindings(const SceneBuffers& buffers);
+  // `state` has the framebuffer and the viewport.
+  void DrawView(nvrhi::ICommandList* commands, nvrhi::GraphicsState& state,
+                const DrawList& list, uint32_t shadow_view);
   void CreateMap(uint32_t size);
 
   nvrhi::IDevice* const device_;
@@ -40,8 +56,10 @@ class ShadowPass {
   nvrhi::GraphicsPipelineHandle masked_pipeline_;
   nvrhi::BindingSetHandle bindings_;
   SceneBuffers bound_;  // What bindings_ was made for.
-  nvrhi::TextureHandle map_;
-  std::array<nvrhi::FramebufferHandle, kShadowCascades> framebuffers_;
+  nvrhi::TextureHandle cascades_;
+  std::array<nvrhi::FramebufferHandle, kShadowCascades> cascade_framebuffers_;
+  nvrhi::TextureHandle atlas_;
+  nvrhi::FramebufferHandle atlas_framebuffer_;
 };
 
 }  // namespace moengine

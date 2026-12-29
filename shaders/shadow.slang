@@ -3,12 +3,11 @@
 // Fernando 2005, "Percentage-Closer Soft Shadows": the farther something is
 // from its shadow, the wider the shadow's edge.
 
+#include "noise.slang"
 #include "scene_data.slang"
 
 // Depth is 1 close to the light.
 Texture2DArray<float> shadow_map : register(t6);
-// 1 where the depth to compare is less than the stored one, so in shadow.
-SamplerComparisonState shadow_sampler : register(s1);
 
 static const uint kBlockerSamples = 16;
 static const uint kFilterSamples = 32;
@@ -16,18 +15,6 @@ static const float kMaxShadowBlur = 64;  // As in shadow_cascades.h.
 // Things farther away than this, in meters, may cast a shadow that is not as
 // soft as it should be.
 static const float kSoftDistance = 100;
-
-// Fixed noise from 0 to 1 that differs between neighbors. Jimenez 2014, "Next
-// Generation Post Processing in Call of Duty: Advanced Warfare".
-float InterleavedNoise(float2 pixel) {
-  return frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
-}
-
-// Points that fill a disk evenly if their radius is sqrt((i + 0.5) / count).
-float2 SpiralDirection(uint i, float turn) {
-  const float angle = 2.39996323 * i + 6.2831853 * turn;
-  return float2(cos(angle), sin(angle));
-}
 
 // The depth of a surface beside the point where it is `depth`. In low light, it
 // may be behind the end of the map. There, 0 is what the map holds for nothing.
@@ -87,13 +74,15 @@ float CascadeLight(ShadowCascade cascade, uint layer, float3 position,
   const float filter_radius =
       clamp(distance_sum / blockers * frame.light_radius, 1.5 * texel,
             max_radius);
+  const float rise = kRiseToCount / cascade.depth_range;
   float shadow = 0;
   for (uint i = 0; i < kFilterSamples; ++i) {
-    const float2 offset = SpiralDirection(i, turn) *
-                          (filter_radius * sqrt((i + 0.5) / kFilterSamples));
+    const float side = filter_radius * sqrt((i + 0.5) / kFilterSamples);
+    const float2 offset = SpiralDirection(i, turn) * side;
     shadow += shadow_map.SampleCmpLevelZero(
         shadow_sampler, float3(center + offset * uv_per_meter, layer),
-        SurfaceDepth(clip.z, offset, depth_per_meter));
+        SurfaceDepth(clip.z + side * rise, offset,
+                     depth_per_meter));
   }
   return 1 - shadow / kFilterSamples;
 }

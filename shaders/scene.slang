@@ -2,20 +2,14 @@
 
 #include "brdf.slang"
 #include "fullscreen.slang"
+#include "local_shadow.slang"
 #include "scene_data.slang"
 #include "shadow.slang"
 
 static const float kSpecularLevels = 6;
 static const float kDielectricF0 = 0.04;
 
-// The structure is that of scene_renderer.cc.
-struct LocalLight {
-  float4 position_range;
-  float4 intensity_is_spot;
-  float4 direction_cos_outer;
-  float4 spot_scale;  // x: 1 / (cos_inner - cos_outer)
-};
-
+// The structures are those of scene_renderer.cc.
 StructuredBuffer<LocalLight> local_lights : register(t2);
 TextureCube<float4> sky_map : register(t3);
 TextureCube<float4> specular_map : register(t4);
@@ -35,7 +29,9 @@ SamplerState emissive_sampler : register(s4, space1);
 
 struct VertexOutput {
   float4 position : SV_Position;
-  float3 world_position : POSITION;
+  // Inside the triangle, even if the middle of the pixel is not. Otherwise the
+  // place could be behind the next wall, where there is no light.
+  centroid float3 world_position : POSITION;
   float3 normal : NORMAL;
   float4 tangent : TANGENT;
   float4 uv : TEXCOORD0;
@@ -119,6 +115,7 @@ float3 Shade(Surface surface, float3 to_light) {
   return lerp(dielectric, metal, surface.metallic) * n_dot_l;
 }
 
+// The light that arrives if nothing is in the way.
 float3 ShadeLocalLight(Surface surface, float3 position, LocalLight light) {
   const float3 offset = light.position_range.xyz - position;
   const float distance2 = max(dot(offset, offset), 1e-4);
@@ -130,7 +127,7 @@ float3 ShadeLocalLight(Surface surface, float3 position, LocalLight light) {
   if (light.intensity_is_spot.w > 0) {
     const float cosine = dot(light.direction_cos_outer.xyz, -to_light);
     const float cone = saturate((cosine - light.direction_cos_outer.w) *
-                                light.spot_scale.x);
+                                light.cone_scale);
     strength *= cone * cone;
   }
   if (strength <= 0) return 0;
@@ -204,7 +201,14 @@ float4 ShadePixel(VertexOutput input, bool is_front, bool is_masked) {
     light += arriving;
   }
   for (uint i = 0; i < frame.counts.y; ++i) {
-    light += ShadeLocalLight(surface, input.world_position, local_lights[i]);
+    const LocalLight local = local_lights[i];
+    float3 arriving = ShadeLocalLight(surface, input.world_position, local);
+    if (local.first_view >= 0 && input.receives_shadows > 0 &&
+        any(arriving > 0)) {
+      arriving *= LocalShadow(local, input.world_position, surface_normal,
+                              input.position.xy);
+    }
+    light += arriving;
   }
 
   // The same with light from all around.

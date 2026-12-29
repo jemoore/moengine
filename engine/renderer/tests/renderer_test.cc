@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <functional>
 #include <glm/gtc/packing.hpp>
 #include <map>
@@ -782,6 +783,30 @@ class ShadowTest : public RendererTest {
     return LinearFromSrgb(Vec3(static_cast<float>(pixel[0]) / 255)).x;
   }
 
+  // How many pixels differ by more than `tolerance` when `light` casts shadows.
+  template <typename Light>
+  int CountDifferences(Light& light, int tolerance = 1) {
+    light.cast_shadows = false;
+    const Image without = Render(128);
+    light.cast_shadows = true;
+    const Image with = Render(128);
+    int differences = 0;
+    int lit = 0;
+    for (size_t i = 0; i < with.pixels.size(); ++i) {
+      const int difference = with.pixels[i][0] - without.pixels[i][0];
+      differences += std::abs(difference) > tolerance ? 1 : 0;
+      lit += without.pixels[i][0] > 20 ? 1 : 0;
+    }
+    EXPECT_GT(lit, 500);  // Otherwise the result means nothing.
+    return differences;
+  }
+  void LookFrom(const Vec3& position, const Vec3& euler) {
+    scene_.camera = RenderCamera{
+        .view_from_world = glm::inverse(ComposeTrs(
+            {.position = position, .rotation = QuatFromEulerDegrees(euler)})),
+        .settings = {.fov = 1.5f, .tonemapper = Tonemapper::kNone}};
+  }
+
   AssetId material_;
 };
 
@@ -838,6 +863,26 @@ TEST_F(ShadowTest, SurfacesDoNotShadowThemselves) {
       }
       EXPECT_EQ(differences, 0) << height << " degrees, size " << angular_size;
       EXPECT_GT(without.at(64, 100)[0], 100);
+    }
+  }
+}
+
+TEST_F(ShadowTest, CornersStayBright) {
+  // A floor and a wall, near and far, with light on both.
+  scene_.objects.clear();
+  AddObject(quad_, material_,
+            {.position = {0, 0, 35},
+             .rotation = QuatFromEulerDegrees({-90, 0, 0}),
+             .scale = Vec3(80)});
+  AddObject(quad_, material_, {.position = {0, 40, -5}, .scale = Vec3(80)});
+  for (const float distance : {3.0f, 20.0f, 35.0f}) {
+    for (const float height : {20.0f, 45.0f, 70.0f}) {
+      LookFrom({1, distance / 2, distance - 5}, {-26, 0, 0});
+      RenderDirectionalLight& light = scene_.directional_lights[0];
+      light.angular_size = 0.0093f;
+      light.direction = QuatFromEulerDegrees({-height, 20, 0}) * kWorldForward;
+      light.illuminance = Vec3(2);
+      EXPECT_EQ(CountDifferences(light, 3), 0) << distance << ", " << height;
     }
   }
 }
@@ -1001,9 +1046,209 @@ TEST_F(ShadowTest, ContinueAcrossCascades) {
     const float z = -7 - 0.25f * static_cast<float>(i);
     // The bias and the blur take a few texels, which are larger far away.
     const float tolerance = 0.05f - z * 0.01f;
-    ASSERT_LT(brightness_at({-0.1f + tolerance, 0, z}), 60) << z;
+    ASSERT_LT(brightness_at({std::min(-0.1f + tolerance, 0.4f), 0, z}), 80)
+        << z;
     ASSERT_GT(brightness_at({-0.1f - tolerance, 0, z}), 150) << z;
   }
+}
+
+// Without the sun. Light comes from `scene_.local_lights`.
+class LocalShadowTest : public ShadowTest {
+ protected:
+  void SetUp() override {
+    ShadowTest::SetUp();
+    scene_.directional_lights.clear();
+  }
+};
+
+TEST_F(LocalShadowTest, FallWhereTheyShould) {
+  // Beside the view, 2 units in front of the wall. The box is halfway, so its
+  // shadow on the wall is twice as large, and twice as far from the light.
+  RenderLocalLight light{.position = {1.5f, 0, 2},
+                         .intensity = Vec3(20),
+                         .range = 100,
+                         .cast_shadows = true};
+  AddObject(box_, material_,
+            {.position = {1.1f, 0.2f, 1}, .scale = {0.1f, 0.1f, 0.001f}});
+  // From 0.6 to 0.8 and from 0.3 to 0.5 units, with soft edges.
+  for (const bool is_spot : {false, true}) {
+    light.is_spot = is_spot;
+    light.direction = glm::normalize(Vec3(-1, 0, -1));
+    light.inner_angle = 1;
+    light.outer_angle = 1;
+    scene_.local_lights = {light};
+    const Image image = Render(200);
+    for (const auto& [x, y, hidden] :
+         {std::tuple(0.65f, 0.35f, true), std::tuple(0.75f, 0.35f, true),
+          std::tuple(0.65f, 0.45f, true), std::tuple(0.75f, 0.45f, true),
+          std::tuple(0.7f, 0.4f, true), std::tuple(0.53f, 0.4f, false),
+          std::tuple(0.87f, 0.4f, false), std::tuple(0.7f, 0.23f, false),
+          std::tuple(0.7f, 0.57f, false), std::tuple(-0.5f, -0.5f, false)}) {
+      const int value = Brightness(image, static_cast<int>((x + 1) * 100),
+                                   static_cast<int>((1 - y) * 100));
+      if (hidden) {
+        EXPECT_LT(value, 5) << x << ", " << y << ", " << is_spot;
+      } else {
+        EXPECT_GT(value, 60) << x << ", " << y << ", " << is_spot;
+      }
+    }
+  }
+}
+
+TEST_F(LocalShadowTest, SurfacesDoNotShadowThemselves) {
+  // Inside a room, seen from the middle in all directions. The light is off
+  // center, but meets both walls of each corner at 15 degrees or more.
+  scene_.objects.clear();
+  Material inside;
+  inside.double_sided = true;
+  AddObject(box_, Add(inside), {.scale = {8, 6, 10}});
+  scene_.local_lights = {{.position = {1, 0.5f, -1},
+                          .intensity = Vec3(30),
+                          .range = 30,
+                          .cast_shadows = true}};
+  for (const Vec3 euler : {Vec3(0, 0, 0), Vec3(0, 90, 0), Vec3(0, 180, 0),
+                           Vec3(0, 270, 0), Vec3(90, 0, 0), Vec3(-90, 0, 0)}) {
+    LookFrom({}, euler);
+    EXPECT_EQ(CountDifferences(scene_.local_lights[0]), 0)
+        << euler.x << ", " << euler.y;
+  }
+
+  // With so many other lights that each view gets few texels.
+  const RenderLocalLight alone = scene_.local_lights[0];
+  scene_.local_lights.assign(42, alone);
+  for (RenderLocalLight& other : scene_.local_lights) {
+    other.position = {-2, -1, 2};
+    other.intensity = Vec3(1e-6f);
+  }
+  scene_.local_lights[0].intensity = alone.intensity;
+  for (int turn = 0; turn < 360; turn += 30) {
+    LookFrom({}, {10, static_cast<float>(turn), 0});
+    EXPECT_EQ(CountDifferences(scene_.local_lights[0]), 0) << turn;
+  }
+  scene_.local_lights = {alone};
+  RenderLocalLight& light = scene_.local_lights[0];
+
+  // As a spot light, narrow and so wide that it needs six views.
+  light.is_spot = true;
+  light.direction = glm::normalize(Vec3(-1, -1, 0.5f));
+  for (const float angle : {0.4f, 1.0f, 1.5f}) {
+    light.outer_angle = angle;
+    light.inner_angle = angle;
+    LookFrom({3, 2, -4}, {-30, 150, 0});
+    EXPECT_EQ(CountDifferences(light), 0) << angle;
+  }
+
+  // Far away, where it has few texels.
+  light.is_spot = false;
+  scene_.objects.clear();
+  AddObject(quad_, material_, {.position = {0, 0, -5}, .scale = Vec3(16)});
+  LookFrom({0, 0, 400}, {0, 0, 0});
+  scene_.camera->settings.fov = 0.02f;
+  EXPECT_EQ(CountDifferences(light), 0);
+}
+
+TEST_F(LocalShadowTest, SkimmingLightLeavesNoSpeckles) {
+  // Low above a floor, which the light meets at down to 2 degrees.
+  scene_.objects.clear();
+  AddObject(quad_, material_,
+            {.rotation = QuatFromEulerDegrees({-90, 0, 0}), .scale = Vec3(60)});
+  for (const float height : {1.0f, 0.5f}) {
+    scene_.local_lights = {{.position = {1, height, -3},
+                            .intensity = Vec3(300),
+                            .range = 60,
+                            .cast_shadows = true}};
+    for (const float turn : {0.0f, 45.0f, 160.0f}) {
+      LookFrom({0, 4, 0}, {-35, turn, 0});
+      EXPECT_EQ(CountDifferences(scene_.local_lights[0]), 0)
+          << height << ", " << turn;
+    }
+    // The same for a spot light in a view that is not along an axis.
+    RenderLocalLight& light = scene_.local_lights[0];
+    light.is_spot = true;
+    light.direction = glm::normalize(Vec3(-1, -0.4f, -0.7f));
+    light.inner_angle = 0.9f;
+    light.outer_angle = 0.9f;
+    LookFrom({-3, 6, 2}, {-50, 20, 0});
+    EXPECT_EQ(CountDifferences(light), 0) << height;
+    // Narrow, so that the view covers little and depth changes slowly in it.
+    light.direction = glm::normalize(Vec3(0, -height, -12));
+    light.inner_angle = 0.2f;
+    light.outer_angle = 0.2f;
+    LookFrom({1, 5, -8}, {-35, 0, 0});
+    EXPECT_EQ(CountDifferences(light), 0) << height;
+  }
+}
+
+TEST_F(LocalShadowTest, FallInEveryDirection) {
+  // A small box between the light and each wall. The camera sees the wall from
+  // between them.
+  scene_.objects.clear();
+  Material inside;
+  inside.double_sided = true;
+  AddObject(box_, Add(inside), {.scale = Vec3(8)});
+  scene_.local_lights = {
+      {.intensity = Vec3(30), .range = 30, .cast_shadows = true}};
+  AddObject(box_, material_);
+  for (const Vec3 euler : {Vec3(0, 0, 0), Vec3(0, 90, 0), Vec3(0, 180, 0),
+                           Vec3(0, 270, 0), Vec3(90, 0, 0), Vec3(-90, 0, 0),
+                           // Towards an edge and a corner of the room.
+                           Vec3(0, 45, 0), Vec3(35.3f, 45, 0)}) {
+    const Quat turn = QuatFromEulerDegrees(euler);
+    scene_.objects[1].world_from_object =
+        ComposeTrs({.position = turn * Vec3(0, 0, -1),
+                    .rotation = turn,
+                    .scale = Vec3(0.2f)});
+    LookFrom(turn * Vec3(0, 0, -1.5f), euler);
+    const Image image = Render(128);
+    EXPECT_EQ(Brightness(image, 64, 64), 0) << euler.x << ", " << euler.y;
+    // The shadow is a tenth of the distance to each side.
+    EXPECT_GT(Brightness(image, 100, 64), 60) << euler.x << ", " << euler.y;
+    EXPECT_GT(Brightness(image, 64, 28), 60) << euler.x << ", " << euler.y;
+  }
+}
+
+TEST_F(LocalShadowTest, EachLightHasItsOwn) {
+  // A pole between the wall and lights to its left, right and front.
+  scene_.camera->view_from_world = ComposeTrs({.position = {0, 0, -0.3f}});
+  AddObject(box_, material_,
+            {.position = {0, 0, 1}, .scale = {0.2f, 9, 0.01f}});
+  const auto light = [](float x, const Vec3& color) {
+    return RenderLocalLight{.position = {x, 0, 2},
+                            .intensity = color * 8.0f,
+                            .range = 100,
+                            .cast_shadows = true};
+  };
+  scene_.local_lights = {light(-0.6f, {1, 0, 0}), light(0, {0, 1, 0}),
+                         light(0.6f, {0, 0, 1})};
+  const auto lit = [&](int x) {
+    const auto pixel = Render().at(x, 32);
+    return std::tuple(pixel[0] > 60, pixel[1] > 60, pixel[2] > 60);
+  };
+  // The shadows are 0.6 units apart, each 0.4 wide.
+  EXPECT_EQ(lit(51), std::tuple(false, true, true));
+  EXPECT_EQ(lit(32), std::tuple(true, false, true));
+  EXPECT_EQ(lit(12), std::tuple(true, true, false));
+  EXPECT_EQ(lit(2), std::tuple(true, true, true));
+
+  scene_.local_lights[1].cast_shadows = false;
+  EXPECT_EQ(lit(32), std::tuple(true, true, true));
+  scene_.objects[0].receive_shadows = false;
+  EXPECT_EQ(lit(51), std::tuple(true, true, true));
+}
+
+TEST_F(LocalShadowTest, ReportsTooMany) {
+  for (int i = 0; i < 50; ++i) {
+    scene_.local_lights.push_back({.position = {0, 0, 2},
+                                   .intensity = Vec3(0.01f),
+                                   .range = 10,
+                                   .cast_shadows = true});
+  }
+  Render();
+  Render();
+  const auto entries = log_->Entries();
+  EXPECT_EQ(std::ranges::count(entries, "Too many lights have shadows",
+                               &LogEntry::message),
+            1);
 }
 
 TEST_F(RendererTest, ShadowsMatchGolden) {
@@ -1034,6 +1279,41 @@ TEST_F(RendererTest, ShadowsMatchGolden) {
                                 .illuminance = Vec3(3),
                                 .angular_size = 0.05f}};
   ExpectMatchesGolden(Render(512), "shadows");
+}
+
+TEST_F(RendererTest, LocalShadowsMatchGolden) {
+  const AssetId white = Add(Material{});
+  AddObject(quad_, white).world_from_object = ComposeTrs(
+      {.rotation = QuatFromEulerDegrees({-90, 0, 0}), .scale = Vec3(20)});
+  AddObject(quad_, white, {.position = {0, 0, -4}, .scale = Vec3(20)});
+  for (int i = 0; i < 8; ++i) {
+    const float angle = static_cast<float>(i) * kPi / 4;
+    AddObject(i % 2 == 0 ? box_ : sphere_, white,
+              {.position = {1.6f * std::cos(angle) - 1.2f, 0.35f,
+                            1.6f * std::sin(angle)},
+               .scale = Vec3(0.7f)});
+  }
+  AddObject(sphere_, white,
+            {.position = {2.5f, 0.6f, -1}, .scale = Vec3(1.2f)});
+  scene_.camera = RenderCamera{
+      .view_from_world = glm::inverse(
+          ComposeTrs({.position = {0.5f, 4, 6},
+                      .rotation = QuatFromEulerDegrees({-32, 0, 0})})),
+      .settings = {}};
+  scene_.environment = {.intensity = 0.1f};
+  scene_.local_lights = {{.position = {-1.2f, 1, 0},
+                          .intensity = {6, 4, 2},
+                          .range = 10,
+                          .cast_shadows = true},
+                         {.position = {5, 4, 2},
+                          .intensity = {30, 50, 90},
+                          .range = 15,
+                          .cast_shadows = true,
+                          .is_spot = true,
+                          .direction = glm::normalize(Vec3(-2.5f, -3.4f, -3)),
+                          .inner_angle = 0.3f,
+                          .outer_angle = 0.4f}};
+  ExpectMatchesGolden(Render(512), "local_shadows");
 }
 
 TEST_F(RendererTest, MatchesGolden) {

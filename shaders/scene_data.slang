@@ -35,6 +35,18 @@ struct Frame {
   float unused;
 };
 
+// What a light sees. The cascades come first, then the views of local lights.
+struct ShadowView {
+  float4x4 clip_from_world;
+  // The rest is for local lights only. See LocalShadowView in local_shadows.h.
+  float2 atlas_offset;  // In texture coordinates.
+  float atlas_scale;
+  float size;
+  float half_extent;
+  float depth_scale;
+  float2 unused;
+};
+
 struct Instance {
   float4x4 world_from_object;
   // 3x3. The last column is the winding, 1 or -1, and 1 to receive shadows.
@@ -61,13 +73,16 @@ struct Material {
 
 struct DrawPush {
   uint first_instance;
-  uint cascade;  // Only when drawing shadow maps.
+  uint shadow_view;  // Only when drawing shadow maps.
 };
 [[vk::push_constant]] ConstantBuffer<DrawPush> draw;
 ConstantBuffer<Frame> frame : register(b1);
 StructuredBuffer<Instance> instances : register(t0);
 // Which instance to draw, for each draw one after the other.
 StructuredBuffer<uint> instance_ids : register(t1);
+StructuredBuffer<ShadowView> shadow_views : register(t8);
+// 1 where the depth to compare is less than the stored one, so in shadow.
+SamplerComparisonState shadow_sampler : register(s1);
 
 ConstantBuffer<Material> material : register(b0, space1);
 Texture2D<float4> base_color_texture : register(t0, space1);

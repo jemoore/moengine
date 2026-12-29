@@ -68,6 +68,7 @@ struct PointLight {
   float intensity = 10;  // Candela.
   float range = 10;      // Meters. No light beyond it.
   bool cast_shadows = false;
+  float shadow_bias = 2;  // As for DirectionalLight.
 };
 
 struct SpotLight {
@@ -79,6 +80,7 @@ struct SpotLight {
   float inner_angle = 0.35f;
   float outer_angle = 0.5f;
   bool cast_shadows = false;
+  float shadow_bias = 2;  // As for DirectionalLight.
 };
 
 // What an orthographic camera sees ends at this distance, in meters.

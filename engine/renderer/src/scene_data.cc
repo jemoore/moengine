@@ -35,14 +35,14 @@ nvrhi::InputLayoutHandle CreateVertexLayout(nvrhi::IDevice* device) {
 
 void DrawMeshBatch(nvrhi::ICommandList* commands, nvrhi::GraphicsState& state,
                    const GpuMesh& mesh, const DrawBatch& batch,
-                   uint32_t cascade) {
+                   uint32_t shadow_view) {
   state.vertexBuffers = {nvrhi::VertexBufferBinding().setBuffer(mesh.vertices)};
   state.indexBuffer = nvrhi::IndexBufferBinding()
                           .setBuffer(mesh.indices)
                           .setFormat(Format::R32_UINT);
   commands->setGraphicsState(state);
   const DrawPush push{.first_instance = batch.first_instance,
-                      .cascade = cascade};
+                      .shadow_view = shadow_view};
   commands->setPushConstants(&push, sizeof(push));
   commands->drawIndexed(nvrhi::DrawArguments()
                             .setVertexCount(batch.index_count)

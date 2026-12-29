@@ -5,7 +5,7 @@
 float4 ShadowPosition(VertexInput input) {
   const float4 world = mul(FindInstance(input).world_from_object,
                            float4(input.position, 1));
-  return mul(frame.cascades[draw.cascade].clip_from_world, world);
+  return mul(shadow_views[draw.shadow_view].clip_from_world, world);
 }
 
 [shader("vertex")]

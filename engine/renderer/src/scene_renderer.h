@@ -13,6 +13,7 @@
 
 #include "draw_list.h"
 #include "gpu_assets.h"
+#include "local_shadows.h"
 #include "moengine/core/log.h"
 #include "moengine/renderer/render_scene.h"
 #include "scene_data.h"
@@ -55,9 +56,14 @@ class SceneRenderer {
   // Changes the lists to refer to places in SceneBuffers::instance_ids.
   void WriteInstances(nvrhi::ICommandList* commands, const RenderScene& scene,
                       std::span<DrawList* const> lists);
-  void WriteLights(nvrhi::ICommandList* commands, const RenderScene& scene);
+  // `shadows` says how many lights there are.
+  void WriteLights(nvrhi::ICommandList* commands, const RenderScene& scene,
+                   const LocalShadows& shadows);
+  void WriteShadowViews(nvrhi::ICommandList* commands,
+                        const std::optional<SunShadows>& sun_shadows,
+                        const LocalShadows& local_shadows);
   void UpdateBindings(const GpuEnvironment& environment,
-                      nvrhi::ITexture* shadow_map);
+                      const ShadowPass::Maps& shadow_maps);
   void DrawBatches(nvrhi::ICommandList* commands,
                    std::span<const DrawBatch> batches);
 
@@ -69,6 +75,7 @@ class SceneRenderer {
   Logger& logger_;
   const uint32_t samples_;
   bool reported_lights_ = false;
+  bool reported_shadows_ = false;
 
   ShadowPass shadow_pass_;
   SceneBuffers buffers_;
@@ -79,7 +86,7 @@ class SceneRenderer {
   nvrhi::BindingLayoutHandle frame_layout_;
   nvrhi::BindingSetHandle frame_bindings_;
   // What frame_bindings_ was made for.
-  std::array<nvrhi::ResourceHandle, 5> bound_;
+  std::array<nvrhi::ResourceHandle, 7> bound_;
 
   std::array<nvrhi::GraphicsPipelineHandle, 12> scene_pipelines_;
   nvrhi::GraphicsPipelineHandle sky_pipeline_;
