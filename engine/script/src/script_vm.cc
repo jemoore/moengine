@@ -87,6 +87,7 @@ class ScriptVm::Impl {
   Impl(const FunctionRegistry& functions, Options options) {
     MO_CHECK(options.logger, "a logger is required");
     state_.logger = options.logger;
+    state_.functions = &functions;
     state_.load_module = std::move(options.load_module);
     state_.memory_limit = options.memory_limit;
     state_.instruction_limit = options.instruction_limit;
@@ -101,17 +102,25 @@ class ScriptVm::Impl {
     OpenLibraries(lua, options.seed);
     OpenBoxes(lua);
     for (const auto& [name, info] : functions.functions()) {
-      PushModule(info.module);
+      PushModule(lua, info.module);
+      lua_pushlstring(lua, info.name.data(), info.name.size());
       // The registry outlives this, and std::map does not move its elements.
       lua_pushlightuserdata(lua, const_cast<ScriptFunctionInfo*>(&info));
       lua_pushcclosure(lua, &CallSafely<CallRegistered>, 1);
-      SetFieldAndPop(info.name);
+      lua_rawset(lua, -3);
+      lua_pop(lua, 1);
     }
     for (const auto& [name, info] : functions.constants()) {
-      PushModule(info.module);
+      PushModule(lua, info.module);
+      lua_pushlstring(lua, info.name.data(), info.name.size());
       const Status status = PushValue(lua, info.value);
       MO_CHECK(status.ok(), status.ToString());
-      SetFieldAndPop(info.name);
+      lua_rawset(lua, -3);
+      lua_pop(lua, 1);
+    }
+    for (const auto& [name, info] : functions.properties()) {
+      PushModule(lua, info.module);
+      lua_pop(lua, 1);
     }
     CloseGlobals(lua);
   }
@@ -124,15 +133,17 @@ class ScriptVm::Impl {
   Impl& operator=(const Impl&) = delete;
 
   StatusOr<ScriptValue> Run(std::string_view source, std::string_view name) {
-    lua_State* const lua = state_.lua;
-    MO_RETURN_IF_ERROR(MakeRoom(1));
-    const std::string chunk = "@" + std::string(name);
-    const bool previous = std::exchange(state_.limit_memory, true);
-    const int result =
-        luaL_loadbufferx(lua, source.data(), source.size(), chunk.c_str(), "t");
-    state_.limit_memory = previous;
-    if (result != LUA_OK) return PopError(result);
+    MO_RETURN_IF_ERROR(PushChunk(source, name));
     return Execute(0);
+  }
+
+  StatusOr<ScriptFunction> Load(std::string_view source,
+                                std::string_view name) {
+    MO_RETURN_IF_ERROR(PushChunk(source, name));
+    const StatusOr<ScriptValue> value = ReadValue(state_.lua, -1);
+    lua_pop(state_.lua, 1);
+    MO_RETURN_IF_ERROR(value.status());
+    return std::get<ScriptFunction>(*value);
   }
 
   StatusOr<ScriptValue> Call(const ScriptFunction& function,
@@ -166,6 +177,18 @@ class ScriptVm::Impl {
       return OkStatus();
     }
     return Status(StatusCode::kResourceExhausted, "too many nested calls");
+  }
+
+  // Compiles a file, and pushes it as a function.
+  Status PushChunk(std::string_view source, std::string_view name) {
+    lua_State* const lua = state_.lua;
+    MO_RETURN_IF_ERROR(MakeRoom(1));
+    const std::string chunk = "@" + std::string(name);
+    const bool previous = std::exchange(state_.limit_memory, true);
+    const int result =
+        luaL_loadbufferx(lua, source.data(), source.size(), chunk.c_str(), "t");
+    state_.limit_memory = previous;
+    return result == LUA_OK ? OkStatus() : PopError(result);
   }
 
   // Calls the function below `count` arguments, and takes all of them off.
@@ -211,22 +234,6 @@ class ScriptVm::Impl {
     return Status(StatusCode::kFailedPrecondition, std::move(message));
   }
 
-  // Pushes the global table with this name, which it creates if necessary.
-  void PushModule(const std::string& name) {
-    lua_State* const lua = state_.lua;
-    if (lua_getglobal(lua, name.c_str()) == LUA_TTABLE) return;
-    lua_pop(lua, 1);
-    lua_newtable(lua);
-    lua_pushvalue(lua, -1);
-    lua_setglobal(lua, name.c_str());
-  }
-
-  // Sets it to what is on top of the stack, in the table below, and pops both.
-  void SetFieldAndPop(const std::string& name) {
-    lua_setfield(state_.lua, -2, name.c_str());
-    lua_pop(state_.lua, 1);
-  }
-
   VmState state_;
 };
 
@@ -238,6 +245,11 @@ ScriptVm::~ScriptVm() = default;
 StatusOr<ScriptValue> ScriptVm::Run(std::string_view source,
                                     std::string_view name) {
   return impl_->Run(source, name);
+}
+
+StatusOr<ScriptFunction> ScriptVm::Load(std::string_view source,
+                                        std::string_view name) {
+  return impl_->Load(source, name);
 }
 
 StatusOr<ScriptValue> ScriptVm::Call(const ScriptFunction& function,

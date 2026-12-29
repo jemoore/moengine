@@ -79,15 +79,6 @@ void RegisterVectors(FunctionRegistry& f) {
   f.AddConstant("Vec3.left", "(-1, 0, 0)", Vec3(-1, 0, 0));
 }
 
-// Nothing if the directions are zero or along the same line.
-std::optional<Quat> LookRotation(const Vec3& forward, const Vec3& up) {
-  const Vec3 back = -Normalized(forward);
-  const Vec3 right = glm::cross(Normalized(up), back);
-  if (!(glm::length(right) > 1e-6f)) return std::nullopt;
-  const Vec3 x = glm::normalize(right);
-  return glm::normalize(glm::quat_cast(Mat3(x, glm::cross(back, x), back)));
-}
-
 void RegisterRotations(FunctionRegistry& f) {
   f.Add("Quat.new", {"x", "y", "z", "w"},
         "A rotation from the four numbers of a quaternion. Usually one of the "

@@ -55,29 +55,84 @@ void FunctionRegistry::Insert(
              "there must be a value for each parameter");
     return implementation(described, arguments);
   };
+  CheckNameIsFree(info.module, info.name);
   std::string name = info.FullName();
-  // Both are called in the same way, so they share their names.
-  const std::string other =
-      info.module + (info.is_method ? "." : ":") + info.name;
-  MO_CHECK(!functions_.contains(other) && !constants_.contains(name),
-           "the name is taken");
-  const bool added =
-      functions_.emplace(std::move(name), std::move(info)).second;
-  MO_CHECK(added, "the name is taken");
+  functions_.emplace(std::move(name), std::move(info));
+}
+
+// Scripts reach everything as a field, so the names must differ.
+void FunctionRegistry::CheckNameIsFree(const std::string& module,
+                                       const std::string& name) const {
+  for (const char* const separator : {".", ":"}) {
+    std::string full = module;
+    full += separator;
+    full += name;
+    MO_CHECK(!functions_.contains(full) && !constants_.contains(full) &&
+                 !properties_.contains(full),
+             "the name is taken");
+  }
+}
+
+void FunctionRegistry::AddPropertyImpl(std::string_view name,
+                                       std::string_view doc, Implementation get,
+                                       Implementation set,
+                                       ScriptParameter type) {
+  const ScriptFunctionInfo parts = Describe(name, doc);
+  CheckNameIsFree(parts.module, parts.name);
+  std::vector<ScriptParameter> parameters;
+  if (parts.is_method) {
+    parameters.push_back({.name = "self", .type = parts.module});
+  }
+  ScriptPropertyInfo info{.module = parts.module,
+                          .name = parts.name,
+                          .is_method = parts.is_method,
+                          .doc = parts.doc,
+                          .type = type.type,
+                          .can_be_nil = type.optional};
+  info.get = [parameters,
+              get = std::move(get)](std::span<const ScriptValue> arguments) {
+    return get(parameters, arguments);
+  };
+  if (set) {
+    type.name = "value";
+    parameters.push_back(std::move(type));
+    info.set = [parameters,
+                set = std::move(set)](std::span<const ScriptValue> arguments) {
+      return set(parameters, arguments);
+    };
+  }
+  properties_.emplace(name, std::move(info));
+}
+
+void FunctionRegistry::SetFieldAccess(std::string_view type,
+                                      ScriptFieldAccess access) {
+  MO_CHECK(access.get && access.set, "both functions are required");
+  field_access_.insert_or_assign(std::string(type), std::move(access));
+}
+
+const ScriptPropertyInfo* FunctionRegistry::FindProperty(
+    std::string_view module, bool is_method, std::string_view name) const {
+  std::string full(module);
+  full += is_method ? ':' : '.';
+  full += name;
+  const auto it = properties_.find(full);
+  return it == properties_.end() ? nullptr : &it->second;
+}
+
+const ScriptFieldAccess* FunctionRegistry::FindFieldAccess(
+    std::string_view type) const {
+  const auto it = field_access_.find(type);
+  return it == field_access_.end() ? nullptr : &it->second;
 }
 
 void FunctionRegistry::InsertConstant(std::string_view name,
                                       std::string_view doc, ScriptValue value) {
   const ScriptFunctionInfo parts = Describe(name, doc);
-  MO_CHECK(!functions_.contains(name), "the name is taken");
-  const bool added =
-      constants_
-          .emplace(name, ScriptConstantInfo{.module = parts.module,
-                                            .name = parts.name,
-                                            .doc = parts.doc,
-                                            .value = std::move(value)})
-          .second;
-  MO_CHECK(added, "the name is taken");
+  CheckNameIsFree(parts.module, parts.name);
+  constants_.emplace(name, ScriptConstantInfo{.module = parts.module,
+                                              .name = parts.name,
+                                              .doc = parts.doc,
+                                              .value = std::move(value)});
 }
 
 }  // namespace moengine

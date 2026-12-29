@@ -12,25 +12,41 @@
 #include <vector>
 
 #include "moengine/core/math.h"
+#include "moengine/reflect/type_info.h"
 #include "moengine/scene/entity.h"
 
 namespace moengine {
 
-// A function of a script. Copies refer to the same one, which exists as long as
-// any of them does. ScriptVm::Call runs it, and fails once its ScriptVm is
-// gone.
-class ScriptFunction {
+// Something that belongs to a script. Copies refer to the same one, which
+// exists as long as any of them does. Only for use with the same ScriptVm.
+template <typename Tag>
+class ScriptReference {
  public:
-  // Only for ScriptVm. The deleter of `reference` lets go of the function.
-  explicit ScriptFunction(std::shared_ptr<const int> reference)
+  // Only for ScriptVm. The deleter of `reference` lets go of the target.
+  explicit ScriptReference(std::shared_ptr<const int> reference)
       : reference_(std::move(reference)) {}
   const std::shared_ptr<const int>& reference() const { return reference_; }
 
-  friend bool operator==(const ScriptFunction&,
-                         const ScriptFunction&) = default;
+  friend bool operator==(const ScriptReference&,
+                         const ScriptReference&) = default;
 
  private:
   std::shared_ptr<const int> reference_;  // Never null.
+};
+
+// ScriptVm::Call runs it.
+using ScriptFunction = ScriptReference<struct ScriptFunctionTag>;
+
+// A table with a metatable, such as an instance of a class. Other tables are
+// copied.
+using ScriptObject = ScriptReference<struct ScriptObjectTag>;
+
+// A component of an entity, which may no longer exist.
+struct ComponentRef {
+  Entity entity = kNullEntity;
+  const StructInfo* type = nullptr;  // Never null.
+
+  friend bool operator==(const ComponentRef&, const ComponentRef&) = default;
 };
 
 struct ScriptValue;
@@ -59,8 +75,8 @@ bool operator==(const ScriptTable& a, const ScriptTable& b);
 
 struct ScriptValue
     : std::variant<std::monostate, bool, int64_t, double, std::string, Vec2,
-                   Vec3, Vec4, Quat, Color, Entity, ScriptFunction, ScriptList,
-                   ScriptTable> {
+                   Vec3, Vec4, Quat, Color, Entity, ComponentRef,
+                   ScriptFunction, ScriptObject, ScriptList, ScriptTable> {
   using Variant = variant;
   using Variant::Variant;
   // Not a bool, which a pointer would otherwise become.
@@ -76,7 +92,8 @@ struct ScriptField {
   friend bool operator==(const ScriptField&, const ScriptField&) = default;
 };
 
-// For messages, such as "nil", "number" or "Vec3".
+// For messages, such as "nil", "number", "Vec3" or, for a component,
+// "Transform".
 std::string_view TypeNameOf(const ScriptValue& value);
 
 }  // namespace moengine

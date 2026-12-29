@@ -70,6 +70,9 @@ class ScriptVm {
   // was reached.
   StatusOr<ScriptValue> Run(std::string_view source, std::string_view name);
 
+  // The same, but only compiles the file. Calling the function runs it.
+  StatusOr<ScriptFunction> Load(std::string_view source, std::string_view name);
+
   // Calls a function that came from this VM. Errors are as for Run.
   StatusOr<ScriptValue> Call(const ScriptFunction& function,
                              std::span<const ScriptValue> arguments);

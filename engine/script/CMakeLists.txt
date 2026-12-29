@@ -1,15 +1,18 @@
 moengine_add_module(
   script
   SOURCES
+  src/component_fields.cc
   src/function_registry.cc
   src/lua_stack.cc
   src/math_functions.cc
   src/sandbox.cc
+  src/scene_functions.cc
   src/script_value.cc
   src/script_vm.cc
   TESTS
   tests/function_registry_test.cc
   tests/math_functions_test.cc
+  tests/scene_functions_test.cc
   tests/script_vm_test.cc
   DEPENDS
   moengine::core

@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <limits>
+#include <optional>
 
 namespace moengine {
 namespace {
@@ -156,6 +157,21 @@ TEST(AabbTest, TransformCoversRotatedBox) {
   ExpectNear(result.min, {5 - diagonal, -1, -diagonal});
   ExpectNear(result.max, {5 + diagonal, 1, diagonal});
   EXPECT_TRUE(TransformAabb(Aabb(), Mat4(1.0f)).IsEmpty());
+}
+
+TEST(MathTest, LookRotation) {
+  const std::optional<Quat> right = LookRotation(Vec3(5, 0, 0), kWorldUp);
+  ASSERT_TRUE(right.has_value());
+  EXPECT_LT(glm::distance(*right * kWorldForward, Vec3(1, 0, 0)), 1e-5f);
+  EXPECT_LT(glm::distance(*right * kWorldUp, kWorldUp), 1e-5f);
+  // `up` need not be at a right angle.
+  const std::optional<Quat> down = LookRotation(Vec3(1, -1, 0), kWorldUp);
+  ASSERT_TRUE(down.has_value());
+  EXPECT_LT(glm::distance(*down * kWorldUp, glm::normalize(Vec3(1, 1, 0))),
+            1e-5f);
+  EXPECT_FALSE(LookRotation(Vec3(0), kWorldUp));
+  EXPECT_FALSE(LookRotation(kWorldForward, Vec3(0)));
+  EXPECT_FALSE(LookRotation(-kWorldUp, kWorldUp));
 }
 
 }  // namespace

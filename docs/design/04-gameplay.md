@@ -123,7 +123,9 @@ A script file returns a table, which acts as a class. Each `Script` component en
 - Lua reports errors by jumping out of C code, which skips C++ destructors. Bound functions therefore never call a raising Lua function directly. They read arguments with non-raising checks and return `StatusOr`; a single wrapper raises the Lua error after all C++ objects are gone. Only a few files of the `script` module may include Lua's headers, which `tools/check_layers.py` enforces.
 - Vectors, rotations and colors are values whose fields cannot be changed. `entity.Transform.position.x = 5` would otherwise change a copy without effect; now it says what to do instead.
 - Entities in Lua are checked handles. Using a destroyed one raises "entity was destroyed", never a crash. `entity:is_valid()` tests it.
-- Component access goes by entity and field on each use; Lua never holds a pointer to component memory.
+- Component access goes by entity and field on each use; Lua never holds a pointer to component memory. Writes go through `SetFields`, with its checks for type and range. A release build needs about 0.14 µs to read a field and 0.35 µs to write one.
+- Lists and tables are copied between Lua and C++, so changing `entity.Name.tags[1]` needs an assignment of the whole list. Tables with a metatable, such as script instances, are passed by reference.
+- Entities that scripts create get the same IDs in each run.
 - Reloading a script keeps each instance's `self` data and swaps its functions. If the new file has an error, the old one stays.
 
 ## 7. Lua API
@@ -134,8 +136,8 @@ The reference in `docs/reference/lua.md` and type stubs for editor autocompletio
 |---|---|
 | `Scene` | `create(name, parent?)`, `spawn(prefab, options?)`, `find(name)`, `find_all_with_tag(tag)`, `find_all_with(component)`, `load(scene)`, `reload()`, `current()` |
 | Entity | `destroy()`, `is_valid()`, `id()`, `name`, `add(component, values?)`, `remove(component)`, `has(component)`, `get(component)`, `parent()`, `set_parent(entity, keep_world?)`, `children()`, `has_tag(tag)`, `add_tag(tag)`, `remove_tag(tag)`, `script(name)` |
-| Component | read and write any registered field: `entity.PointLight.intensity = 5` |
-| `Transform` | `world_position`, `world_rotation`, `forward()`, `right()`, `up()`, `translate(v)`, `rotate(axis, degrees)`, `look_at(target, options?)`, `euler` |
+| Component | read and write any registered field: `entity.PointLight.intensity = 5`; `entity()` |
+| `Transform` | `world_position`, `world_rotation`, `forward()`, `right()`, `up()`, `translate(v)`, `rotate(axis, degrees)`, `look_at(target, up?)`, `euler` |
 | `RigidBody` | `velocity`, `angular_velocity`, `add_force(v, point?)`, `add_impulse(v, point?)`, `add_torque(v)`, `move_kinematic(position, rotation?)`, `sleep()`, `wake()` |
 | `CharacterController` | `move(velocity)`, `velocity()`, `is_grounded()`, `ground_normal()` |
 | `Physics` | `raycast(origin, direction, distance, options?)`, `raycast_all(…)`, `sphere_cast(…)`, `overlap_box(…)`, `overlap_sphere(…)`, `gravity`, `set_layer_collision(a, b, enabled)` |

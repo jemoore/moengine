@@ -83,6 +83,15 @@ struct ScriptType<ScriptFunction> : DirectScriptType<ScriptFunction> {
 };
 
 template <>
+struct ScriptType<ScriptObject> : DirectScriptType<ScriptObject> {
+  static std::string Name() { return "object"; }
+};
+template <>
+struct ScriptType<ComponentRef> : DirectScriptType<ComponentRef> {
+  static std::string Name() { return "Component"; }
+};
+
+template <>
 struct ScriptType<ScriptTable> {
   static std::string Name() { return "table"; }
   static std::optional<ScriptTable> From(const ScriptValue& value) {
@@ -161,11 +170,11 @@ struct ScriptType<std::vector<T>> {
     }
     return result;
   }
-  static ScriptValue To(std::vector<T> values) {
+  static ScriptValue To(const std::vector<T>& values) {
     ScriptList list;
     list.reserve(values.size());
-    for (T& value : values) {
-      list.push_back(ScriptType<T>::To(std::move(value)));
+    for (const T& value : values) {
+      list.push_back(ScriptType<T>::To(value));
     }
     return ScriptValue(std::move(list));
   }
@@ -214,6 +223,35 @@ struct ScriptFunctionInfo {
   }
 };
 
+// A value that is read and written like a field, but computed.
+struct ScriptPropertyInfo {
+  std::string module;
+  std::string name;
+  // Whether it belongs to a value, as in `entity.name`, or to the module, as in
+  // `Time.scale`.
+  bool is_method = false;
+  std::string doc;
+  std::string type;
+  bool can_be_nil = false;
+
+  // As in ScriptFunctionInfo. The first argument is the value it belongs to, if
+  // any, and the last one of `set` is the new value.
+  std::function<StatusOr<ScriptValue>(std::span<const ScriptValue>)> get;
+  std::function<StatusOr<ScriptValue>(std::span<const ScriptValue>)>
+      set;  // Null if it cannot be changed.
+};
+
+// Fields that are only known while the program runs, such as the components of
+// an entity. Used for names that are neither functions nor properties.
+struct ScriptFieldAccess {
+  std::function<StatusOr<ScriptValue>(const ScriptValue& object,
+                                      std::string_view name)>
+      get;
+  std::function<Status(const ScriptValue& object, std::string_view name,
+                       const ScriptValue& value)>
+      set;
+};
+
 struct ScriptConstantInfo {
   std::string module;
   std::string name;
@@ -239,11 +277,11 @@ struct ResultOf<Status> {
 };
 
 template <typename T>
-inline constexpr bool kIsOptional = false;
+inline constexpr bool kCanBeNil = false;
 template <typename T>
-inline constexpr bool kIsOptional<std::optional<T>> = true;
+inline constexpr bool kCanBeNil<std::optional<T>> = true;
 template <>
-inline constexpr bool kIsOptional<ScriptValue> = true;
+inline constexpr bool kCanBeNil<ScriptValue> = true;
 
 template <typename F>
 struct Signature : Signature<decltype(&F::operator())> {};
@@ -286,30 +324,45 @@ class FunctionRegistry {
       (info.parameters.push_back(
            {.type = ScriptType<std::tuple_element_t<I, Parameters>>::Name(),
             .optional =
-                internal::kIsOptional<std::tuple_element_t<I, Parameters>>}),
+                internal::kCanBeNil<std::tuple_element_t<I, Parameters>>}),
        ...);
     }(std::make_index_sequence<kCount>());
     using Result = internal::ResultOf<
         typename internal::Signature<Function>::Result>::Type;
     if constexpr (!std::is_void_v<Result>) {
       info.returns = ScriptType<Result>::Name();
-      info.can_return_nil = internal::kIsOptional<Result>;
+      info.can_return_nil = internal::kCanBeNil<Result>;
     }
-    // `described` is a copy, so that messages can name the parameters.
-    Insert(std::move(info), parameters,
-           [function = std::move(function)](
-               const std::vector<ScriptParameter>& described,
-               std::span<const ScriptValue> arguments) {
-             return Invoke(function, described, arguments,
-                           std::make_index_sequence<kCount>());
-           });
+    Insert(std::move(info), parameters, MakeCall(std::move(function)));
   }
+
+  // Adds a property named "Module.name" or "Type:name". `get` takes the value
+  // that it belongs to, if any, and `set` also the new value.
+  template <typename Get, typename Set>
+  void AddProperty(std::string_view name, std::string_view doc, Get get,
+                   Set set) {
+    AddPropertyImpl(name, doc, MakeCall(std::move(get)),
+                    MakeCall(std::move(set)), TypeOfResult<Get>());
+  }
+  template <typename Get>
+  void AddProperty(std::string_view name, std::string_view doc, Get get) {
+    AddPropertyImpl(name, doc, MakeCall(std::move(get)), nullptr,
+                    TypeOfResult<Get>());
+  }
+
+  // For all values of a type, which is "Entity" or "Component".
+  void SetFieldAccess(std::string_view type, ScriptFieldAccess access);
 
   // Adds a value named "Module.name".
   template <typename T>
   void AddConstant(std::string_view name, std::string_view doc, T value) {
     InsertConstant(name, doc, ScriptType<T>::To(std::move(value)));
   }
+
+  const ScriptPropertyInfo* FindProperty(std::string_view module,
+                                         bool is_method,
+                                         std::string_view name) const;
+  const ScriptFieldAccess* FindFieldAccess(std::string_view type) const;
 
   // By full name.
   const std::map<std::string, ScriptFunctionInfo, std::less<>>& functions()
@@ -320,10 +373,40 @@ class FunctionRegistry {
       const {
     return constants_;
   }
+  const std::map<std::string, ScriptPropertyInfo, std::less<>>& properties()
+      const {
+    return properties_;
+  }
 
  private:
   using Implementation = std::function<StatusOr<ScriptValue>(
       const std::vector<ScriptParameter>&, std::span<const ScriptValue>)>;
+
+  // The parameters are for messages.
+  template <typename Function>
+  static Implementation MakeCall(Function function) {
+    using Parameters = internal::Signature<Function>::Parameters;
+    return [function = std::move(function)](
+               const std::vector<ScriptParameter>& described,
+               std::span<const ScriptValue> arguments) {
+      return Invoke(function, described, arguments,
+                    std::make_index_sequence<std::tuple_size_v<Parameters>>());
+    };
+  }
+
+  template <typename Function>
+  static ScriptParameter TypeOfResult() {
+    using Result = internal::ResultOf<
+        typename internal::Signature<Function>::Result>::Type;
+    return {.type = ScriptType<Result>::Name(),
+            .optional = internal::kCanBeNil<Result>};
+  }
+
+  void AddPropertyImpl(std::string_view name, std::string_view doc,
+                       Implementation get, Implementation set,
+                       ScriptParameter type);
+  void CheckNameIsFree(const std::string& module,
+                       const std::string& name) const;
 
   template <typename Function, size_t... I>
   static StatusOr<ScriptValue> Invoke(
@@ -372,6 +455,8 @@ class FunctionRegistry {
 
   std::map<std::string, ScriptFunctionInfo, std::less<>> functions_;
   std::map<std::string, ScriptConstantInfo, std::less<>> constants_;
+  std::map<std::string, ScriptPropertyInfo, std::less<>> properties_;
+  std::map<std::string, ScriptFieldAccess, std::less<>> field_access_;
 };
 
 }  // namespace moengine

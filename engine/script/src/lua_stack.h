@@ -32,6 +32,7 @@ extern "C" {
 
 #include "moengine/core/log.h"
 #include "moengine/core/status.h"
+#include "moengine/script/function_registry.h"
 #include "moengine/script/script_value.h"
 #include "moengine/script/script_vm.h"
 
@@ -44,13 +45,22 @@ extern "C" {
 namespace moengine {
 
 // The types that Lua sees as userdata.
-enum class BoxKind : uint8_t { kVec2, kVec3, kVec4, kQuat, kColor, kEntity };
-inline constexpr size_t kBoxKindCount = 6;
+enum class BoxKind : uint8_t {
+  kVec2,
+  kVec3,
+  kVec4,
+  kQuat,
+  kColor,
+  kEntity,
+  kComponent
+};
+inline constexpr size_t kBoxKindCount = 7;
 
 struct VmState {
   // The state of the main program, or of the coroutine that runs now.
   lua_State* lua = nullptr;
   Logger* logger = nullptr;
+  const FunctionRegistry* functions = nullptr;
   ScriptVm::ModuleLoader load_module;
 
   size_t memory_used = 0;
@@ -135,8 +145,12 @@ Status PushValue(lua_State* lua, const ScriptValue& value);
 // The text at `index`, or nothing if it is not a string.
 std::optional<std::string_view> ReadString(lua_State* lua, int index);
 
-// Creates the metatables of userdata, and a global table for each type.
+// Creates the metatables of userdata.
 void OpenBoxes(lua_State* lua);
+
+// Pushes the table with the functions of a module or type, which it creates as
+// a global variable if necessary.
+void PushModule(lua_State* lua, std::string_view name);
 
 // Counts instructions, and stops the script at the limit. Starts in `lua` and
 // the coroutines that it creates.
