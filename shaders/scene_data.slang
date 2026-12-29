@@ -1,0 +1,103 @@
+// What the passes that draw objects have in common. The structures are those of
+// scene_renderer.cc and gpu_assets.cc.
+
+#ifndef SCENE_DATA_SLANG
+#define SCENE_DATA_SLANG
+
+static const uint kMaxDirectionalLights = 4;
+static const uint kShadowCascades = 4;
+
+struct DirectionalLight {
+  float4 to_light;     // xyz
+  float4 illuminance;  // rgb
+};
+
+struct ShadowCascade {
+  float4x4 clip_from_world;
+  float blend_start;
+  float end;
+  float texel_size;
+  float depth_range;
+};
+
+struct Frame {
+  float4x4 clip_from_world;
+  float4x4 world_from_view;
+  float4 view_scale;   // xy: tangent of half the field of view, or 0.
+  float4 environment;  // Intensity, sine and cosine of the rotation, exposure.
+  float4 diffuse[9];   // rgb
+  DirectionalLight directional_lights[kMaxDirectionalLights];
+  uint4 counts;  // Directional lights, local lights, 1 if orthographic.
+  ShadowCascade cascades[kShadowCascades];
+  int shadowed_light;  // In directional_lights. -1 for none.
+  float light_radius;  // Tangent of half the angle that the light covers.
+  float shadow_bias;   // In texels.
+  float unused;
+};
+
+struct Instance {
+  float4x4 world_from_object;
+  // 3x3. The last column is the winding, 1 or -1, and 1 to receive shadows.
+  float4x4 normal_from_object;
+};
+
+struct TextureTransform {
+  float4 rows[2];  // xyz: a row of the matrix. w of the first: UV set.
+};
+
+struct Material {
+  float4 base_color;
+  float4 emissive;  // rgb
+  float metallic;
+  float roughness;
+  float normal_strength;
+  float occlusion_strength;
+  float alpha_cutoff;
+  uint has_normal_texture;
+  uint is_unlit;
+  uint is_blended;
+  TextureTransform transforms[5];
+};
+
+struct DrawPush {
+  uint first_instance;
+  uint cascade;  // Only when drawing shadow maps.
+};
+[[vk::push_constant]] ConstantBuffer<DrawPush> draw;
+ConstantBuffer<Frame> frame : register(b1);
+StructuredBuffer<Instance> instances : register(t0);
+// Which instance to draw, for each draw one after the other.
+StructuredBuffer<uint> instance_ids : register(t1);
+
+ConstantBuffer<Material> material : register(b0, space1);
+Texture2D<float4> base_color_texture : register(t0, space1);
+SamplerState base_color_sampler : register(s0, space1);
+
+struct VertexInput {
+  float3 position : POSITION;
+  float3 normal : NORMAL;
+  float4 tangent : TANGENT;
+  float4 uv : TEXCOORD0;  // Both sets.
+  float4 color : COLOR;
+  uint instance : SV_VulkanInstanceID;
+};
+
+Instance FindInstance(VertexInput input) {
+  return instances[instance_ids[draw.first_instance + input.instance]];
+}
+
+// `uv` holds both sets. `slot` is the texture's number.
+float2 TextureUv(float4 uv, uint slot) {
+  const TextureTransform transform = material.transforms[slot];
+  const float3 chosen =
+      float3(transform.rows[0].w > 0.5 ? uv.zw : uv.xy, 1);
+  return float2(dot(transform.rows[0].xyz, chosen),
+                dot(transform.rows[1].xyz, chosen));
+}
+
+float4 BaseColor(float4 uv, float4 vertex_color) {
+  return material.base_color * vertex_color *
+         base_color_texture.Sample(base_color_sampler, TextureUv(uv, 0));
+}
+
+#endif

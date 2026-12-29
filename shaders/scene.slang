@@ -2,33 +2,13 @@
 
 #include "brdf.slang"
 #include "fullscreen.slang"
+#include "scene_data.slang"
+#include "shadow.slang"
 
-static const uint kMaxDirectionalLights = 4;
 static const float kSpecularLevels = 6;
 static const float kDielectricF0 = 0.04;
 
-// The structures below are those of scene_renderer.cc and gpu_assets.cc.
-
-struct DirectionalLight {
-  float4 to_light;     // xyz
-  float4 illuminance;  // rgb
-};
-
-struct Frame {
-  float4x4 clip_from_world;
-  float4x4 world_from_view;
-  float4 view_scale;   // xy: tangent of half the field of view, or 0.
-  float4 environment;  // Intensity, sine and cosine of the rotation, exposure.
-  float4 diffuse[9];   // rgb
-  DirectionalLight directional_lights[kMaxDirectionalLights];
-  uint4 counts;  // Directional lights, local lights, 1 if orthographic.
-};
-
-struct Instance {
-  float4x4 world_from_object;
-  float4x4 normal_from_object;  // 3x3. The last column is the winding, 1 or -1.
-};
-
+// The structure is that of scene_renderer.cc.
 struct LocalLight {
   float4 position_range;
   float4 intensity_is_spot;
@@ -36,58 +16,22 @@ struct LocalLight {
   float4 spot_scale;  // x: 1 / (cos_inner - cos_outer)
 };
 
-struct TextureTransform {
-  float4 rows[2];  // xyz: a row of the matrix. w of the first: UV set.
-};
-
-struct Material {
-  float4 base_color;
-  float4 emissive;  // rgb
-  float metallic;
-  float roughness;
-  float normal_strength;
-  float occlusion_strength;
-  float alpha_cutoff;
-  uint has_normal_texture;
-  uint is_unlit;
-  uint is_blended;
-  TextureTransform transforms[5];
-};
-
-struct DrawPush {
-  uint first_instance;
-};
-[[vk::push_constant]] ConstantBuffer<DrawPush> draw;
-ConstantBuffer<Frame> frame : register(b1);
-StructuredBuffer<Instance> instances : register(t0);
-StructuredBuffer<LocalLight> local_lights : register(t1);
-TextureCube<float4> sky_map : register(t2);
-TextureCube<float4> specular_map : register(t3);
-Texture2D<float2> brdf_table : register(t4);
+StructuredBuffer<LocalLight> local_lights : register(t2);
+TextureCube<float4> sky_map : register(t3);
+TextureCube<float4> specular_map : register(t4);
+Texture2D<float2> brdf_table : register(t5);
 SamplerState linear_sampler : register(s0);
 
-ConstantBuffer<Material> material : register(b0, space1);
-Texture2D<float4> base_color_texture : register(t0, space1);
 Texture2D<float4> metallic_roughness_texture : register(t1, space1);
 Texture2D<float4> normal_texture : register(t2, space1);
 Texture2D<float4> occlusion_texture : register(t3, space1);
 Texture2D<float4> emissive_texture : register(t4, space1);
-SamplerState base_color_sampler : register(s0, space1);
 SamplerState metallic_roughness_sampler : register(s1, space1);
 SamplerState normal_sampler : register(s2, space1);
 SamplerState occlusion_sampler : register(s3, space1);
 SamplerState emissive_sampler : register(s4, space1);
 
 // ---- Objects -------------------------------------------------------------
-
-struct VertexInput {
-  float3 position : POSITION;
-  float3 normal : NORMAL;
-  float4 tangent : TANGENT;
-  float4 uv : TEXCOORD0;  // Both sets.
-  float4 color : COLOR;
-  uint instance : SV_VulkanInstanceID;
-};
 
 struct VertexOutput {
   float4 position : SV_Position;
@@ -96,11 +40,12 @@ struct VertexOutput {
   float4 tangent : TANGENT;
   float4 uv : TEXCOORD0;
   float4 color : COLOR;
+  nointerpolation float receives_shadows : SHADOWS;
 };
 
 [shader("vertex")]
 VertexOutput SceneVs(VertexInput input) {
-  const Instance instance = instances[draw.first_instance + input.instance];
+  const Instance instance = FindInstance(input);
   const float4 world =
       mul(instance.world_from_object, float4(input.position, 1));
   const float winding = instance.normal_from_object[0][3];
@@ -113,14 +58,8 @@ VertexOutput SceneVs(VertexInput input) {
              input.tangent.w * winding);
   output.uv = input.uv;
   output.color = input.color;
+  output.receives_shadows = instance.normal_from_object[1][3];
   return output;
-}
-
-float2 TextureUv(VertexOutput input, uint slot) {
-  const TextureTransform transform = material.transforms[slot];
-  const float3 uv =
-      float3(transform.rows[0].w > 0.5 ? input.uv.zw : input.uv.xy, 1);
-  return float2(dot(transform.rows[0].xyz, uv), dot(transform.rows[1].xyz, uv));
 }
 
 float3 SafeNormalize(float3 v, float3 fallback) {
@@ -200,9 +139,7 @@ float3 ShadeLocalLight(Surface surface, float3 position, LocalLight light) {
 
 float4 ShadePixel(VertexOutput input, bool is_front, bool is_masked) {
   // Derivatives have to be taken before any pixel is left out.
-  const float4 base = material.base_color * input.color *
-                      base_color_texture.Sample(base_color_sampler,
-                                                TextureUv(input, 0));
+  const float4 base = BaseColor(input.uv, input.color);
   if (is_masked && base.a < material.alpha_cutoff) discard;
   const float alpha = material.is_blended != 0 ? base.a : 1;
   if (material.is_unlit != 0) return float4(base.rgb * alpha, alpha);
@@ -215,9 +152,10 @@ float4 ShadePixel(VertexOutput input, bool is_front, bool is_masked) {
                           float3(0, 1, 0));
   const float side = is_front ? 1 : -1;
   float3 normal = SafeNormalize(input.normal, to_eye) * side;
+  const float3 surface_normal = normal;
   if (material.has_normal_texture != 0) {
     float3 texel =
-        normal_texture.Sample(normal_sampler, TextureUv(input, 2)).xyz * 2 - 1;
+        normal_texture.Sample(normal_sampler, TextureUv(input.uv, 2)).xyz * 2 - 1;
     texel.xy *= material.normal_strength;
     const float3 tangent =
         input.tangent.xyz - normal * dot(normal, input.tangent.xyz);
@@ -230,7 +168,7 @@ float4 ShadePixel(VertexOutput input, bool is_front, bool is_masked) {
   }
 
   const float4 metallic_roughness = metallic_roughness_texture.Sample(
-      metallic_roughness_sampler, TextureUv(input, 1));
+      metallic_roughness_sampler, TextureUv(input.uv, 1));
   const float metallic = saturate(material.metallic * metallic_roughness.b);
   const float roughness =
       clamp(material.roughness * metallic_roughness.g, kMinRoughness, 1);
@@ -256,8 +194,14 @@ float4 ShadePixel(VertexOutput input, bool is_front, bool is_masked) {
 
   float3 light = 0;
   for (uint i = 0; i < frame.counts.x; ++i) {
-    light += frame.directional_lights[i].illuminance.rgb *
-             Shade(surface, frame.directional_lights[i].to_light.xyz);
+    float3 arriving = frame.directional_lights[i].illuminance.rgb *
+                      Shade(surface, frame.directional_lights[i].to_light.xyz);
+    if (int(i) == frame.shadowed_light && input.receives_shadows > 0 &&
+        any(arriving > 0)) {
+      arriving *= DirectionalShadow(input.world_position, surface_normal,
+                                    input.position.xy);
+    }
+    light += arriving;
   }
   for (uint i = 0; i < frame.counts.y; ++i) {
     light += ShadeLocalLight(surface, input.world_position, local_lights[i]);
@@ -281,12 +225,12 @@ float4 ShadePixel(VertexOutput input, bool is_front, bool is_masked) {
            reflection * metal_share, metallic);
   const float occlusion =
       1 + material.occlusion_strength *
-              (occlusion_texture.Sample(occlusion_sampler, TextureUv(input, 3))
+              (occlusion_texture.Sample(occlusion_sampler, TextureUv(input.uv, 3))
                    .r -
                1);
   light += ambient * frame.environment.x * occlusion;
   light += material.emissive.rgb *
-           emissive_texture.Sample(emissive_sampler, TextureUv(input, 4)).rgb;
+           emissive_texture.Sample(emissive_sampler, TextureUv(input.uv, 4)).rgb;
   // More would be infinite in the target, and spoil its neighbors.
   light = min(light * frame.environment.w, 65000);
   return float4(light * alpha, alpha);

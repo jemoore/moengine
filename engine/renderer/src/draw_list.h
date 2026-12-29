@@ -72,6 +72,13 @@ struct DrawView {
 DrawList BuildDrawList(std::span<const RenderObject> objects,
                        const DrawView& view, DrawSource& source);
 
+// What casts shadows, seen from a light. Everything is in `opaque`. Since only
+// depth matters there, materials that are not AlphaMode::kMask are all given as
+// material 0, and the sides of surfaces as if they did not matter. Blended
+// materials cast no shadow.
+DrawList BuildShadowList(std::span<const RenderObject> objects,
+                         const DrawView& view, DrawSource& source);
+
 // Whether `box`, in the space that `clip_from_box` starts from, may be visible.
 // Never wrong if it is, but may also return true for a box near a corner.
 bool MayBeVisible(const Aabb& box, const Mat4& clip_from_box);

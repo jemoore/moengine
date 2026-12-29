@@ -8,7 +8,7 @@
 | `Transform` | `position`, `rotation`, `scale` (local) |
 | `Camera` | `fov`, `near`, `projection`, `ortho_size`, `exposure`, `tonemapper`, `priority` |
 | `MeshRenderer` | `mesh`, `materials`, `overrides`, `visible`, `cast_shadows`, `receive_shadows` |
-| `DirectionalLight` | `color`, `intensity`, `angular_size`, `cast_shadows`, bias |
+| `DirectionalLight` | `color`, `intensity`, `angular_size`, `cast_shadows`, `shadow_distance`, `shadow_bias` |
 | `PointLight` | `color`, `intensity`, `range`, `cast_shadows` |
 | `SpotLight` | as `PointLight`, plus `inner_angle`, `outer_angle` |
 | `Environment` | `hdri`, `rotation`, `intensity`, `sky_visible`, SSAO settings |

@@ -13,6 +13,7 @@
 #include <memory>
 #include <numbers>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -96,6 +97,31 @@ EnvironmentMap MakeEnvironment(
           .specular = fill(kSpecularLevels)};
 }
 
+// One unit wide.
+Mesh Box() {
+  Mesh box;
+  for (int side = 0; side < 6; ++side) {
+    const Mat3 turn(QuatFromEulerDegrees(
+        side < 4 ? Vec3(0, static_cast<float>(side) * 90, 0)
+                 : Vec3(side == 4 ? 90 : -90, 0, 0)));
+    const auto first = static_cast<uint32_t>(box.vertices.size());
+    const Mesh quad = Quad();
+    for (Vertex vertex : quad.vertices) {
+      vertex.position = turn * (vertex.position + Vec3(0, 0, 0.5f));
+      vertex.normal = turn * vertex.normal;
+      vertex.tangent = Vec4(turn * Vec3(vertex.tangent), vertex.tangent.w);
+      box.vertices.push_back(vertex);
+    }
+    for (const uint32_t index : quad.indices) {
+      box.indices.push_back(first + index);
+    }
+  }
+  box.submeshes.push_back(
+      {.index_count = static_cast<uint32_t>(box.indices.size()),
+       .bounds = {.min = Vec3(-0.5f), .max = Vec3(0.5f)}});
+  return box;
+}
+
 class RendererTest : public testing::Test {
  protected:
   void SetUp() override {
@@ -108,6 +134,7 @@ class RendererTest : public testing::Test {
 
     quad_ = Add(EncodeMesh(Quad()));
     sphere_ = Add(EncodeMesh(Sphere()));
+    box_ = Add(EncodeMesh(Box()));
     EnvironmentMap white = MakeEnvironment([](const Vec3&) { return Vec3(1); });
     white.diffuse[0] = Vec3(1);
     white_ = Add(EncodeEnvironmentMap(white));
@@ -216,6 +243,7 @@ class RendererTest : public testing::Test {
   RenderScene scene_;
   AssetId quad_;
   AssetId sphere_;
+  AssetId box_;
   AssetId white_;
 };
 
@@ -723,6 +751,289 @@ TEST_F(RendererTest, RefusesWhatItCannotDraw) {
   scene_.camera.reset();
   EXPECT_EQ(renderer_->RenderImage(scene_, 10, 10).status().code(),
             StatusCode::kFailedPrecondition);
+}
+
+// The camera looks at a white wall at z = 0, two units wide and high.
+class ShadowTest : public RendererTest {
+ protected:
+  void SetUp() override {
+    RendererTest::SetUp();
+    if (!renderer_) return;
+    material_ = Add(Material{});
+    AddObject(quad_, material_);
+    // With this much light, the wall is white where nothing hides the light.
+    scene_.directional_lights = {
+        {.direction = {0, 0, -1}, .illuminance = Vec3(kPi), .angular_size = 0}};
+  }
+
+  static int Brightness(const Image& image, int x, int y) {
+    return image.at(x, y)[0];
+  }
+  // In the middle row, how many units of the wall are hidden, counting partly
+  // hidden places in proportion.
+  static float HiddenWidth(const Image& image) {
+    const float lit = Light(image, image.width - 1);
+    float hidden = 0;
+    for (int x = 0; x < image.width; ++x) hidden += 1 - Light(image, x) / lit;
+    return hidden * 2 / static_cast<float>(image.width);
+  }
+  static float Light(const Image& image, int x) {
+    const auto pixel = image.at(x, image.height / 2);
+    return LinearFromSrgb(Vec3(static_cast<float>(pixel[0]) / 255)).x;
+  }
+
+  AssetId material_;
+};
+
+TEST_F(ShadowTest, FallWhereTheyShould) {
+  // Comes from the upper right, at 45 degrees. The box is beside the view, one
+  // unit in front of the wall, so its shadow is one unit to the left and down.
+  scene_.directional_lights[0].direction = glm::normalize(Vec3(-1, -1, -1));
+  AddObject(box_, material_,
+            {.position = {1.5f, 1.25f, 1}, .scale = {0.5f, 0.5f, 0.001f}});
+  const Image image = Render(200);
+  // From 0.25 to 0.75, and from 0 to 0.5 units, with a small gap for the bias.
+  for (const auto& [x, y, hidden] :
+       {std::tuple(0.3f, 0.05f, true), std::tuple(0.7f, 0.05f, true),
+        std::tuple(0.3f, 0.45f, true), std::tuple(0.7f, 0.45f, true),
+        std::tuple(0.5f, 0.25f, true), std::tuple(0.2f, 0.25f, false),
+        std::tuple(0.8f, 0.25f, false), std::tuple(0.5f, -0.05f, false),
+        std::tuple(0.5f, 0.55f, false), std::tuple(-0.5f, -0.5f, false)}) {
+    const int value = Brightness(image, static_cast<int>((x + 1) * 100),
+                                 static_cast<int>((1 - y) * 100));
+    if (hidden) {
+      EXPECT_EQ(value, 0) << x << ", " << y;
+    } else {
+      EXPECT_GT(value, 150) << x << ", " << y;
+    }
+  }
+}
+
+TEST_F(ShadowTest, SurfacesDoNotShadowThemselves) {
+  // A large floor and round objects, near and far, must look the same with and
+  // without shadows wherever nothing is in the way.
+  scene_.objects.clear();
+  AddObject(quad_, material_).world_from_object = ComposeTrs(
+      {.rotation = QuatFromEulerDegrees({-90, 0, 0}), .scale = Vec3(1'000)});
+  scene_.camera = RenderCamera{
+      .view_from_world = glm::inverse(
+          ComposeTrs({.position = {30, 1.5f, -20},
+                      .rotation = QuatFromEulerDegrees({-20, 30, 0})})),
+      .settings = {.fov = 1.2f, .tonemapper = Tonemapper::kNone}};
+  for (const float angular_size : {0.0f, 0.0093f, 0.2f}) {
+    // From straight above to 3 degrees above the horizon.
+    for (const float height : {90.0f, 60.0f, 30.0f, 10.0f, 3.0f}) {
+      RenderDirectionalLight& light = scene_.directional_lights[0];
+      light.angular_size = angular_size;
+      light.direction = QuatFromEulerDegrees({-height, 70, 0}) * kWorldForward;
+      light.illuminance = Vec3(kPi / std::sin(glm::radians(height)) / 2);
+      light.cast_shadows = false;
+      const Image without = Render(128);
+      light.cast_shadows = true;
+      const Image with = Render(128);
+      int differences = 0;
+      for (size_t i = 0; i < with.pixels.size(); ++i) {
+        differences +=
+            std::abs(with.pixels[i][0] - without.pixels[i][0]) > 1 ? 1 : 0;
+      }
+      EXPECT_EQ(differences, 0) << height << " degrees, size " << angular_size;
+      EXPECT_GT(without.at(64, 100)[0], 100);
+    }
+  }
+}
+
+TEST_F(ShadowTest, GetSofterWithDistance) {
+  // Hides the left half of the wall. The light is 0.1 units wide at a distance
+  // of 1, so the edge of the shadow is as wide as a tenth of the distance.
+  constexpr float kAngle = 0.1f;
+  // Between the wall and what hides it from the light.
+  scene_.camera->view_from_world = ComposeTrs({.position = {0, 0, -0.3f}});
+  scene_.directional_lights[0].angular_size = kAngle;
+  RenderObject& blocker = AddObject(box_, material_);
+  for (const float distance : {0.5f, 2.0f, 4.0f}) {
+    blocker.world_from_object =
+        ComposeTrs({.position = {-5, 0, distance}, .scale = {10, 10, 0.001f}});
+    const Image image = Render(1024);
+    const float lit = Light(image, 1023);
+    int partly = 0;
+    for (int x = 0; x < image.width; ++x) {
+      const float light = Light(image, x) / lit;
+      partly += light > 0.02f && light < 0.98f ? 1 : 0;
+    }
+    const float width = static_cast<float>(partly) * 2 / 1024;
+    // Where little is hidden, few samples notice it, so the outermost part of
+    // the edge is lost.
+    EXPECT_GT(width, 0.6f * kAngle * distance) << distance;
+    EXPECT_LT(width, 1.2f * kAngle * distance + 0.03f) << distance;
+    // The middle of the edge stays where it is.
+    EXPECT_NEAR(HiddenWidth(image), 1, 0.02f + 0.02f * distance) << distance;
+  }
+}
+
+TEST_F(ShadowTest, StaySharpBesideFartherThings) {
+  // Hides the left half from close by, so that the edge is thin.
+  scene_.directional_lights[0].angular_size = 0.1f;
+  scene_.camera->view_from_world = ComposeTrs({.position = {0, 0, -0.15f}});
+  AddObject(box_, material_,
+            {.position = {-5, 0, 0.2f}, .scale = {10, 10, 0.001f}});
+  const Image alone = Render(512);
+  // Far away, and hides nothing at the edge, only what is farther right.
+  AddObject(box_, material_,
+            {.position = {5.22f, 0, 4}, .scale = {10, 10, 0.001f}});
+  const Image both = Render(512);
+  EXPECT_LT(Brightness(both, 500, 256), 10);
+  for (int x = 200; x < 258; ++x) {
+    EXPECT_NEAR(Light(both, x), Light(alone, x), 0.02f) << x;
+  }
+}
+
+TEST_F(ShadowTest, FadeOutAtTheirLastDistance) {
+  AddObject(box_, material_, {.position = {3, 0, 3}});
+  scene_.directional_lights[0].direction = glm::normalize(Vec3(-1, 0, -1));
+  // The wall is 5 meters away.
+  int previous = 255;
+  int between = 0;
+  for (int i = 0; i < 25; ++i) {
+    scene_.directional_lights[0].shadow_distance =
+        4.9f + 0.02f * static_cast<float>(i);
+    const int brightness = Brightness(Render(), 32, 32);
+    EXPECT_LE(brightness, previous);
+    between += brightness > 30 && brightness < 180 ? 1 : 0;
+    previous = brightness;
+  }
+  EXPECT_EQ(previous, 0);
+  EXPECT_GE(between, 3);
+}
+
+TEST_F(ShadowTest, FollowTheSettings) {
+  // Between the light and the wall, but not between the camera and the wall:
+  // the light comes from the right.
+  scene_.directional_lights[0].direction = glm::normalize(Vec3(-1, 0, -1));
+  const RenderObject blocker{.mesh = box_,
+                             .materials = {material_},
+                             .world_from_object = ComposeTrs(
+                                 {.position = {3, 0, 3}, .scale = Vec3(1)})};
+  const auto is_hidden = [&] { return Brightness(Render(), 32, 32) < 100; };
+  EXPECT_FALSE(is_hidden());
+  scene_.objects.push_back(blocker);
+  EXPECT_TRUE(is_hidden());
+
+  scene_.objects[1].cast_shadows = false;
+  EXPECT_FALSE(is_hidden());
+  scene_.objects[1].cast_shadows = true;
+  scene_.objects[0].receive_shadows = false;
+  EXPECT_FALSE(is_hidden());
+  scene_.objects[0].receive_shadows = true;
+  RenderDirectionalLight& light = scene_.directional_lights[0];
+  light.cast_shadows = false;
+  EXPECT_FALSE(is_hidden());
+  light.cast_shadows = true;
+  light.shadow_distance = 4;  // The wall is 5 meters away.
+  EXPECT_FALSE(is_hidden());
+  light.shadow_distance = 100;
+  EXPECT_TRUE(is_hidden());
+
+  // The first light that casts shadows has them, the others shine through.
+  const RenderDirectionalLight shadowed = light;
+  scene_.directional_lights = {shadowed, shadowed};
+  scene_.directional_lights[0].cast_shadows = false;
+  scene_.directional_lights[0].illuminance = {kPi, 0, 0};
+  scene_.directional_lights[1].illuminance = {0, kPi, 0};
+  const Image image = Render();
+  EXPECT_GT(image.at(32, 32)[0], 100);
+  EXPECT_EQ(image.at(32, 32)[1], 0);
+}
+
+TEST_F(ShadowTest, DependOnTheMaterial) {
+  scene_.directional_lights[0].direction = glm::normalize(Vec3(-1, 0, -1));
+  AddObject(quad_, material_, {.position = {3, 0, 3}, .scale = Vec3(2)});
+  const auto hidden_by = [&](const Material& material) {
+    scene_.objects[1].materials = {Add(material)};
+    const Image image = Render();
+    // The left and the right half.
+    return std::pair(Brightness(image, 20, 32) < 100,
+                     Brightness(image, 44, 32) < 100);
+  };
+  EXPECT_EQ(hidden_by({}), std::pair(true, true));
+  // Glass lets light through.
+  EXPECT_EQ(hidden_by({.alpha_mode = AlphaMode::kBlend}),
+            std::pair(false, false));
+  // Holes in a texture are holes in the shadow.
+  Material fence{.alpha_mode = AlphaMode::kMask};
+  fence.base_color_texture =
+      AddTexture(2, {{255, 255, 255, 255}, {255, 255, 255, 0}});
+  EXPECT_EQ(hidden_by(fence), std::pair(true, false));
+  fence.base_color.a = 0.4f;
+  EXPECT_EQ(hidden_by(fence), std::pair(false, false));
+
+  // Also if the light sees the back of a surface that has only a front.
+  scene_.objects[1].world_from_object =
+      ComposeTrs({.position = {3, 0, 3},
+                  .rotation = QuatFromEulerDegrees({0, 180, 0}),
+                  .scale = Vec3(2)});
+  EXPECT_EQ(hidden_by({}), std::pair(true, true));
+}
+
+TEST_F(ShadowTest, ContinueAcrossCascades) {
+  // A long wall beside a floor. Its shadow is equally wide everywhere, near and
+  // far, although several cascades show it.
+  scene_.objects.clear();
+  AddObject(quad_, material_).world_from_object = ComposeTrs(
+      {.rotation = QuatFromEulerDegrees({-90, 0, 0}), .scale = Vec3(400)});
+  AddObject(box_, material_, {.position = {1, 0, -50}, .scale = {0.2f, 2, 90}});
+  scene_.directional_lights[0].direction = glm::normalize(Vec3(-1, -1, 0));
+  scene_.camera = RenderCamera{
+      .view_from_world = glm::inverse(ComposeTrs({.position = {0, 3, 0}})),
+      .settings = {.tonemapper = Tonemapper::kNone}};
+  constexpr uint32_t kLarge = 1024;
+  const Image image = Render(kLarge);
+  const Mat4 clip_from_world =
+      scene_.camera->ClipFromView(1) * scene_.camera->view_from_world;
+  const auto brightness_at = [&](const Vec3& point) {
+    const Vec4 clip = clip_from_world * Vec4(point, 1);
+    return Brightness(image,
+                      static_cast<int>((clip.x / clip.w + 1) / 2 * kLarge),
+                      static_cast<int>((1 - clip.y / clip.w) / 2 * kLarge));
+  };
+  // The upper left edge of the wall is at x = 0.9 and y = 1, so its shadow is
+  // at x = -0.1.
+  for (int i = 0; i < 292; ++i) {
+    const float z = -7 - 0.25f * static_cast<float>(i);
+    // The bias and the blur take a few texels, which are larger far away.
+    const float tolerance = 0.05f - z * 0.01f;
+    ASSERT_LT(brightness_at({-0.1f + tolerance, 0, z}), 60) << z;
+    ASSERT_GT(brightness_at({-0.1f - tolerance, 0, z}), 150) << z;
+  }
+}
+
+TEST_F(RendererTest, ShadowsMatchGolden) {
+  const AssetId white = Add(Material{});
+  const AssetId red = Add({.base_color = {.r = 0.8f, .g = 0.15f, .b = 0.1f}});
+  // On its back, the quad faces up.
+  RenderObject& ground = AddObject(quad_, white);
+  ground.world_from_object = ComposeTrs(
+      {.rotation = QuatFromEulerDegrees({-90, 0, 0}), .scale = Vec3(400)});
+  AddObject(box_, red, {.position = {-1.5f, 0.5f, 0}});
+  AddObject(sphere_, white,
+            {.position = {0.3f, 0.6f, 0.4f}, .scale = Vec3(1.2f)});
+  // The farther up, the softer its shadow.
+  AddObject(box_, white, {.position = {2, 2, -1}, .scale = {0.15f, 4, 0.15f}});
+  for (int i = 0; i < 12; ++i) {
+    AddObject(box_, i % 2 == 0 ? red : white,
+              {.position = {static_cast<float>(i % 3) * 5 - 6, 1,
+                            -4 - 7 * static_cast<float>(i)},
+               .scale = {1, 2, 1}});
+  }
+  scene_.camera = RenderCamera{
+      .view_from_world = glm::inverse(
+          ComposeTrs({.position = {0.5f, 3, 6},
+                      .rotation = QuatFromEulerDegrees({-22, 0, 0})})),
+      .settings = {}};
+  scene_.environment = {.intensity = 0.3f};
+  scene_.directional_lights = {{.direction = glm::normalize(Vec3(-1, -1, 0.7f)),
+                                .illuminance = Vec3(3),
+                                .angular_size = 0.05f}};
+  ExpectMatchesGolden(Render(512), "shadows");
 }
 
 TEST_F(RendererTest, MatchesGolden) {

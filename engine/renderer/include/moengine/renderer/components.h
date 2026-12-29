@@ -52,7 +52,15 @@ struct MeshRenderer {
 struct DirectionalLight {
   Vec3 color = Vec3(1);  // Linear.
   float intensity = 3;   // Lux.
+  // How large it looks, in radians. Larger lights have softer shadows. By
+  // default that of the sun.
+  float angular_size = 0.0093f;
+  // Only one light has shadows: the first one in the hierarchy with this set.
   bool cast_shadows = true;
+  float shadow_distance = 100;  // From the camera, in meters.
+  // Raise it if surfaces show dark speckles. Lower it if thin things lose their
+  // shadows. In texels of the shadow map.
+  float shadow_bias = 2;
 };
 
 struct PointLight {

@@ -233,5 +233,29 @@ TEST_F(DrawListTest, SurvivesExtremeTransforms) {
                                   [](uint32_t i) { return i % 2; }, 1)));
 }
 
+TEST_F(DrawListTest, ShadowsIgnoreWhatDoesNotAffectDepth) {
+  const AssetId red = source_.AddMaterial(AlphaMode::kOpaque);
+  const AssetId blue = source_.AddMaterial(AlphaMode::kOpaque, true);
+  const AssetId fence = source_.AddMaterial(AlphaMode::kMask);
+  const AssetId glass = source_.AddMaterial(AlphaMode::kBlend);
+  std::vector<RenderObject> objects = {
+      ObjectAt({0, 0, -5}, box_, {red}),   ObjectAt({0, 0, -6}, box_, {glass}),
+      ObjectAt({0, 0, -7}, box_, {fence}), ObjectAt({0, 0, -8}, box_, {blue}),
+      ObjectAt({0, 0, -9}, box_, {red}),   ObjectAt({0, 0, 5}, box_, {red}),
+      ObjectAt({0, 0, -4}, box_, {red})};
+  objects[4].world_from_object *= Mat4(Mat3(-1));  // Mirrored.
+  objects[6].cast_shadows = false;
+  const DrawList list = BuildShadowList(
+      objects,
+      {.clip_from_view = PerspectiveReversedZ(glm::radians(90.0f), 1, 0.1f)},
+      source_);
+  EXPECT_THAT(list.blended, IsEmpty());
+  ASSERT_EQ(list.opaque.size(), 2);
+  EXPECT_THAT(list.instances, ElementsAre(0, 3, 4, 2));
+  EXPECT_EQ(list.opaque[0].instance_count, 3);
+  EXPECT_EQ(list.opaque[1].alpha_mode, AlphaMode::kMask);
+  EXPECT_EQ(list.opaque[1].material, source_.FindMaterial(fence).index);
+}
+
 }  // namespace
 }  // namespace moengine
