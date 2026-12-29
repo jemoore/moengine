@@ -3,6 +3,7 @@
 #include "brdf.slang"
 #include "fullscreen.slang"
 #include "local_shadow.slang"
+#include "octahedral.slang"
 #include "scene_data.slang"
 #include "shadow.slang"
 
@@ -15,6 +16,9 @@ TextureCube<float4> sky_map : register(t3);
 TextureCube<float4> specular_map : register(t4);
 Texture2D<float2> brdf_table : register(t5);
 SamplerState linear_sampler : register(s0);
+// The result of occlusion.slang, and the depth it was made from.
+Texture2D<float> occlusion_map : register(t9);
+Texture2D<float> occlusion_depth : register(t10);
 
 Texture2D<float4> metallic_roughness_texture : register(t1, space1);
 Texture2D<float4> normal_texture : register(t2, space1);
@@ -134,10 +138,46 @@ float3 ShadeLocalLight(Surface surface, float3 position, LocalLight light) {
   return light.intensity_is_spot.rgb * strength * Shade(surface, to_light);
 }
 
-float4 ShadePixel(VertexOutput input, bool is_front, bool is_masked) {
-  // Derivatives have to be taken before any pixel is left out.
+// How much light from all around reaches a surface, from 0 to 1. The map is
+// smaller than the picture and has one value for each texel, but several
+// surfaces can meet in a pixel. So this takes values only from texels whose
+// depth is on the plane of this surface.
+float AmbientOcclusion(float3 position) {
+  const float2 slope = float2(ddx(position.z), ddy(position.z));
+  if (frame.occlusion_scale == 0) return 1;
+  const float scale = frame.occlusion_scale;
+  int2 size;
+  occlusion_map.GetDimensions(size.x, size.y);
+  // Texel i belongs to the middle of pixel i * scale.
+  const float2 place = (position.xy - 0.5) / scale;
+  const int2 first = int2(floor(place));
+  const float2 share = place - first;
+  // If nothing fits, as on wires that are thinner than a texel, all is open.
+  float weights = 1e-3;
+  float sum = weights;
+  for (uint i = 0; i < 4; ++i) {
+    const int2 corner = int2(i & 1, i >> 1);
+    const int2 texel = first + corner;
+    if (any(texel < 0) || any(texel >= size)) continue;
+    const float2 offset =
+        texel * scale + 0.5 + frame.first_sample - position.xy;
+    const float expected = position.z + dot(slope, offset);
+    const float difference =
+        abs(occlusion_depth.Load(int3(texel, 0)) - expected);
+    const float tolerance = frame.occlusion_tolerance.x * position.z +
+                            frame.occlusion_tolerance.y;
+    const float2 near = select(corner == 1, share, 1 - share);
+    // Not 0 for a texel that fits but is far, in case no other one fits.
+    const float weight =
+        (near.x * near.y + 0.01) * saturate(2 - 2 * difference / tolerance);
+    sum += weight * occlusion_map.Load(int3(texel, 0));
+    weights += weight;
+  }
+  return sum / weights;
+}
+
+float4 ShadePixel(VertexOutput input, bool is_front) {
   const float4 base = BaseColor(input.uv, input.color);
-  if (is_masked && base.a < material.alpha_cutoff) discard;
   const float alpha = material.is_blended != 0 ? base.a : 1;
   if (material.is_unlit != 0) return float4(base.rgb * alpha, alpha);
 
@@ -228,10 +268,12 @@ float4 ShadePixel(VertexOutput input, bool is_front, bool is_masked) {
                reflection * dielectric_share,
            reflection * metal_share, metallic);
   const float occlusion =
-      1 + material.occlusion_strength *
-              (occlusion_texture.Sample(occlusion_sampler, TextureUv(input.uv, 3))
-                   .r -
-               1);
+      AmbientOcclusion(input.position.xyz) *
+      (1 + material.occlusion_strength *
+               (occlusion_texture
+                    .Sample(occlusion_sampler, TextureUv(input.uv, 3))
+                    .r -
+                1));
   light += ambient * frame.environment.x * occlusion;
   light += material.emissive.rgb *
            emissive_texture.Sample(emissive_sampler, TextureUv(input.uv, 4)).rgb;
@@ -243,13 +285,36 @@ float4 ShadePixel(VertexOutput input, bool is_front, bool is_masked) {
 [shader("fragment")]
 float4 ScenePs(VertexOutput input, bool is_front : SV_IsFrontFace)
     : SV_Target {
-  return ShadePixel(input, is_front, false);
+  return ShadePixel(input, is_front);
+}
+
+// The normal of the triangle in view space, octahedral, as occlusion.slang needs
+// it. Those of the mesh are smooth, and would see the edges between its own
+// triangles as something in the way.
+float2 TriangleNormal(float3 position) {
+  // Depth changes evenly across the picture, so this is the exact plane in clip
+  // space: its product with each point of the triangle is 0.
+  const float2 slope = float2(ddx(position.z), -ddy(position.z)) / frame.pixel_size;
+  const float2 clip = float2(position.x * frame.pixel_size.x - 1,
+                             1 - position.y * frame.pixel_size.y);
+  const float4 plane =
+      float4(-slope, 1, dot(slope, clip) - position.z);
+  // Depth is larger towards the viewer, and so the normal points there.
+  return OctahedralEncode(SafeNormalize(mul(plane, frame.clip_from_view).xyz,
+                                        float3(0, 0, 1)));
 }
 
 [shader("fragment")]
-float4 SceneMaskedPs(VertexOutput input, bool is_front : SV_IsFrontFace)
-    : SV_Target {
-  return ShadePixel(input, is_front, true);
+float2 NormalPs(VertexOutput input) : SV_Target {
+  return TriangleNormal(input.position.xyz);
+}
+
+[shader("fragment")]
+float2 NormalMaskedPs(VertexOutput input) : SV_Target {
+  // Derivatives have to be taken before any pixel is left out.
+  const float2 normal = TriangleNormal(input.position.xyz);
+  if (BaseColor(input.uv, input.color).a < material.alpha_cutoff) discard;
+  return normal;
 }
 
 // ---- Sky -----------------------------------------------------------------

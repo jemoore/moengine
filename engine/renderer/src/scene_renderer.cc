@@ -18,6 +18,7 @@ using nvrhi::Format;
 using nvrhi::ResourceStates;
 
 constexpr Format kColorFormat = Format::RGBA16_FLOAT;
+constexpr Format kNormalFormat = Format::RG16_SNORM;
 
 // ---- As in scene_data.slang and scene.slang ------------------------------
 
@@ -37,6 +38,7 @@ struct GpuShadowCascade {
 struct FrameConstants {
   Mat4 clip_from_world;
   Mat4 world_from_view;
+  Mat4 clip_from_view;
   Vec4 view_scale;
   Vec4 environment;
   std::array<Vec4, 9> diffuse;
@@ -46,11 +48,15 @@ struct FrameConstants {
   int32_t shadowed_light;
   float light_radius;
   float shadow_bias;
-  float unused;
+  uint32_t occlusion_scale;
+  Vec2 occlusion_tolerance;
+  Vec2 first_sample;
+  Vec2 pixel_size;
+  Vec2 unused;
 };
 static_assert(sizeof(FrameConstants) ==
-              size_t{2} * 64 + (2 + 9 + 2 * kMaxDirectionalLights + 1) * 16 +
-                  kShadowCascades * 80 + 16);
+              size_t{3} * 64 + (2 + 9 + 2 * kMaxDirectionalLights + 1) * 16 +
+                  kShadowCascades * 80 + 48);
 
 struct GpuInstance {
   Mat4 world_from_object;
@@ -163,7 +169,8 @@ SceneRenderer::SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets,
       assets_(assets),
       logger_(logger),
       samples_(samples),
-      shadow_pass_(device, assets) {
+      shadow_pass_(device, assets),
+      occlusion_pass_(device, samples) {
   MO_CHECK(samples == 1 || samples == 4, "unsupported number of samples");
   buffers_.frame = device_->createBuffer(
       nvrhi::BufferDesc()
@@ -195,6 +202,8 @@ SceneRenderer::SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets,
           .addItem(Item::Texture_SRV(6))
           .addItem(Item::Texture_SRV(7))
           .addItem(Item::StructuredBuffer_SRV(8))
+          .addItem(Item::Texture_SRV(9))
+          .addItem(Item::Texture_SRV(10))
           .addItem(Item::Sampler(0))
           .addItem(Item::Sampler(1)));
   CreateScenePipelines();
@@ -211,11 +220,11 @@ SceneRenderer::SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets,
 }
 
 bool SceneRenderer::is_usable() const {
-  return shadow_pass_.is_usable() && sky_pipeline_ && tonemap_vertex_shader_ &&
-         tonemap_pixel_shader_ &&
-         std::ranges::all_of(scene_pipelines_, [](const auto& pipeline) {
-           return pipeline != nullptr;
-         });
+  const auto exists = [](const auto& pipeline) { return pipeline != nullptr; };
+  return shadow_pass_.is_usable() && occlusion_pass_.is_usable() &&
+         sky_pipeline_ && tonemap_vertex_shader_ && tonemap_pixel_shader_ &&
+         std::ranges::all_of(depth_pipelines_, exists) &&
+         std::ranges::all_of(scene_pipelines_, exists);
 }
 
 size_t SceneRenderer::PipelineIndex(AlphaMode alpha_mode, bool double_sided,
@@ -230,26 +239,47 @@ void SceneRenderer::CreateScenePipelines() {
       .setDepthFormat(Format::D32)
       .setSampleCount(samples_);
 
+  nvrhi::FramebufferInfo depth_target;
+  depth_target.addColorFormat(kNormalFormat)
+      .setDepthFormat(Format::D32)
+      .setSampleCount(samples_);
+
+  // Both passes use the same vertex shader, so that depth is equal.
   nvrhi::GraphicsPipelineDesc desc;
   desc.VS = CreateShader(device_, nvrhi::ShaderType::Vertex, shaders::kSceneVs);
   desc.inputLayout = CreateVertexLayout(device_);
   desc.bindingLayouts = {frame_layout_, assets_.material_layout()};
   const nvrhi::ShaderHandle opaque =
       CreateShader(device_, nvrhi::ShaderType::Pixel, shaders::kScenePs);
-  const nvrhi::ShaderHandle masked =
-      CreateShader(device_, nvrhi::ShaderType::Pixel, shaders::kSceneMaskedPs);
+  const nvrhi::ShaderHandle normal =
+      CreateShader(device_, nvrhi::ShaderType::Pixel, shaders::kNormalPs);
+  const nvrhi::ShaderHandle masked_normal =
+      CreateShader(device_, nvrhi::ShaderType::Pixel, shaders::kNormalMaskedPs);
   for (const AlphaMode alpha_mode :
        {AlphaMode::kOpaque, AlphaMode::kMask, AlphaMode::kBlend}) {
     for (const bool double_sided : {false, true}) {
       for (const bool mirrored : {false, true}) {
         const bool blend = alpha_mode == AlphaMode::kBlend;
-        desc.PS = alpha_mode == AlphaMode::kMask ? masked : opaque;
         desc.renderState.rasterState
             .setCullMode(double_sided ? nvrhi::RasterCullMode::None
                                       : nvrhi::RasterCullMode::Back)
             .setFrontCounterClockwise(!mirrored);
-        desc.renderState.depthStencilState.setDepthWriteEnable(!blend)
-            .setDepthFunc(nvrhi::ComparisonFunc::Greater);  // Reversed depth.
+        nvrhi::DepthStencilState& depth = desc.renderState.depthStencilState;
+        const size_t index = PipelineIndex(alpha_mode, double_sided, mirrored);
+        if (!blend) {
+          desc.PS = alpha_mode == AlphaMode::kMask ? masked_normal : normal;
+          desc.renderState.blendState.targets[0].setBlendEnable(false);
+          // Reversed depth.
+          depth.setDepthWriteEnable(true).setDepthFunc(
+              nvrhi::ComparisonFunc::Greater);
+          depth_pipelines_[index] =
+              device_->createGraphicsPipeline(desc, depth_target);
+        }
+        // Holes of masked materials have a different depth already.
+        desc.PS = opaque;
+        depth.setDepthWriteEnable(false).setDepthFunc(
+            blend ? nvrhi::ComparisonFunc::Greater
+                  : nvrhi::ComparisonFunc::Equal);
         // The shader has already multiplied the color by alpha.
         desc.renderState.blendState.targets[0]
             .setBlendEnable(blend)
@@ -257,8 +287,7 @@ void SceneRenderer::CreateScenePipelines() {
             .setDestBlend(nvrhi::BlendFactor::InvSrcAlpha)
             .setSrcBlendAlpha(nvrhi::BlendFactor::One)
             .setDestBlendAlpha(nvrhi::BlendFactor::InvSrcAlpha);
-        scene_pipelines_[PipelineIndex(alpha_mode, double_sided, mirrored)] =
-            device_->createGraphicsPipeline(desc, target);
+        scene_pipelines_[index] = device_->createGraphicsPipeline(desc, target);
       }
     }
   }
@@ -306,8 +335,12 @@ void SceneRenderer::PrepareTargets(const nvrhi::FramebufferInfoEx& info) {
   };
   color_ = create(kColorFormat, samples_, "Scene color");
   depth_ = create(Format::D32, samples_, "Scene depth");
+  normals_ = create(kNormalFormat, samples_, "Scene normals");
   resolved_ =
       samples_ > 1 ? create(kColorFormat, 1, "Resolved scene color") : color_;
+  depth_framebuffer_ = device_->createFramebuffer(
+      nvrhi::FramebufferDesc().addColorAttachment(normals_).setDepthAttachment(
+          depth_));
   framebuffer_ = device_->createFramebuffer(
       nvrhi::FramebufferDesc().addColorAttachment(color_).setDepthAttachment(
           depth_));
@@ -336,13 +369,17 @@ std::optional<SceneRenderer::SunShadows> SceneRenderer::FitSunShadows(
 void SceneRenderer::WriteFrame(nvrhi::ICommandList* commands,
                                const RenderScene& scene,
                                const GpuEnvironment& environment,
-                               const Mat4& view_from_clip, const DrawView& view,
-                               const Camera& camera,
+                               const nvrhi::FramebufferInfoEx& target,
+                               const DrawView& view, const Camera& camera,
                                const std::optional<SunShadows>& shadows) {
   const bool orthographic = camera.projection == Projection::kOrthographic;
+  const Mat4 view_from_clip = glm::inverse(view.clip_from_view);
   FrameConstants frame{};
   frame.clip_from_world = ClipFromWorld(view);
   frame.world_from_view = glm::inverse(view.view_from_world);
+  frame.clip_from_view = view.clip_from_view;
+  frame.pixel_size = Vec2(2 / static_cast<float>(target.width),
+                          2 / static_cast<float>(target.height));
   if (!orthographic) {
     frame.view_scale = Vec4(view_from_clip[0][0], view_from_clip[1][1], 0, 0);
   }
@@ -379,6 +416,15 @@ void SceneRenderer::WriteFrame(nvrhi::ICommandList* commands,
                            .texel_size = cascade.texel_size,
                            .depth_range = cascade.depth_range};
     }
+  }
+  if (OcclusionPass::IsNeeded(scene.environment)) {
+    frame.occlusion_scale = OcclusionPass::Scale(scene.environment);
+    // Reversed depth is 1 / distance with perspective, and even without.
+    frame.occlusion_tolerance =
+        orthographic ? Vec2(0, 0.1f * scene.environment.occlusion_radius *
+                                   view.clip_from_view[2][2])
+                     : Vec2(0.02f, 0);
+    frame.first_sample = FirstSampleOffset(samples_);
   }
   commands->writeBuffer(buffers_.frame, &frame, sizeof(frame));
 
@@ -464,15 +510,14 @@ void SceneRenderer::WriteShadowViews(
 }
 
 void SceneRenderer::UpdateBindings(const GpuEnvironment& environment,
-                                   const ShadowPass::Maps& shadow_maps) {
-  const std::array<nvrhi::ResourceHandle, 7> needed = {
-      buffers_.instances.Get(),
-      buffers_.instance_ids.Get(),
-      buffers_.shadow_views.Get(),
-      environment.sky.Get(),
-      environment.specular.Get(),
-      shadow_maps.cascades,
-      shadow_maps.atlas};
+                                   const ShadowPass::Maps& shadow_maps,
+                                   const OcclusionPass::Maps& occlusion_maps) {
+  const std::array<nvrhi::ResourceHandle, 9> needed = {
+      buffers_.instances.Get(),    buffers_.instance_ids.Get(),
+      buffers_.shadow_views.Get(), environment.sky.Get(),
+      environment.specular.Get(),  shadow_maps.cascades,
+      shadow_maps.atlas,           occlusion_maps.occlusion,
+      occlusion_maps.depth};
   if (frame_bindings_ && bound_ == needed) return;
   bound_ = needed;
   using Item = nvrhi::BindingSetItem;
@@ -489,22 +534,26 @@ void SceneRenderer::UpdateBindings(const GpuEnvironment& environment,
           .addItem(Item::Texture_SRV(6, shadow_maps.cascades))
           .addItem(Item::Texture_SRV(7, shadow_maps.atlas))
           .addItem(Item::StructuredBuffer_SRV(8, buffers_.shadow_views))
+          .addItem(Item::Texture_SRV(9, occlusion_maps.occlusion))
+          .addItem(Item::Texture_SRV(10, occlusion_maps.depth))
           .addItem(Item::Sampler(0, linear_sampler_))
           .addItem(Item::Sampler(1, shadow_sampler_)),
       frame_layout_);
 }
 
-void SceneRenderer::DrawBatches(nvrhi::ICommandList* commands,
-                                std::span<const DrawBatch> batches) {
+void SceneRenderer::DrawBatches(
+    nvrhi::ICommandList* commands, nvrhi::IFramebuffer* framebuffer,
+    std::span<const nvrhi::GraphicsPipelineHandle> pipelines,
+    std::span<const DrawBatch> batches) {
   for (const DrawBatch& batch : batches) {
     nvrhi::GraphicsState state;
-    state.pipeline = scene_pipelines_[PipelineIndex(
+    state.pipeline = pipelines[PipelineIndex(
         batch.alpha_mode, batch.double_sided, batch.mirrored)];
-    state.framebuffer = framebuffer_;
+    state.framebuffer = framebuffer;
     state.bindings = {frame_bindings_,
                       assets_.material(batch.material).bindings};
     state.viewport.addViewportAndScissorRect(
-        framebuffer_->getFramebufferInfo().getViewport());
+        framebuffer->getFramebufferInfo().getViewport());
     DrawMeshBatch(commands, state, assets_.mesh(batch.mesh), batch, 0);
   }
 }
@@ -544,17 +593,19 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
   DrawList list = BuildDrawList(scene.objects, view, assets_);
   const GpuEnvironment& environment =
       assets_.FindEnvironment(scene.environment.hdri.id);
-  WriteFrame(commands, scene, environment, glm::inverse(view.clip_from_view),
-             view, camera.settings, sun_shadows);
+  WriteFrame(commands, scene, environment, info, view, camera.settings,
+             sun_shadows);
   std::vector<DrawList*> lists = {&list};
   for (DrawList& other : cascade_lists) lists.push_back(&other);
   for (DrawList& other : atlas_lists) lists.push_back(&other);
   WriteInstances(commands, scene, lists);
   WriteLights(commands, scene, local_shadows);
   WriteShadowViews(commands, sun_shadows, local_shadows);
-  UpdateBindings(environment,
-                 shadow_pass_.PrepareMaps(commands, sun_shadows.has_value(),
-                                          !local_shadows.views.empty()));
+  UpdateBindings(
+      environment,
+      shadow_pass_.PrepareMaps(commands, sun_shadows.has_value(),
+                               !local_shadows.views.empty()),
+      occlusion_pass_.PrepareMaps(info.width, info.height, scene.environment));
   if (sun_shadows) {
     shadow_pass_.DrawCascades(commands, buffers_, cascade_lists);
   }
@@ -563,12 +614,22 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
                            atlas_lists);
   }
 
+  commands->beginMarker("Depth and normals");
+  commands->clearTextureFloat(normals_, nvrhi::AllSubresources,
+                              nvrhi::Color(0));
+  commands->clearDepthStencilTexture(depth_, nvrhi::AllSubresources, true, 0,
+                                     false, 0);
+  DrawBatches(commands, depth_framebuffer_, depth_pipelines_, list.opaque);
+  commands->endMarker();
+  if (OcclusionPass::IsNeeded(scene.environment)) {
+    occlusion_pass_.Draw(commands, depth_, normals_, view.clip_from_view,
+                         scene.environment);
+  }
+
   commands->beginMarker("Scene");
   commands->clearTextureFloat(color_, nvrhi::AllSubresources,
                               nvrhi::Color(0, 0, 0, 1));
-  commands->clearDepthStencilTexture(depth_, nvrhi::AllSubresources, true, 0,
-                                     false, 0);
-  DrawBatches(commands, list.opaque);
+  DrawBatches(commands, framebuffer_, scene_pipelines_, list.opaque);
   if (scene.environment.sky_visible) {
     nvrhi::GraphicsState state;
     state.pipeline = sky_pipeline_;
@@ -580,7 +641,7 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
     commands->setPushConstants(&unused, sizeof(unused));
     commands->draw(nvrhi::DrawArguments().setVertexCount(3));
   }
-  DrawBatches(commands, list.blended);
+  DrawBatches(commands, framebuffer_, scene_pipelines_, list.blended);
   if (samples_ > 1) {
     commands->resolveTexture(resolved_, nvrhi::AllSubresources, color_,
                              nvrhi::AllSubresources);

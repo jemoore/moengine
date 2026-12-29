@@ -37,6 +37,14 @@ struct Environment {
   float rotation = 0;  // Around +Y, in radians.
   float intensity = 1;
   bool sky_visible = true;  // Otherwise the background is black.
+
+  // Darkens light from all around where something close by blocks it, such as
+  // in corners.
+  bool occlusion = true;
+  float occlusion_radius = 0.5f;  // How far it looks, in meters.
+  float occlusion_strength = 1;   // From 0 to 1.
+  // Four times the work, for finer detail.
+  bool occlusion_full_resolution = false;
 };
 
 struct MeshRenderer {

@@ -7,6 +7,7 @@ moengine_add_module(
   src/gpu_assets.cc
   src/graphics_device.cc
   src/local_shadows.cc
+  src/occlusion_pass.cc
   src/render_scene.cc
   src/renderer.cc
   src/scene_data.cc
@@ -31,6 +32,15 @@ target_compile_definitions(moengine_renderer
 moengine_target_shaders(
   moengine_renderer SOURCE "${PROJECT_SOURCE_DIR}/shaders/brdf_table.slang"
   ENTRIES compute:BrdfTableCs)
+moengine_target_shaders(
+  moengine_renderer
+  SOURCE
+  "${PROJECT_SOURCE_DIR}/shaders/occlusion.slang"
+  ENTRIES
+  compute:OcclusionCopyCs
+  compute:OcclusionCopyMultisampledCs
+  compute:OcclusionCs
+  compute:OcclusionBlurCs)
 
 moengine_target_shaders(
   moengine_renderer
@@ -38,8 +48,9 @@ moengine_target_shaders(
   "${PROJECT_SOURCE_DIR}/shaders/scene.slang"
   ENTRIES
   vertex:SceneVs
+  fragment:NormalPs
+  fragment:NormalMaskedPs
   fragment:ScenePs
-  fragment:SceneMaskedPs
   vertex:SkyVs
   fragment:SkyPs)
 moengine_target_shaders(

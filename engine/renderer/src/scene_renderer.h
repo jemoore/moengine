@@ -16,6 +16,7 @@
 #include "local_shadows.h"
 #include "moengine/core/log.h"
 #include "moengine/renderer/render_scene.h"
+#include "occlusion_pass.h"
 #include "scene_data.h"
 #include "shadow_cascades.h"
 #include "shadow_pass.h"
@@ -50,8 +51,9 @@ class SceneRenderer {
   void CreateScenePipelines();
   void PrepareTargets(const nvrhi::FramebufferInfoEx& info);
   void WriteFrame(nvrhi::ICommandList* commands, const RenderScene& scene,
-                  const GpuEnvironment& environment, const Mat4& view_from_clip,
-                  const DrawView& view, const Camera& camera,
+                  const GpuEnvironment& environment,
+                  const nvrhi::FramebufferInfoEx& target, const DrawView& view,
+                  const Camera& camera,
                   const std::optional<SunShadows>& shadows);
   // Changes the lists to refer to places in SceneBuffers::instance_ids.
   void WriteInstances(nvrhi::ICommandList* commands, const RenderScene& scene,
@@ -63,8 +65,11 @@ class SceneRenderer {
                         const std::optional<SunShadows>& sun_shadows,
                         const LocalShadows& local_shadows);
   void UpdateBindings(const GpuEnvironment& environment,
-                      const ShadowPass::Maps& shadow_maps);
+                      const ShadowPass::Maps& shadow_maps,
+                      const OcclusionPass::Maps& occlusion_maps);
   void DrawBatches(nvrhi::ICommandList* commands,
+                   nvrhi::IFramebuffer* framebuffer,
+                   std::span<const nvrhi::GraphicsPipelineHandle> pipelines,
                    std::span<const DrawBatch> batches);
 
   static size_t PipelineIndex(AlphaMode alpha_mode, bool double_sided,
@@ -78,6 +83,7 @@ class SceneRenderer {
   bool reported_shadows_ = false;
 
   ShadowPass shadow_pass_;
+  OcclusionPass occlusion_pass_;
   SceneBuffers buffers_;
   nvrhi::BufferHandle local_lights_;
   nvrhi::TextureHandle brdf_table_;
@@ -86,8 +92,10 @@ class SceneRenderer {
   nvrhi::BindingLayoutHandle frame_layout_;
   nvrhi::BindingSetHandle frame_bindings_;
   // What frame_bindings_ was made for.
-  std::array<nvrhi::ResourceHandle, 7> bound_;
+  std::array<nvrhi::ResourceHandle, 9> bound_;
 
+  // By PipelineIndex. The first ones write only depth and normals.
+  std::array<nvrhi::GraphicsPipelineHandle, 8> depth_pipelines_;
   std::array<nvrhi::GraphicsPipelineHandle, 12> scene_pipelines_;
   nvrhi::GraphicsPipelineHandle sky_pipeline_;
 
@@ -100,7 +108,9 @@ class SceneRenderer {
   // For the current size.
   nvrhi::TextureHandle color_;
   nvrhi::TextureHandle depth_;
+  nvrhi::TextureHandle normals_;
   nvrhi::TextureHandle resolved_;  // The same as color_ with one sample.
+  nvrhi::FramebufferHandle depth_framebuffer_;
   nvrhi::FramebufferHandle framebuffer_;
   nvrhi::BindingSetHandle tonemap_bindings_;
 };

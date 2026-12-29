@@ -10,6 +10,7 @@
 
 #include "draw_list.h"
 #include "gpu_assets.h"
+#include "moengine/core/math.h"
 
 namespace moengine {
 
@@ -28,6 +29,10 @@ struct SceneBuffers {
 
   friend bool operator==(const SceneBuffers&, const SceneBuffers&) = default;
 };
+
+// Where the first sample of a pixel is, in pixels from its middle. Fixed by
+// Vulkan's standard sample locations.
+Vec2 FirstSampleOffset(uint32_t samples);
 
 nvrhi::ShaderHandle CreateShader(nvrhi::IDevice* device, nvrhi::ShaderType type,
                                  std::span<const uint32_t> code);

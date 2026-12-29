@@ -9,6 +9,10 @@ namespace moengine {
 
 using nvrhi::Format;
 
+Vec2 FirstSampleOffset(uint32_t samples) {
+  return samples == 4 ? Vec2(-0.125f, -0.375f) : Vec2(0);
+}
+
 nvrhi::ShaderHandle CreateShader(nvrhi::IDevice* device, nvrhi::ShaderType type,
                                  std::span<const uint32_t> code) {
   return device->createShader(nvrhi::ShaderDesc().setShaderType(type),

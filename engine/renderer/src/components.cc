@@ -48,7 +48,18 @@ void RegisterRendererComponents(ComponentRegistry& components) {
       .Unit("rad")
       .Field("intensity", &Environment::intensity)
       .Range(0, 1e6)
-      .Field("sky_visible", &Environment::sky_visible);
+      .Field("sky_visible", &Environment::sky_visible)
+      .Field("occlusion", &Environment::occlusion)
+      .Doc("Darkens this light in corners and where objects touch.")
+      .Field("occlusion_radius", &Environment::occlusion_radius)
+      .Doc("How far away things can block light.")
+      .Range(0, 100)
+      .Unit("m")
+      .Field("occlusion_strength", &Environment::occlusion_strength)
+      .Range(0, 1)
+      .Field("occlusion_full_resolution",
+             &Environment::occlusion_full_resolution)
+      .Doc("Four times the work, for finer detail.");
   components.Component<MeshRenderer>("MeshRenderer")
       .Doc("Draws a mesh.")
       .Field("mesh", &MeshRenderer::mesh)

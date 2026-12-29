@@ -10,9 +10,11 @@
 #include <filesystem>
 #include <functional>
 #include <glm/gtc/packing.hpp>
+#include <limits>
 #include <map>
 #include <memory>
 #include <numbers>
+#include <span>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -1249,6 +1251,261 @@ TEST_F(LocalShadowTest, ReportsTooMany) {
   EXPECT_EQ(std::ranges::count(entries, "Too many lights have shadows",
                                &LogEntry::message),
             1);
+}
+
+// Even light from everywhere, so only occlusion makes a difference.
+class OcclusionTest : public RendererTest {
+ protected:
+  void SetUp() override {
+    RendererTest::SetUp();
+    scene_.environment = {.hdri = {.id = white_, .path = ""},
+                          .intensity = 0.5f,
+                          .sky_visible = false};
+    material_ = Add(Material{});
+  }
+
+  // How much of the light from all around is left, for each pixel.
+  std::vector<float> Visibility(uint32_t size) {
+    scene_.environment.occlusion = false;
+    const Image without = Render(size);
+    scene_.environment.occlusion = true;
+    const Image with = Render(size);
+    std::vector<float> result(with.pixels.size(), 1);
+    for (size_t i = 0; i < result.size(); ++i) {
+      if (without.pixels[i][0] == 0) continue;
+      result[i] = Linear(with.pixels[i][0]) / Linear(without.pixels[i][0]);
+    }
+    return result;
+  }
+  // How many pixels occlusion changes.
+  int CountDifferences(uint32_t size = 128, float tolerance = 0) {
+    return static_cast<int>(std::ranges::count_if(
+        Visibility(size),
+        [&](float value) { return std::abs(value - 1) > tolerance; }));
+  }
+  static float Linear(uint8_t value) {
+    return LinearFromSrgb(Vec3(static_cast<float>(value) / 255)).x;
+  }
+  void LookFrom(const Vec3& position, const Vec3& euler) {
+    scene_.camera->view_from_world = glm::inverse(ComposeTrs(
+        {.position = position, .rotation = QuatFromEulerDegrees(euler)}));
+  }
+
+  AssetId material_;
+};
+
+TEST_F(OcclusionTest, IsNoneOnConvexSurfaces) {
+  // With and without antialiasing, at both resolutions, and with a size that
+  // cannot be halved.
+  for (const bool antialiasing : {false, true}) {
+    StatusOr<std::unique_ptr<Renderer>> renderer = Create(antialiasing);
+    ASSERT_EQ(renderer.status(), OkStatus());
+    renderer_ = *std::move(renderer);
+    for (const bool full : {false, true}) {
+      scene_.environment.occlusion_full_resolution = full;
+      for (const Projection projection :
+           {Projection::kPerspective, Projection::kOrthographic}) {
+        scene_.camera->settings.projection = projection;
+        scene_.camera->settings.ortho_size = 3;
+        scene_.objects.clear();
+        AddObject(quad_, material_,
+                  {.rotation = QuatFromEulerDegrees({-90, 0, 0}),
+                   .scale = Vec3(1'000)});
+        // Down to 3 degrees above the floor.
+        for (const float angle : {90.0f, 50.0f, 20.0f, 3.0f}) {
+          LookFrom({0, 2, 0}, {-angle, 25, 0});
+          EXPECT_EQ(CountDifferences(127), 0)
+              << antialiasing << full << static_cast<int>(projection) << ", "
+              << angle;
+        }
+        // Stored normals are rounded, which may cost one step of brightness.
+        for (const AssetId& mesh : {sphere_, box_}) {
+          scene_.objects.clear();
+          AddObject(mesh, material_, {.scale = Vec3(2)});
+          LookFrom({3, 2, 3}, {-25, 45, 0});
+          EXPECT_EQ(CountDifferences(127, 0.013f), 0)
+              << antialiasing << full << static_cast<int>(projection);
+        }
+      }
+    }
+    EXPECT_EQ(renderer_->problem_count(), 0);
+  }
+}
+
+TEST_F(OcclusionTest, MatchesTheFormulaBesideAStep) {
+  // Seen from above: a floor, and a long step to the right of x = 0.
+  scene_.environment.occlusion_radius = 10;
+  AddObject(quad_, material_, {.scale = Vec3(4)});
+  constexpr uint32_t kLarge = 512;
+  for (const bool full : {false, true}) {
+    scene_.environment.occlusion_full_resolution = full;
+    for (const float height : {0.02f, 0.05f, 0.1f}) {
+      scene_.objects.resize(1);
+      AddObject(box_, material_,
+                {.position = {1, 0, 0}, .scale = {2, 4, 2 * height}});
+      const std::vector<float> visibility = Visibility(kLarge);
+      for (const float distance : {0.02f, 0.05f, 0.1f}) {
+        // The part of a hemisphere, weighted by the cosine, that an endless
+        // wall leaves open.
+        const float expected =
+            0.5f + 0.5f * distance / std::hypot(distance, height);
+        const auto x = static_cast<size_t>((1 - distance) / 2 * kLarge);
+        float mean = 0;
+        for (size_t y = 200; y < 300; ++y) {
+          mean += visibility[y * kLarge + x] / 100;
+        }
+        // With few samples, some miss the edge, so it is a little lighter.
+        EXPECT_GT(mean, expected - 0.01f) << height << ", " << distance;
+        EXPECT_LT(mean, expected + (full ? 0.1f : 0.08f))
+            << height << ", " << distance;
+      }
+    }
+  }
+}
+
+TEST_F(OcclusionTest, IsEvenAlongAStep) {
+  // The noise must cancel out, up to the last pixel of an odd size.
+  AddObject(quad_, material_, {.scale = Vec3(8)});
+  AddObject(box_, material_, {.position = {0, 2, 0}, .scale = {8, 4, 0.2f}});
+  constexpr uint32_t kOdd = 255;
+  const std::vector<float> near = Visibility(kOdd);
+  float darkest = 1;
+  for (size_t y = 0; y < kOdd; ++y) {
+    // The blur has less to work with close to the edge.
+    const auto row = std::span(near).subspan(y * kOdd + 48, kOdd - 96);
+    const auto [low, high] = std::ranges::minmax(row);
+    EXPECT_LT(high - low, 0.018f) << y;
+    EXPECT_NEAR(near[y * kOdd + kOdd - 1], low, 0.15f) << y;
+    darkest = std::min(darkest, low);
+  }
+  EXPECT_LT(darkest, 0.7f);
+  // Without perspective, the distance of the camera does not matter.
+  LookFrom({0, 0, 40}, {});
+  const std::vector<float> far = Visibility(kOdd);
+  for (size_t i = 0; i < near.size(); ++i) {
+    ASSERT_NEAR(near[i], far[i], 0.02f) << i % kOdd << ", " << i / kOdd;
+  }
+}
+
+TEST_F(OcclusionTest, FollowsItsSettings) {
+  AddObject(quad_, material_, {.scale = Vec3(4)});
+  AddObject(box_, material_, {.scale = {0.4f, 0.4f, 0.2f}});
+  const auto darkest = [&] {
+    const std::vector<float> visibility = Visibility(128);
+    return *std::ranges::min_element(visibility);
+  };
+  Environment& environment = scene_.environment;
+  const float normal = darkest();
+  EXPECT_LT(normal, 0.8f);
+  environment.occlusion_strength = 0.5f;
+  EXPECT_NEAR(darkest(), (1 + normal) / 2, 0.02f);
+  environment.occlusion_strength = 0;
+  EXPECT_EQ(darkest(), 1);
+  environment.occlusion_strength = 1;
+  const int differences = CountDifferences();
+  environment.occlusion_radius = 0.12f;
+  EXPECT_LT(CountDifferences(), differences / 2);
+  EXPECT_GT(CountDifferences(), 0);
+  for (const float radius :
+       {0.0f, -1.0f, std::numeric_limits<float>::infinity(),
+        std::numeric_limits<float>::quiet_NaN()}) {
+    environment.occlusion_radius = radius;
+    EXPECT_EQ(CountDifferences(), 0) << radius;
+  }
+}
+
+TEST_F(OcclusionTest, LeavesOtherLightAlone) {
+  AddObject(quad_, material_, {.scale = Vec3(4)});
+  AddObject(box_, material_, {.scale = Vec3(0.4f)});
+  // Direct light.
+  scene_.environment.intensity = 1e-6f;
+  scene_.directional_lights = {
+      {.illuminance = Vec3(kPi / 2), .cast_shadows = false}};
+  EXPECT_EQ(CountDifferences(), 0);
+  scene_.directional_lights.clear();
+  scene_.environment.intensity = 0.5f;
+  EXPECT_GT(CountDifferences(), 100);
+  // Things without light, or that glow.
+  const AssetId unlit = Add(Unlit(Vec3(0.5f)));
+  scene_.objects[0].materials = {unlit};
+  scene_.objects[1].materials = {unlit};
+  EXPECT_EQ(CountDifferences(), 0);
+}
+
+TEST_F(OcclusionTest, NeedsSomethingCloseBy) {
+  // A box in front of a wall, first touching it and then further away than the
+  // radius. No dark seam may surround it.
+  AddObject(quad_, material_, {.scale = Vec3(40)});
+  AddObject(box_, material_, {.scale = Vec3(0.6f)});
+  for (const Projection projection :
+       {Projection::kPerspective, Projection::kOrthographic}) {
+    scene_.camera->settings.projection = projection;
+    scene_.objects[1].world_from_object =
+        ComposeTrs({.position = {0, 0, 0.1f}, .scale = {0.6f, 0.6f, 0.2f}});
+    EXPECT_GT(CountDifferences(), 100);
+    scene_.objects[1].world_from_object =
+        ComposeTrs({.position = {0, 0, 0.75f}, .scale = {0.6f, 0.6f, 0.2f}});
+    EXPECT_EQ(CountDifferences(), 0) << static_cast<int>(projection);
+  }
+}
+
+TEST_F(OcclusionTest, IgnoresWhatIsNotThere) {
+  // In front of a wall: a cutout that is all hole, and glass.
+  AddObject(quad_, material_, {.scale = Vec3(4)});
+  Material hole;
+  hole.base_color.a = 0;
+  hole.alpha_mode = AlphaMode::kMask;
+  AddObject(quad_, Add(hole), {.position = {0, 0, 0.1f}, .scale = Vec3(0.6f)});
+  EXPECT_EQ(CountDifferences(), 0);
+  Material glass;
+  glass.base_color.a = 0.5f;
+  glass.alpha_mode = AlphaMode::kBlend;
+  scene_.objects[1].materials = {Add(glass)};
+  EXPECT_EQ(CountDifferences(), 0);
+  // A corner behind the glass darkens, but not the glass itself.
+  AddObject(box_, material_, {.scale = {0.3f, 0.3f, 0.1f}});
+  const Image with = Render(128);
+  scene_.environment.occlusion = false;
+  const Image without = Render(128);
+  scene_.objects.erase(scene_.objects.begin() + 1);
+  const Image without_glass = Render(128);
+  scene_.environment.occlusion = true;
+  const Image wall = Render(128);
+  // Beside the box.
+  constexpr int kX = 75;
+  const float behind =
+      Linear(without_glass.at(kX, 64)[0]) - Linear(wall.at(kX, 64)[0]);
+  EXPECT_GT(behind, 0.02f);
+  EXPECT_NEAR(Linear(without.at(kX, 64)[0]) - Linear(with.at(kX, 64)[0]),
+              behind / 2, 0.01f);
+}
+
+TEST_F(RendererTest, OcclusionMatchesGolden) {
+  const AssetId white = Add(Material{});
+  AddObject(quad_, white,
+            {.rotation = QuatFromEulerDegrees({-90, 0, 0}), .scale = Vec3(8)});
+  AddObject(quad_, white, {.position = {0, 0, -1.5f}, .scale = Vec3(8)});
+  AddObject(box_, white, {.position = {-0.9f, 0.4f, -1}, .scale = Vec3(0.8f)});
+  AddObject(sphere_, white, {.position = {0.3f, 0.5f, -0.6f}});
+  scene_.objects.back().world_from_object =
+      ComposeTrs({.position = {0.3f, 0.5f, -0.6f}});
+  // Stairs, and thin poles.
+  for (int i = 0; i < 4; ++i) {
+    const float step = static_cast<float>(i);
+    AddObject(box_, white,
+              {.position = {1.5f, 0.1f + 0.2f * step, -0.2f - 0.3f * step},
+               .scale = {0.8f, 0.2f, 0.3f}});
+    AddObject(box_, white,
+              {.position = {-1.2f + 0.3f * step, 0.4f, 0.4f},
+               .scale = {0.02f, 0.8f, 0.02f}});
+  }
+  scene_.camera = RenderCamera{
+      .view_from_world = glm::inverse(
+          ComposeTrs({.position = {0, 1.8f, 2.6f},
+                      .rotation = QuatFromEulerDegrees({-28, 0, 0})})),
+      .settings = {.tonemapper = Tonemapper::kNone}};
+  scene_.environment = {.hdri = {.id = white_, .path = ""}, .intensity = 0.8f};
+  ExpectMatchesGolden(Render(512), "occlusion");
 }
 
 TEST_F(RendererTest, ShadowsMatchGolden) {
