@@ -393,15 +393,25 @@ Status GraphicsDevice::Impl::CreateInstance() {
 
   // MoltenVK otherwise prints to stderr. Its errors reach the messenger.
   const int32_t log_level = 0;
-  const VkLayerSettingEXT setting = {.pLayerName = "MoltenVK",
-                                     .pSettingName = "MVK_CONFIG_LOG_LEVEL",
-                                     .type = VK_LAYER_SETTING_TYPE_INT32_EXT,
-                                     .valueCount = 1,
-                                     .pValues = &log_level};
+  // With argument buffers, compute shaders sometimes lose what they write to a
+  // texture. Seen with MoltenVK 1.4.2 on virtual machines, where Metal has no
+  // residency sets. macOS 14 has none either.
+  const VkBool32 use_argument_buffers = VK_FALSE;
+  const std::array settings_values = {
+      VkLayerSettingEXT{.pLayerName = "MoltenVK",
+                        .pSettingName = "MVK_CONFIG_LOG_LEVEL",
+                        .type = VK_LAYER_SETTING_TYPE_INT32_EXT,
+                        .valueCount = 1,
+                        .pValues = &log_level},
+      VkLayerSettingEXT{.pLayerName = "MoltenVK",
+                        .pSettingName = "MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS",
+                        .type = VK_LAYER_SETTING_TYPE_BOOL32_EXT,
+                        .valueCount = 1,
+                        .pValues = &use_argument_buffers}};
   const VkLayerSettingsCreateInfoEXT settings = {
       .sType = VK_STRUCTURE_TYPE_LAYER_SETTINGS_CREATE_INFO_EXT,
-      .settingCount = 1,
-      .pSettings = &setting};
+      .settingCount = static_cast<uint32_t>(settings_values.size()),
+      .pSettings = settings_values.data()};
   const bool has_settings =
       Contains(available, VK_EXT_LAYER_SETTINGS_EXTENSION_NAME);
   if (has_settings) extensions.push_back(VK_EXT_LAYER_SETTINGS_EXTENSION_NAME);

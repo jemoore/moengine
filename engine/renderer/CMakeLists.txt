@@ -1,10 +1,14 @@
 moengine_add_module(
   renderer
   SOURCES
+  src/brdf_table.cc
   src/components.cc
   src/draw_list.cc
+  src/gpu_assets.cc
   src/graphics_device.cc
   src/render_scene.cc
+  src/renderer.cc
+  src/scene_renderer.cc
   DEPENDS
   moengine::assets
   moengine::core
@@ -19,6 +23,24 @@ moengine_add_module(
 # NVRHI's sources define this too. Our use of vulkan.hpp has to match.
 target_compile_definitions(moengine_renderer
                            PRIVATE VULKAN_HPP_DISPATCH_LOADER_DYNAMIC=1)
+
+moengine_target_shaders(
+  moengine_renderer SOURCE "${PROJECT_SOURCE_DIR}/shaders/brdf_table.slang"
+  ENTRIES compute:BrdfTableCs)
+
+moengine_target_shaders(
+  moengine_renderer
+  SOURCE
+  "${PROJECT_SOURCE_DIR}/shaders/scene.slang"
+  ENTRIES
+  vertex:SceneVs
+  fragment:ScenePs
+  fragment:SceneMaskedPs
+  vertex:SkyVs
+  fragment:SkyPs)
+moengine_target_shaders(
+  moengine_renderer SOURCE "${PROJECT_SOURCE_DIR}/shaders/tonemap.slang" ENTRIES
+  vertex:TonemapVs fragment:TonemapPs)
 
 if(MOENGINE_BUILD_TESTS)
   # What GPU tests share.
@@ -52,11 +74,14 @@ if(MOENGINE_BUILD_TESTS)
 
   add_executable(
     moengine_renderer_tests
-    tests/components_test.cc tests/cube_test.cc tests/draw_list_test.cc
-    tests/image_test.cc tests/render_scene_test.cc)
+    tests/brdf_test.cc tests/components_test.cc tests/cube_test.cc tests/draw_list_test.cc
+    tests/image_test.cc tests/render_scene_test.cc tests/renderer_test.cc)
   target_link_libraries(
     moengine_renderer_tests PRIVATE moengine_renderer_test_support
                                     moengine_options GTest::gmock_main)
+  moengine_target_shaders(
+    moengine_renderer_tests SOURCE tests/shaders/brdf_test.slang ENTRIES
+    compute:SpecularCs)
   gtest_discover_tests(moengine_renderer_tests TEST_PREFIX "renderer."
                        PROPERTIES TIMEOUT 120)
 

@@ -7,11 +7,13 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <thread>
 
 #include "cube_scene.h"
 #include "graphics_device.h"
+#include "moengine/renderer/renderer.h"
 #include "test_gpu.h"
 
 namespace moengine {
@@ -62,6 +64,44 @@ Status TestMinimizing(Window& window, GraphicsDevice& graphics,
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
   }
   return Status(StatusCode::kInternal, "no frame after restoring the window");
+}
+
+// Presents frames of a scene with the real renderer.
+Status TestRenderer() {
+  Logger logger;
+  logger.AddSink(std::make_shared<ConsoleLogSink>());
+  MO_ASSIGN_OR_RETURN(void* const vulkan,
+                      GraphicsDevice::LoadVulkan(TestVulkanLibrary()));
+  MO_ASSIGN_OR_RETURN(
+      const std::unique_ptr<Window> window,
+      Window::Create({.title = "moengine renderer",
+                      .size = {640, 360},
+                      .vulkan_get_instance_proc_addr = vulkan}));
+  MO_ASSIGN_OR_RETURN(
+      const std::unique_ptr<Renderer> renderer,
+      CreateTestRenderer(
+          {.logger = &logger,
+           .load_asset = [](const AssetId&) -> StatusOr<std::string> {
+             return Status(StatusCode::kNotFound, "this test has no assets");
+           },
+           .window = window.get(),
+           .enable_validation = true}));
+  RenderScene scene;
+  scene.objects = {{.mesh = AssetId::Random()}};  // Drawn as a cube.
+  for (int frame = 0; frame < 60; ++frame) {
+    Window::PollEvents();
+    if (frame == 10) {  // The first ones are without a camera.
+      scene.camera =
+          RenderCamera{.view_from_world = ComposeTrs({.position = {0, 0, -3}})};
+    }
+    if (frame % 20 == 19) window->Resize({400 + frame * 5, 300 + frame});
+    MO_RETURN_IF_ERROR(renderer->Render(scene));
+  }
+  if (renderer->problem_count() > 0) {
+    return Status(StatusCode::kInternal, "the renderer had problems");
+  }
+  std::cout << "Presented frames of a scene\n";
+  return OkStatus();
 }
 
 Status Run(int frame_limit) {
@@ -135,7 +175,8 @@ int main(int argc, char** argv) {
     std::cerr << "Usage: " << argv[0] << " [--frames N]\n";
     return 2;
   }
-  const moengine::Status status = moengine::Run(frame_limit);
+  moengine::Status status = moengine::Run(frame_limit);
+  if (status.ok() && frame_limit > 0) status = moengine::TestRenderer();
   if (!status.ok()) {
     std::cerr << status << "\n";
     return 1;

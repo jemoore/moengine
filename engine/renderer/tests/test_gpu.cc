@@ -1,6 +1,7 @@
 #include "test_gpu.h"
 
 #include <cstdlib>
+#include <utility>
 
 #ifdef __linux__
 #include <dlfcn.h>
@@ -40,6 +41,15 @@ StatusOr<std::unique_ptr<GraphicsDevice>> CreateTestDevice(
       GraphicsDevice::Create(options);
   if (device.ok()) KeepDriverLoaded();
   return device;
+}
+
+StatusOr<std::unique_ptr<Renderer>> CreateTestRenderer(
+    Renderer::Options options) {
+  options.vulkan_library = TestVulkanLibrary();
+  StatusOr<std::unique_ptr<Renderer>> renderer =
+      Renderer::Create(std::move(options));
+  if (renderer.ok()) KeepDriverLoaded();
+  return renderer;
 }
 
 }  // namespace moengine

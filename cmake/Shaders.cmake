@@ -9,6 +9,8 @@
 # samplers 128, constant buffers 256, writable resources 384.
 set(MOENGINE_SLANG_FLAGS
     -target spirv
+    -I
+    "${PROJECT_SOURCE_DIR}/shaders"
     -profile spirv_1_5
     -matrix-layout-column-major
     -warnings-as-errors all

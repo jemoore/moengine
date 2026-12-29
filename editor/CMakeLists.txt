@@ -19,6 +19,7 @@ moengine_add_module(
   tests/asset_watcher_test.cc
   tests/environment_test.cc
   tests/gltf_importer_test.cc
+  tests/gltf_samples_picture_test.cc
   tests/gltf_samples_test.cc
   tests/hdr_image_test.cc
   tests/image_files.cc
@@ -39,7 +40,8 @@ moengine_add_module(
   stb)
 
 if(MOENGINE_BUILD_TESTS)
-  target_link_libraries(moengine_editor_tests PRIVATE stb)
+  target_link_libraries(moengine_editor_tests
+                        PRIVATE stb moengine_renderer_test_support)
   # For temp_dir.h.
   target_include_directories(moengine_editor_tests
                              PRIVATE "${PROJECT_SOURCE_DIR}/engine/core/tests")

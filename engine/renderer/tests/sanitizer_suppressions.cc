@@ -9,7 +9,11 @@ const char* __tsan_default_suppressions();
 
 // Mesa's software Vulkan driver, used in CI, is not built for ThreadSanitizer,
 // which therefore misreads the synchronization between the driver's threads.
-const char* __tsan_default_suppressions() { return "race:libvulkan_lvp.so\n"; }
+// The same goes for LLVM, which those threads use to compile shaders. Nothing
+// else in our programs uses LLVM.
+const char* __tsan_default_suppressions() {
+  return "race:libvulkan_lvp.so\nrace:libLLVM.so\n";
+}
 // NOLINTEND(bugprone-reserved-identifier)
 
 }  // extern "C"
