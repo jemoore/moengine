@@ -116,6 +116,11 @@ StatusOr<Json> ValueToJson(const TypeInfo& type, const void* value,
       }
       return result;
     }
+    case TypeKind::kOptional: {
+      const void* const element = type.optional_get(value);
+      if (!element) return Json(nullptr);
+      return ValueToJson(*type.element, element, path);
+    }
     case TypeKind::kStruct:
       return StructToJson(*type.structure, value, FieldSelection::kAll, path);
   }
@@ -327,6 +332,13 @@ Status ReadValue(const FieldInfo& field, const TypeInfo& type, const Json& json,
                                      type.list_append(out)));
       }
       return OkStatus();
+    case TypeKind::kOptional:
+      if (json.is_null()) {
+        type.optional_reset(out);
+        return OkStatus();
+      }
+      return ReadValue(field, *type.element, json, path,
+                       type.optional_emplace(out));
     case TypeKind::kStruct: {
       // Fields that are not given get their default, not their old value.
       const StructInfo::Object fresh = type.structure->make();
@@ -365,6 +377,11 @@ void VisitValue(const TypeInfo& type, void* value,
     visit(*static_cast<EntityId*>(value));
   } else if (type.kind == TypeKind::kStruct) {
     VisitEntityRefs(*type.structure, value, visit);
+  } else if (type.kind == TypeKind::kOptional) {
+    // The optional is not const, so neither is its value.
+    if (void* const element = const_cast<void*>(type.optional_get(value))) {
+      VisitValue(*type.element, element, visit);
+    }
   } else if (type.kind == TypeKind::kList) {
     const size_t size = type.list_size(value);
     for (size_t i = 0; i < size; ++i) {

@@ -30,10 +30,24 @@ struct GpuMesh {
   std::vector<Submesh> submeshes;
 };
 
+// What a MaterialOverride can replace. As in scene_data.slang.
+struct MaterialFactors {
+  Vec4 base_color;
+  Vec4 emissive;  // The last number is the strength.
+  float metallic;
+  float roughness;
+  float normal_strength;
+  float occlusion_strength;
+  float alpha_cutoff;
+  std::array<float, 3> unused;
+};
+static_assert(sizeof(MaterialFactors) == 64);
+
 struct GpuMaterial {
   nvrhi::BindingSetHandle bindings;  // For GpuAssets::material_layout.
   AlphaMode alpha_mode = AlphaMode::kOpaque;
   bool double_sided = false;
+  MaterialFactors factors = {};
 };
 
 struct GpuEnvironment {

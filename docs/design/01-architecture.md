@@ -169,7 +169,7 @@ void RegisterPointLight(TypeRegistry& registry) {
 }
 ```
 
-Supported field types: `bool`, integers, `float`, strings, enums, vectors, quaternions, colors, asset references, entity references, and lists or structs of these.
+Supported field types: `bool`, integers, `float`, strings, enums, vectors, quaternions, colors, asset references, entity references, lists or structs of these, and optional values, which are `null` in JSON when missing.
 
 | Consumer | Uses it for |
 |---|---|

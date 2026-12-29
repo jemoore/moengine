@@ -60,6 +60,26 @@ void RegisterRendererComponents(ComponentRegistry& components) {
       .Field("occlusion_full_resolution",
              &Environment::occlusion_full_resolution)
       .Doc("Four times the work, for finer detail.");
+  components.types()
+      .Struct<MaterialOverride>("MaterialOverride")
+      .Doc(
+          "Replaces parameters of a material. Null keeps that of the material.")
+      .Field("base_color", &MaterialOverride::base_color)
+      .Doc("The alpha mode stays, so alpha has no effect on opaque materials.")
+      .Range(0, 1)
+      .Field("metallic", &MaterialOverride::metallic)
+      .Range(0, 1)
+      .Field("roughness", &MaterialOverride::roughness)
+      .Range(0, 1)
+      .Field("normal_strength", &MaterialOverride::normal_strength)
+      .Field("occlusion_strength", &MaterialOverride::occlusion_strength)
+      .Range(0, 1)
+      .Field("emissive", &MaterialOverride::emissive)
+      .Range(0, 1)
+      .Field("emissive_strength", &MaterialOverride::emissive_strength)
+      .Range(0, 1e6)
+      .Field("alpha_cutoff", &MaterialOverride::alpha_cutoff)
+      .Range(0, 1);
   components.Component<MeshRenderer>("MeshRenderer")
       .Doc("Draws a mesh.")
       .Field("mesh", &MeshRenderer::mesh)
@@ -67,6 +87,8 @@ void RegisterRendererComponents(ComponentRegistry& components) {
       .Field("materials", &MeshRenderer::materials)
       .Doc("One for each material slot of the mesh.")
       .Asset("material")
+      .Field("overrides", &MeshRenderer::overrides)
+      .Doc("Changes to these materials for this object, in the same order.")
       .Field("visible", &MeshRenderer::visible)
       .Field("cast_shadows", &MeshRenderer::cast_shadows)
       .Field("receive_shadows", &MeshRenderer::receive_shadows);

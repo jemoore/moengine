@@ -79,7 +79,7 @@ The glTF 2.0 metallic-roughness model:
 - A dielectric and a metal are shaded separately, and `metallic` mixes the results. Mixing their properties instead loses up to a third of the light in between.
 - Unlit materials show their base color regardless of lights and exposure, but are tonemapped like everything else.
 
-Materials are assets. An entity can override parameters through `MeshRenderer` without copying the material.
+Materials are assets. An entity can replace single numbers of them through `overrides` in `MeshRenderer`: colors, metallic, roughness, strengths and the alpha cutoff, for each material slot. Overrides are stored for each drawn instance, so objects that differ only in them are still drawn together, and changing them in every frame costs nothing extra. Textures and the alpha mode need another material.
 
 ## 5. Lights
 
@@ -164,9 +164,9 @@ Target: 1080p at 60 fps on an Apple M1 or a GTX 1060-class GPU, with 1,000 visib
 | Shadows | 3.0 ms | 3.0 ms | 2.8 ms |
 | Depth and normals | 1.5 ms | 1.0 ms | 0.9 ms |
 | SSAO | 1.5 ms | 2.4 ms | 2.3 ms |
-| Opaque and sky | 5.0 ms | 6.4 ms | 6.3 ms |
+| Opaque and sky | 5.0 ms | 6.4 ms | 6.4 ms |
 | Everything else | 2.0 ms | 0.2 ms | 0.2 ms |
-| **Total** | **13.0 ms** | **13.0 ms** | **12.4 ms** |
+| **Total** | **13.0 ms** | **13.0 ms** | **12.6 ms** |
 
 The total stays. The split is revised, since depth and tonemapping need less than planned, and SSAO and shading more. GPU timers per pass are shown in the editor and available to agents.
 
@@ -179,13 +179,13 @@ The total stays. The split is revised, since depth and tonemapping need less tha
 | Shadows | 1.4 ms | 1.7 ms |
 | Depth and normals | 0.4 ms | 0.4 ms |
 | Occlusion | 1.1 ms | 1.1 ms |
-| Scene | 3.1 ms | 3.6 ms |
+| Scene | 3.2 ms | 3.7 ms |
 | Tonemap | 0.1 ms | 0.1 ms |
-| **Total** | **6.1 ms** | **7.0 ms** |
+| **Total** | **6.2 ms** | **7.1 ms** |
 
-**No M1 or GTX 1060 was available, so whether they meet the budget is an estimate.** By published Geekbench 6 Metal scores (about 66,900 and 33,000), an M1 takes twice as long: 12.4 ms for the scene above. With 8 local lights that cast shadows it would take about 14 ms, which is over the budget but still within the 16.7 ms of a frame at 60 fps. Measure again once such a machine is available.
+**No M1 or GTX 1060 was available, so whether they meet the budget is an estimate.** By published Geekbench 6 Metal scores (about 66,900 and 33,000), an M1 takes twice as long: 12.6 ms for the scene above. With 8 local lights that cast shadows it would take about 14 ms, which is over the budget but still within the 16.7 ms of a frame at 60 fps. Measure again once such a machine is available.
 
-What helped so far: light clusters (10.4 to 7.7 ms with 8 shadows; with 256 lights, shading went from 29 to 8.4 ms), and taking fewer samples of the sun's shadow where they cover few texels (7.7 to 7.0 ms).
+What helped so far: light clusters (10.4 to 7.7 ms with 8 shadows; with 256 lights, shading went from 29 to 8.4 ms), and taking fewer samples of the sun's shadow where they cover few texels (7.7 to 7.0 ms). Material overrides cost 0.1 ms.
 
 ## 11. Verifying correctness
 

@@ -71,17 +71,27 @@ struct TextureTransform {
   float4 rows[2];  // xyz: a row of the matrix. w of the first: UV set.
 };
 
-struct Material {
+// What an object can override.
+struct MaterialFactors {
   float4 base_color;
-  float4 emissive;  // rgb
+  float4 emissive;  // rgb, and the strength.
   float metallic;
   float roughness;
   float normal_strength;
   float occlusion_strength;
   float alpha_cutoff;
+  // Not a float3, which would start at the next multiple of 16 bytes.
+  float unused0;
+  float unused1;
+  float unused2;
+};
+
+struct Material {
+  MaterialFactors factors;
   uint has_normal_texture;
   uint is_unlit;
   uint is_blended;
+  uint unused;
   TextureTransform transforms[5];
 };
 
@@ -92,9 +102,11 @@ struct DrawPush {
 [[vk::push_constant]] ConstantBuffer<DrawPush> draw;
 ConstantBuffer<Frame> frame : register(b1);
 StructuredBuffer<Instance> instances : register(t0);
-// Which instance to draw, for each draw one after the other.
-StructuredBuffer<uint> instance_ids : register(t1);
+// For each draw one after the other: which instance to draw, and its place in
+// material_overrides plus 1, or 0 to use the material as it is.
+StructuredBuffer<uint2> instance_ids : register(t1);
 StructuredBuffer<ShadowView> shadow_views : register(t8);
+StructuredBuffer<MaterialFactors> material_overrides : register(t12);
 // 1 where the depth to compare is less than the stored one, so in shadow.
 SamplerComparisonState shadow_sampler : register(s1);
 
@@ -111,8 +123,14 @@ struct VertexInput {
   uint instance : SV_VulkanInstanceID;
 };
 
-Instance FindInstance(VertexInput input) {
-  return instances[instance_ids[draw.first_instance + input.instance]];
+uint2 FindIds(VertexInput input) {
+  return instance_ids[draw.first_instance + input.instance];
+}
+
+// `place` is the second of the ids.
+MaterialFactors FindFactors(uint place) {
+  if (place == 0) return material.factors;
+  return material_overrides[place - 1];
 }
 
 // `uv` holds both sets. `slot` is the texture's number.
@@ -124,8 +142,8 @@ float2 TextureUv(float4 uv, uint slot) {
                 dot(transform.rows[1].xyz, chosen));
 }
 
-float4 BaseColor(float4 uv, float4 vertex_color) {
-  return material.base_color * vertex_color *
+float4 BaseColor(MaterialFactors factors, float4 uv, float4 vertex_color) {
+  return factors.base_color * vertex_color *
          base_color_texture.Sample(base_color_sampler, TextureUv(uv, 0));
 }
 

@@ -15,24 +15,19 @@ using nvrhi::ResourceStates;
 
 constexpr uint32_t kTextureSlots = 5;
 
-// As in scene.slang.
+// As in scene_data.slang.
 struct TextureTransform {
   Vec4 rows[2];
 };
 struct MaterialConstants {
-  Vec4 base_color;
-  Vec4 emissive;
-  float metallic;
-  float roughness;
-  float normal_strength;
-  float occlusion_strength;
-  float alpha_cutoff;
+  MaterialFactors factors;
   uint32_t has_normal_texture;
   uint32_t is_unlit;
   uint32_t is_blended;
+  uint32_t unused;
   TextureTransform transforms[kTextureSlots];
 };
-static_assert(sizeof(MaterialConstants) == 64 + kTextureSlots * 32);
+static_assert(sizeof(MaterialConstants) == 80 + kTextureSlots * 32);
 
 TextureTransform TransformOf(const TextureSlot& slot) {
   // As in the glTF extension KHR_texture_transform.
@@ -376,17 +371,21 @@ GpuMaterial GpuAssets::Upload(const Material& material) {
   if (!textures[0] && !slots[0]->texture.id.is_nil()) textures[0] = magenta_;
 
   const Color& color = material.base_color;
-  MaterialConstants constants{
+  const MaterialFactors factors{
       .base_color = Vec4(color.r, color.g, color.b, color.a),
-      .emissive = Vec4(material.emissive * material.emissive_strength, 0),
+      .emissive = Vec4(material.emissive, material.emissive_strength),
       .metallic = material.metallic,
       .roughness = material.roughness,
       .normal_strength = material.normal_strength,
       .occlusion_strength = material.occlusion_strength,
       .alpha_cutoff = material.alpha_cutoff,
+      .unused = {}};
+  MaterialConstants constants{
+      .factors = factors,
       .has_normal_texture = has_normal_texture ? 1u : 0u,
       .is_unlit = material.unlit ? 1u : 0u,
       .is_blended = material.alpha_mode == AlphaMode::kBlend ? 1u : 0u,
+      .unused = 0,
       .transforms = {}};
   for (uint32_t i = 0; i < kTextureSlots; ++i) {
     constants.transforms[i] = TransformOf(*slots[i]);
@@ -408,7 +407,8 @@ GpuMaterial GpuAssets::Upload(const Material& material) {
   }
   return {.bindings = device_->createBindingSet(bindings, material_layout_),
           .alpha_mode = material.alpha_mode,
-          .double_sided = material.double_sided};
+          .double_sided = material.double_sided,
+          .factors = factors};
 }
 
 }  // namespace moengine

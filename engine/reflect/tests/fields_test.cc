@@ -1,11 +1,13 @@
 #include "moengine/reflect/fields.h"
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <bit>
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <random>
 #include <string>
 #include <vector>
@@ -16,6 +18,8 @@ namespace moengine {
 namespace {
 
 enum class Mode : uint8_t { kSlow = 3, kFast = 7 };
+
+using testing::HasSubstr;
 
 struct Part {
   std::string label = "part";
@@ -44,6 +48,7 @@ struct Everything {
   std::vector<std::vector<int>> nested;
   Part part = {.label = "special", .weight = 9};
   std::vector<Part> parts;
+  std::optional<float> maybe;
 
   friend bool operator==(const Everything&, const Everything&) = default;
 };
@@ -84,7 +89,9 @@ class FieldsTest : public testing::Test {
         .Range(0, 1)
         .Field("nested", &Everything::nested)
         .Field("part", &Everything::part)
-        .Field("parts", &Everything::parts);
+        .Field("parts", &Everything::parts)
+        .Field("maybe", &Everything::maybe)
+        .Range(0, 1);
   }
 
   const StructInfo& info() const { return *registry_.Find<Everything>(); }
@@ -128,7 +135,8 @@ TEST_F(FieldsTest, SetsAndGetsEveryType) {
       {"numbers", "[0,0.1,1]"},
       {"nested", "[[1,2],[],[3]]"},
       {"part", R"({"label":"x","weight":1})"},
-      {"parts", R"([{"label":"a","weight":1},{"label":"b","weight":3}])"}};
+      {"parts", R"([{"label":"a","weight":1},{"label":"b","weight":3}])"},
+      {"maybe", "0.5"}};
   ASSERT_EQ(values.size(), info().fields.size());
   for (const auto& [field, json] : values) {
     EXPECT_NE(Get(field), json) << field;
@@ -163,6 +171,17 @@ TEST_F(FieldsTest, LeavesOutDefaults) {
   Everything loaded;
   ASSERT_EQ(SetFields(info(), *saved, &loaded), OkStatus());
   EXPECT_EQ(loaded, object_);
+}
+
+TEST_F(FieldsTest, OptionalValuesCanBeNull) {
+  EXPECT_EQ(Get("maybe"), "null");
+  EXPECT_EQ(Set("maybe", "0"), "");
+  EXPECT_EQ(object_.maybe, 0.0f);
+  EXPECT_THAT(Set("maybe", "2"), HasSubstr("must be from 0"));
+  EXPECT_THAT(Set("maybe", "\"x\""), HasSubstr("expected a number"));
+  EXPECT_EQ(object_.maybe, 0.0f);
+  EXPECT_EQ(Set("maybe", "null"), "");
+  EXPECT_EQ(object_.maybe, std::nullopt);
 }
 
 TEST_F(FieldsTest, ReplacesStructsAndListsAsAWhole) {
@@ -309,6 +328,8 @@ struct Links {
   EntityId first;
   int other = 0;
   std::vector<Link> more;
+  std::optional<Link> last;
+  std::optional<Link> none;
 };
 
 TEST(VisitEntityRefsTest, FindsAndChangesNestedReferences) {
@@ -317,11 +338,15 @@ TEST(VisitEntityRefsTest, FindsAndChangesNestedReferences) {
   registry.Component<Links>("Links")
       .Field("first", &Links::first)
       .Field("other", &Links::other)
-      .Field("more", &Links::more);
+      .Field("more", &Links::more)
+      .Field("last", &Links::last)
+      .Field("none", &Links::none);
   Links links = {.first = EntityId::Random(),
-                 .more = {{EntityId::Random()}, {EntityId()}}};
+                 .more = {{EntityId::Random()}, {EntityId()}},
+                 .last = Link{EntityId::Random()},
+                 .none = {}};
   const std::vector<EntityId> expected = {links.first, links.more[0].target,
-                                          EntityId()};
+                                          EntityId(), links.last->target};
 
   std::vector<EntityId> found;
   const EntityId replacement = EntityId::Random();
@@ -332,6 +357,8 @@ TEST(VisitEntityRefsTest, FindsAndChangesNestedReferences) {
   EXPECT_EQ(found, expected);
   EXPECT_EQ(links.first, replacement);
   EXPECT_EQ(links.more[1].target, replacement);
+  EXPECT_EQ(links.last->target, replacement);
+  EXPECT_FALSE(links.none.has_value());
 }
 
 struct Versioned {

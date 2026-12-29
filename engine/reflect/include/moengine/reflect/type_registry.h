@@ -19,6 +19,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -42,6 +43,11 @@ template <typename T>
 inline constexpr bool kIsVector = false;
 template <typename T>
 inline constexpr bool kIsVector<std::vector<T>> = true;
+
+template <typename T>
+inline constexpr bool kIsOptional = false;
+template <typename T>
+inline constexpr bool kIsOptional<std::optional<T>> = true;
 
 [[noreturn]] void FailUnregisteredType();
 
@@ -230,6 +236,27 @@ const TypeInfo& TypeRegistry::Type() {
     type.list_clear = [](void* list) { static_cast<T*>(list)->clear(); };
     type.list_append = [](void* list) -> void* {
       return &static_cast<T*>(list)->emplace_back();
+    };
+    return type;
+  } else if constexpr (internal::kIsOptional<T>) {
+    using Element = T::value_type;
+    static_assert(!internal::kIsOptional<Element> &&
+                      !std::same_as<Element, EntityId> &&
+                      !std::same_as<Element, AssetRef>,
+                  "null is already a value of this type");
+    const TypeInfo& element = Type<Element>();
+    TypeInfo& type = AddType(typeid(T), "");
+    type.kind = TypeKind::kOptional;
+    type.element = &element;
+    type.optional_get = [](const void* optional) -> const void* {
+      const T& value = *static_cast<const T*>(optional);
+      return value ? &*value : nullptr;
+    };
+    type.optional_reset = [](void* optional) {
+      static_cast<T*>(optional)->reset();
+    };
+    type.optional_emplace = [](void* optional) -> void* {
+      return &static_cast<T*>(optional)->emplace();
     };
     return type;
   } else if constexpr (std::same_as<T, bool>) {

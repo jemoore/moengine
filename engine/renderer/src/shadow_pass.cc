@@ -9,12 +9,13 @@ ShadowPass::ShadowPass(nvrhi::IDevice* device, GpuAssets& assets)
   using Item = nvrhi::BindingLayoutItem;
   layout_ = device_->createBindingLayout(
       nvrhi::BindingLayoutDesc()
-          .setVisibility(nvrhi::ShaderType::Vertex)
+          .setVisibility(nvrhi::ShaderType::AllGraphics)
           .setRegisterSpaceAndDescriptorSet(0)
           .addItem(Item::PushConstants(0, sizeof(DrawPush)))
           .addItem(Item::StructuredBuffer_SRV(0))
           .addItem(Item::StructuredBuffer_SRV(1))
-          .addItem(Item::StructuredBuffer_SRV(8)));
+          .addItem(Item::StructuredBuffer_SRV(8))
+          .addItem(Item::StructuredBuffer_SRV(12)));
 
   nvrhi::FramebufferInfo target;
   target.setDepthFormat(nvrhi::Format::D32);
@@ -105,7 +106,8 @@ void ShadowPass::UpdateBindings(const SceneBuffers& buffers) {
           .addItem(Item::PushConstants(0, sizeof(DrawPush)))
           .addItem(Item::StructuredBuffer_SRV(0, buffers.instances))
           .addItem(Item::StructuredBuffer_SRV(1, buffers.instance_ids))
-          .addItem(Item::StructuredBuffer_SRV(8, buffers.shadow_views)),
+          .addItem(Item::StructuredBuffer_SRV(8, buffers.shadow_views))
+          .addItem(Item::StructuredBuffer_SRV(12, buffers.material_overrides)),
       layout_);
 }
 

@@ -83,6 +83,7 @@ RenderScene ExtractRenderScene(const Scene& scene) {
       for (const AssetRef& material : renderer->materials) {
         object.materials.push_back(material.id);
       }
+      object.overrides = renderer->overrides;
       object.world_from_object = world;
       object.cast_shadows = renderer->cast_shadows;
       object.receive_shadows = renderer->receive_shadows;

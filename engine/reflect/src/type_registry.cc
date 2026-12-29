@@ -29,6 +29,7 @@ bool HasNumbers(const TypeInfo& type) {
     case TypeKind::kColor:
       return true;
     case TypeKind::kList:
+    case TypeKind::kOptional:
       return HasNumbers(*type.element);
     default:
       return false;
