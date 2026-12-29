@@ -79,8 +79,9 @@ Mesh UnitCube() {
       }
     }
   }
-  mesh.submeshes = {{.index_count = static_cast<uint32_t>(mesh.indices.size()),
-                     .bounds = {.min = Vec3(-0.5f), .max = Vec3(0.5f)}}};
+  mesh.submeshes.push_back(
+      {.index_count = static_cast<uint32_t>(mesh.indices.size()),
+       .bounds = {.min = Vec3(-0.5f), .max = Vec3(0.5f)}});
   return mesh;
 }
 
@@ -144,10 +145,10 @@ GpuAssets::GpuAssets(nvrhi::IDevice* device, Renderer::AssetLoader load,
                      Logger& logger)
     : device_(device), load_(std::move(load)), logger_(logger) {
   RegisterMaterialTypes(types_);
-  auto desc = nvrhi::BindingLayoutDesc()
-                  .setVisibility(nvrhi::ShaderType::Pixel)
-                  .setRegisterSpaceAndDescriptorSet(1)
-                  .addItem(nvrhi::BindingLayoutItem::ConstantBuffer(0));
+  nvrhi::BindingLayoutDesc desc;
+  desc.setVisibility(nvrhi::ShaderType::Pixel)
+      .setRegisterSpaceAndDescriptorSet(1)
+      .addItem(nvrhi::BindingLayoutItem::ConstantBuffer(0));
   for (uint32_t i = 0; i < kTextureSlots; ++i) {
     desc.addItem(nvrhi::BindingLayoutItem::Texture_SRV(i));
     desc.addItem(nvrhi::BindingLayoutItem::Sampler(i));
@@ -398,8 +399,8 @@ GpuMaterial GpuAssets::Upload(const Material& material) {
           .enableAutomaticStateTracking(ResourceStates::ConstantBuffer));
   commands_->writeBuffer(buffer, &constants, sizeof(constants));
 
-  auto bindings = nvrhi::BindingSetDesc().addItem(
-      nvrhi::BindingSetItem::ConstantBuffer(0, buffer));
+  nvrhi::BindingSetDesc bindings;
+  bindings.addItem(nvrhi::BindingSetItem::ConstantBuffer(0, buffer));
   for (uint32_t i = 0; i < kTextureSlots; ++i) {
     bindings.addItem(nvrhi::BindingSetItem::Texture_SRV(
         i, textures[i] ? textures[i] : white_));

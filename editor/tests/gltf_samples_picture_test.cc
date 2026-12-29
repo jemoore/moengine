@@ -3,6 +3,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <string>
@@ -22,6 +24,30 @@
 
 namespace moengine {
 namespace {
+
+// Averages blocks of `factor` pixels per side, as light.
+Image Shrink(const RenderedImage& image, uint32_t factor) {
+  const uint32_t width = image.width / factor;
+  const uint32_t height = image.height / factor;
+  Image result{.width = static_cast<int>(width),
+               .height = static_cast<int>(height),
+               .pixels = {}};
+  for (uint32_t i = 0; i < width * height; ++i) {
+    Vec3 sum(0);
+    for (uint32_t j = 0; j < factor * factor; ++j) {
+      const uint32_t x = i % width * factor + j % factor;
+      const uint32_t y = i / width * factor + j / factor;
+      const auto& pixel = image.pixels[size_t{y} * image.width + x];
+      sum += LinearFromSrgb(Vec3(pixel[0], pixel[1], pixel[2]) / 255.0f);
+    }
+    const Vec3 color =
+        SrgbFromLinear(sum / static_cast<float>(factor * factor)) * 255.0f;
+    result.pixels.push_back({static_cast<uint8_t>(std::lround(color.x)),
+                             static_cast<uint8_t>(std::lround(color.y)),
+                             static_cast<uint8_t>(std::lround(color.z)), 255});
+  }
+  return result;
+}
 
 class GltfSamplesPictureTest : public testing::TestWithParam<GltfSample> {
  protected:
@@ -106,8 +132,13 @@ TEST_P(GltfSamplesPictureTest, LooksAsExpected) {
   // Gray models would hardly differ from the gray sky.
   scene.environment.sky_visible = false;
 
+  // Every GPU has its own way of making textures smaller, which shows in thin
+  // lines and small letters. So draw a large picture, where that hardly
+  // happens, and make it smaller here.
   constexpr uint32_t kSize = 256;
-  StatusOr<RenderedImage> image = renderer_->RenderImage(scene, kSize, kSize);
+  constexpr uint32_t kFactor = 4;
+  const StatusOr<RenderedImage> image =
+      renderer_->RenderImage(scene, kSize * kFactor, kSize * kFactor);
   ASSERT_EQ(image.status(), OkStatus());
   EXPECT_EQ(renderer_->problem_count(), 0);
   // Not every platform accepts all characters in file names.
@@ -115,9 +146,7 @@ TEST_P(GltfSamplesPictureTest, LooksAsExpected) {
   for (const char* c = GetParam().model; *c != 0; ++c) {
     if (static_cast<unsigned char>(*c) < 128) name += *c;
   }
-  ExpectMatchesGolden(
-      {.width = kSize, .height = kSize, .pixels = std::move(image->pixels)},
-      name.c_str());
+  ExpectMatchesGolden(Shrink(*image, kFactor), name.c_str());
 }
 
 INSTANTIATE_TEST_SUITE_P(Khronos, GltfSamplesPictureTest,
