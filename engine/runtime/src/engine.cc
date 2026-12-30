@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <string>
 #include <utility>
 
@@ -59,8 +60,11 @@ template <typename Function>
 Status Engine::RunSystems(Function&& function) {
   Status status;
   running_ = true;
-  for (const std::unique_ptr<System>& system : systems_) {
+  for (size_t i = 0; i < systems_.size(); ++i) {
+    const std::unique_ptr<System>& system = systems_[i];
+    const auto begin = std::chrono::steady_clock::now();
     status = function(*system);
+    current_times_[i] += std::chrono::steady_clock::now() - begin;
     if (!status.ok()) {
       status = status.WithContext(system->name());
       break;
@@ -74,6 +78,7 @@ Status Engine::RunSystems(Function&& function) {
 Status Engine::RunFrame(const FixedClock::Advance& advance, float real_delta,
                         float interpolation) {
   MO_CHECK(!running_, "not allowed while a system runs");
+  current_times_.assign(systems_.size(), {});
   const FrameTime frame{.delta = real_delta * static_cast<float>(time_scale_),
                         .real_delta = real_delta};
   const auto seconds = [this](double steps) {
@@ -93,6 +98,11 @@ Status Engine::RunFrame(const FixedClock::Advance& advance, float real_delta,
   MO_RETURN_IF_ERROR(RunSystems(
       [&](System& system) { return system.Present(*scene_, interpolation); }));
   ++frames_;
+  system_times_.resize(systems_.size());
+  for (size_t i = 0; i < systems_.size(); ++i) {
+    system_times_[i].name = systems_[i]->name();
+    system_times_[i].time = current_times_[i];
+  }
   return OkStatus();
 }
 

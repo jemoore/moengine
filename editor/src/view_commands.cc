@@ -159,7 +159,8 @@ StatusOr<Screenshot> TakeScreenshot(PlayMode& play, EditorSession& session,
 
 // ---- Profile ---------------------------------------------------------------
 
-struct PassProfile {
+// Of a system or of a step of the renderer.
+struct PartProfile {
   std::string name;
   float milliseconds = 0;
 };
@@ -169,7 +170,8 @@ struct Profile {
   float longest_frame_ms = 0;
   int entity_count = 0;
   float script_memory_mb = 0;
-  std::vector<PassProfile> gpu_passes;
+  std::vector<PartProfile> systems;
+  std::vector<PartProfile> gpu_passes;
   int graphics_problems = 0;
 };
 
@@ -181,6 +183,12 @@ Profile ReadProfile(const PlayMode& play) {
     if (times.frames > 0) {
       profile.average_frame_ms = static_cast<float>(times.total.count()) /
                                  static_cast<float>(times.frames);
+      for (const SystemTime& system : times.systems) {
+        const std::chrono::duration<float, std::milli> total = system.time;
+        profile.systems.push_back(
+            {.name = system.name,
+             .milliseconds = total.count() / static_cast<float>(times.frames)});
+      }
     }
     profile.longest_frame_ms = static_cast<float>(times.longest.count());
     profile.entity_count = static_cast<int>(game->engine().scene().size());
@@ -237,17 +245,21 @@ void RegisterViewCommands(CommandRegistry& registry,
       .Doc("In Base64. Null for agents, who get a picture instead.")
       .Field("entities", &Screenshot::entities)
       .Doc("Nearest first. Something else may hide them.");
-  types.Struct<PassProfile>("PassProfile")
-      .Field("name", &PassProfile::name)
-      .Field("milliseconds", &PassProfile::milliseconds);
+  types.Struct<PartProfile>("PartProfile")
+      .Field("name", &PartProfile::name)
+      .Field("milliseconds", &PartProfile::milliseconds);
   types.Struct<Profile>("Profile")
       .Field("frames", &Profile::frames)
-      .Doc("In the last play.step.")
+      .Doc(
+          "In the last play.step, or in half a second if the game runs in real "
+          "time.")
       .Field("average_frame_ms", &Profile::average_frame_ms)
       .Doc("Without drawing. A game has 16.6 for everything.")
       .Field("longest_frame_ms", &Profile::longest_frame_ms)
       .Field("entity_count", &Profile::entity_count)
       .Field("script_memory_mb", &Profile::script_memory_mb)
+      .Field("systems", &Profile::systems)
+      .Doc("What the parts of the engine need of the average frame.")
       .Field("gpu_passes", &Profile::gpu_passes)
       .Doc("Of the last picture.")
       .Field("graphics_problems", &Profile::graphics_problems)

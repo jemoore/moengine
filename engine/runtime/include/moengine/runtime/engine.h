@@ -3,8 +3,10 @@
 #ifndef MOENGINE_RUNTIME_ENGINE_H_
 #define MOENGINE_RUNTIME_ENGINE_H_
 
+#include <chrono>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -64,6 +66,12 @@ class System {
   }
 };
 
+// How long a system worked on one frame, including its fixed steps.
+struct SystemTime {
+  std::string name;
+  std::chrono::nanoseconds time{};
+};
+
 // Several engines can exist at the same time. Not thread-safe.
 class Engine {
  public:
@@ -99,6 +107,9 @@ class Engine {
   // Since the engine was created.
   uint64_t fixed_steps() const { return fixed_steps_; }
   uint64_t frames() const { return frames_; }
+  // Of the last frame that was completed, in the order in which systems run.
+  // Empty before that. For profiling only: these are different every time.
+  const std::vector<SystemTime>& system_times() const { return system_times_; }
 
  private:
   Status RunFrame(const FixedClock::Advance& advance, float real_delta,
@@ -120,6 +131,8 @@ class Engine {
   uint64_t fixed_steps_ = 0;
   uint64_t frames_ = 0;
   bool running_ = false;
+  std::vector<SystemTime> system_times_;
+  std::vector<std::chrono::nanoseconds> current_times_;  // By system.
 
   Duration dropped_{};  // Not yet reported.
   uint64_t next_report_frame_ = 0;

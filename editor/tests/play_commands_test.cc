@@ -470,6 +470,15 @@ TEST_F(PlayCommandsTest, MeasuresTheGame) {
   EXPECT_GE(profile["longest_frame_ms"], profile["average_frame_ms"]);
   EXPECT_EQ(profile["entity_count"], 1);
   EXPECT_GT(profile["script_memory_mb"], 0);
+  std::vector<std::string> names;
+  float sum = 0;
+  for (const Json& system : profile["systems"]) {
+    names.push_back(system["name"].get<std::string>());
+    sum += system["milliseconds"].get<float>();
+  }
+  EXPECT_THAT(names, testing::IsSupersetOf({"input", "script", "physics"}));
+  EXPECT_GT(sum, 0);
+  EXPECT_LE(sum, profile["average_frame_ms"].get<float>() * 1.001f);
 }
 
 // ---- Pictures

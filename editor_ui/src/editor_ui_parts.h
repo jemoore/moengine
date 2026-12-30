@@ -16,6 +16,7 @@
 #include "inspector_panel.h"
 #include "moengine/core/check.h"
 #include "moengine/editor_ui/editor_ui.h"
+#include "profiler_panel.h"
 #include "ui_commands.h"
 #include "ui_context.h"
 #include "viewport_panel.h"
@@ -64,6 +65,7 @@ struct EditorUi::Parts {
   ConsolePanel console;
   Dialogs dialogs;
   GamePanel game;
+  ProfilerPanel profiler;
   ViewportPanel viewport;
 };
 
