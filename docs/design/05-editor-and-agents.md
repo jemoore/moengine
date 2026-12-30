@@ -50,6 +50,8 @@ The window is the module `editor_ui`, on top of `editor`, which knows nothing ab
 
 **Unsaved changes:** opening something else and closing the window ask first. Commands get `discard_changes` only if the user chose that, so an edit that an agent makes while a dialog is open is not lost.
 
+**Assets** can be dragged into the 3D view, where they land on the ground under the pointer, and to fields that take their type. Files from outside are dropped on the window and copied to the directory for their kind, such as `textures/`. Changes to a material apply at once; import settings have a button, because importing can take long. When the window comes to the front again, files that other programs changed are imported.
+
 **Playing** in the window lets time pass by itself (`play.set_real_time`), with sound. A click on the picture gives the mouse and the keys to the game, until Shift+Escape or a click elsewhere. The window, the game and screenshots share one renderer, so that assets are in the memory of the GPU once.
 
 **Play mode** runs a *copy* of the scene. Stopping discards the copy and returns to the edited scene exactly. Commands state whether they apply to the edited scene or the running one.

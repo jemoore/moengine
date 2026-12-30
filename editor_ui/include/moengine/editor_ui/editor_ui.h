@@ -53,6 +53,9 @@ class EditorUi {
     Vec2 size = Vec2(0);  // In pixels.
     float scale = 1;      // See Window::ContentScale.
     float seconds = 0;    // Since the last frame.
+    // Whether the window is in front. When it comes back, changed files are
+    // imported.
+    bool is_focused = true;
   };
 
   explicit EditorUi(Options options);
@@ -61,7 +64,8 @@ class EditorUi {
   EditorUi& operator=(const EditorUi&) = delete;
 
   void Handle(const InputEvent& event);
-  // The user has dropped the directory of a project on the window.
+  // The user has dropped this on the window: the directory of a project to
+  // open, or a file to import.
   void Drop(const std::filesystem::path& path);
   // Call this when the user closes the window. If changes would be lost, asks
   // what to do with them. `should_close` tells when the window may close.

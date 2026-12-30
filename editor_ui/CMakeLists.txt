@@ -1,6 +1,7 @@
 moengine_add_module(
   editor_ui
   SOURCES
+  src/asset_panel.cc
   src/console_panel.cc
   src/dialogs.cc
   src/editor_ui.cc
@@ -15,12 +16,14 @@ moengine_add_module(
   src/viewport_camera.cc
   src/viewport_panel.cc
   TESTS
+  tests/asset_panel_test.cc
   tests/dialogs_test.cc
   tests/editor_ui_test.cc
   tests/game_panel_test.cc
   tests/imgui_host_test.cc
   tests/viewport_test.cc
   DEPENDS
+  moengine::assets
   moengine::core
   moengine::editor
   moengine::physics

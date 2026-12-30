@@ -1,5 +1,7 @@
 #include "ui_context.h"
 
+#include <imgui.h>
+
 #include <algorithm>
 #include <utility>
 
@@ -41,6 +43,53 @@ void Selection::Toggle(const EntityId& id) {
 void Selection::Prune(const Scene& scene) {
   std::erase_if(ids_,
                 [&](const EntityId& id) { return !scene.FindById(id).ok(); });
+}
+
+const AssetInfo* DroppedAsset(
+    const AssetPipeline* assets,
+    const std::function<bool(const AssetInfo& asset)>& accepts) {
+  if (!assets || !ImGui::BeginDragDropTarget()) return nullptr;
+  const AssetInfo* result = nullptr;
+  if (const ImGuiPayload* const payload = ImGui::GetDragDropPayload();
+      payload && payload->IsDataType(kAssetPayload)) {
+    const StatusOr<AssetId> id =
+        AssetId::Parse(std::string(static_cast<const char*>(payload->Data),
+                                   static_cast<size_t>(payload->DataSize)));
+    const AssetInfo* const asset = id.ok() ? assets->Find(*id) : nullptr;
+    // Asking for it shows that it can be dropped here.
+    if (asset && accepts(*asset) &&
+        ImGui::AcceptDragDropPayload(kAssetPayload)) {
+      result = asset;
+    }
+  }
+  ImGui::EndDragDropTarget();
+  return result;
+}
+
+void AddToScene(UiContext& context, const AssetInfo& asset,
+                const std::optional<Vec3>& position) {
+  Json components = Json::object();
+  if (position) {
+    components["Transform"] = {
+        {"position", {position->x, position->y, position->z}}};
+  }
+  const auto select = [&selection = context.selection](const Json& result) {
+    const auto id = EntityId::Parse(result["entity"].get<std::string>());
+    if (id.ok()) selection.Set(*id);
+  };
+  if (asset.type == AssetType::kPrefab) {
+    context.commands.Post(
+        "prefab.instantiate",
+        {{"prefab", asset.id.ToString()}, {"components", components}}, select);
+  } else if (asset.type == AssetType::kMesh) {
+    components["MeshRenderer"] = {
+        {"mesh", {{"id", asset.id.ToString()}, {"path", asset.path}}}};
+    // Such as "Crate" for models/crate.glb#mesh/Crate.
+    const std::string name =
+        asset.path.substr(asset.path.find_last_of('/') + 1);
+    context.commands.Post("entity.create",
+                          {{"name", name}, {"components", components}}, select);
+  }
 }
 
 void DeleteSelected(UiContext& context) {

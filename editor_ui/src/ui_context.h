@@ -3,12 +3,16 @@
 #ifndef MOENGINE_EDITOR_UI_SRC_UI_CONTEXT_H_
 #define MOENGINE_EDITOR_UI_SRC_UI_CONTEXT_H_
 
+#include <functional>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "moengine/core/math.h"
 #include "moengine/core/uuid.h"
+#include "moengine/editor/asset_pipeline.h"
 #include "moengine/editor/editor.h"
 #include "moengine/scene/scene.h"
 #include "ui_commands.h"
@@ -51,6 +55,18 @@ std::vector<EntityId> WithoutDescendants(const Scene& scene,
 
 // Whether `text` contains `part`, whatever the case of ASCII letters.
 bool ContainsIgnoringCase(std::string_view text, std::string_view part);
+
+// An ImGui drag and drop payload with the text of an AssetId.
+inline constexpr const char* kAssetPayload = "asset";
+// The asset that is dropped on the last item now. Null if there is none or if
+// `accepts` does not want it.
+const AssetInfo* DroppedAsset(
+    const AssetPipeline* assets,
+    const std::function<bool(const AssetInfo& asset)>& accepts);
+// Creates an entity with a mesh or a prefab and selects it. Does nothing for
+// other assets. Without a position, it is where the prefab says or at 0.
+void AddToScene(UiContext& context, const AssetInfo& asset,
+                const std::optional<Vec3>& position);
 
 // Such as "directional_light" as "Directional light".
 std::string Readable(std::string_view name);

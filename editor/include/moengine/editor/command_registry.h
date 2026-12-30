@@ -57,6 +57,7 @@ class CommandRegistry {
 
   // For the structs of parameters and results.
   TypeRegistry& types() { return types_; }
+  const TypeRegistry& types() const { return types_; }
 
   // `handler` gets the session and a `const Parameters&`, and returns
   // StatusOr<Result>. Both structs must be registered. If it fails, or as part
