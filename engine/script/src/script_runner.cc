@@ -10,6 +10,7 @@
 #include <limits>
 #include <map>
 #include <optional>
+#include <set>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -154,7 +155,17 @@ class ScriptRunner::Impl {
     EndQueued();
   }
 
+  std::function<void()> CallLater(const ScriptFunction& function) {
+    ScriptTimer timer{.function = function};
+    if (current_) timer.owner = current_;
+    return [this, timer = std::move(timer)] { timers_.Add(timer, 0); };
+  }
+
   Status Reload(const AssetRef& script) {
+    return modules_.contains(script.id) ? ReloadAll() : ReloadOne(script);
+  }
+
+  Status ReloadOne(const AssetRef& script) {
     vm();
     MO_RETURN_IF_ERROR(classes_->Reload(script));
     // The map changes if a script creates something.
@@ -175,7 +186,7 @@ class ScriptRunner::Impl {
     }
     Status first;
     for (const AssetRef& script : scripts) {
-      const Status status = Reload(script);
+      const Status status = ReloadOne(script);
       if (first.ok()) first = status;
     }
     return first;
@@ -522,6 +533,7 @@ class ScriptRunner::Impl {
     std::string path(name);
     std::ranges::replace(path, '.', '/');
     MO_ASSIGN_OR_RETURN(const AssetRef asset, context_.find_asset(path));
+    modules_.insert(asset.id);
     MO_ASSIGN_OR_RETURN(Source source, load_script_(asset));
     return std::move(source.text);
   }
@@ -627,6 +639,7 @@ class ScriptRunner::Impl {
   uint64_t synced_hierarchy_ = 0;
 
   InstancePtr current_;
+  std::set<AssetId> modules_;         // What `require` was used for.
   std::map<TouchKey, int> touching_;  // How many pairs of colliders.
   ScriptTimers timers_;
 };
@@ -639,6 +652,10 @@ ScriptRunner::~ScriptRunner() = default;
 FunctionRegistry& ScriptRunner::functions() { return impl_->functions(); }
 
 void ScriptRunner::SetScene(Scene& scene) { impl_->SetScene(scene); }
+
+std::function<void()> ScriptRunner::CallLater(const ScriptFunction& function) {
+  return impl_->CallLater(function);
+}
 
 void ScriptRunner::FixedUpdate(float delta) { impl_->FixedUpdate(delta); }
 

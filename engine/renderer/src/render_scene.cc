@@ -52,6 +52,17 @@ Mat4 RenderCamera::ClipFromView(float aspect) const {
   return PerspectiveReversedZ(settings.fov, aspect, settings.near_plane);
 }
 
+std::optional<RenderCamera> CameraOf(const Scene& scene, Entity entity) {
+  if (!scene.IsAlive(entity)) return std::nullopt;
+  const auto* const camera = scene.TryGet<Camera>(entity);
+  if (!camera) return std::nullopt;
+  const Mat4& world = scene.WorldMatrix(entity);
+  if (!IsFinite(world)) return std::nullopt;
+  const std::optional<Mat4> view = ViewFromWorld(world);
+  if (!view) return std::nullopt;
+  return RenderCamera{.view_from_world = *view, .settings = *camera};
+}
+
 RenderScene ExtractRenderScene(const Scene& scene, const DrawOffsets& offsets) {
   RenderScene result;
   bool has_environment = false;

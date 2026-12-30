@@ -38,9 +38,9 @@ void AudioSystem::SceneChanged(Scene& scene) {
   world_ = std::make_unique<AudioWorld>(scene, mixer_);
 }
 
-Status AudioSystem::Update(Scene& scene, float delta) {
+Status AudioSystem::Update(Scene& scene, const FrameTime& time) {
   world().Update(PlaceOfCamera(scene));
-  mixer_.Update(delta);
+  mixer_.Update(time.real_delta);
   return OkStatus();
 }
 

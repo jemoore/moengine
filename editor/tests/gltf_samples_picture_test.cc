@@ -14,6 +14,7 @@
 #include "image.h"
 #include "moengine/assets/cooked_file.h"
 #include "moengine/assets/mesh.h"
+#include "moengine/assets/original_file.h"
 #include "moengine/core/file_system.h"
 #include "moengine/editor/gltf_importer.h"
 #include "moengine/renderer/components.h"
@@ -79,7 +80,7 @@ class GltfSamplesPictureTest : public testing::TestWithParam<GltfSample> {
     std::string prefab;
     for (const auto& [key, type, file] : imported->assets) {
       if (type == AssetType::kPrefab) {
-        prefab = *DecodeCookedFile(file, type, kCookedPrefabVersion);
+        prefab = *DecodeOriginalFile(file, type);
       } else {
         files_[context.IdOf(key)] = file;
       }

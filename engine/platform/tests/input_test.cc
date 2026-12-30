@@ -249,6 +249,20 @@ StatusOr<InputMap> Read(std::string_view text) {
   return ReadInputMap(json);
 }
 
+TEST(InputButtonTest, IsPressedOnce) {
+  Input input;
+  ASSERT_EQ(input.Handle(ButtonEvent{.button = Button::kA, .down = true}),
+            OkStatus());
+  EXPECT_FALSE(input.IsButtonPressed(Button::kA));
+  input.BeginFixedStep();
+  EXPECT_TRUE(input.IsButtonPressed(Button::kA));
+  input.BeginFixedStep();
+  EXPECT_FALSE(input.IsButtonPressed(Button::kA));
+  EXPECT_TRUE(input.IsButtonDown(Button::kA));
+  input.BeginFrame();
+  EXPECT_TRUE(input.IsButtonPressed(Button::kA));
+}
+
 TEST(InputMapTest, SurvivesSaving) {
   const StatusOr<InputMap> map = Read(R"({
       "actions": {"jump": ["Space", "GamepadA"], "nothing": []},

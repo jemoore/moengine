@@ -27,6 +27,7 @@
 #include "moengine/runtime/script_system.h"
 #include "moengine/script/script_component.h"
 #include "moengine/script/script_runner.h"
+#include "sounds.h"
 
 namespace moengine {
 namespace {
@@ -135,7 +136,7 @@ class PressCounter : public System {
     if (*input_.IsPressed("jump")) ++in_steps;
     return OkStatus();
   }
-  Status Update(Scene& /*scene*/, float /*delta*/) override {
+  Status Update(Scene& /*scene*/, const FrameTime& /*time*/) override {
     if (*input_.IsPressed("jump")) ++in_frames;
     return OkStatus();
   }
@@ -242,16 +243,6 @@ TEST(ScriptSystemTest, RunsWithPhysicsTheSameEachTime) {
 }
 
 // ---- AudioSystem -----------------------------------------------------------
-
-// A WAV file with 0.1 seconds of the same value.
-std::string MakeSound() {
-  constexpr size_t kSamples = 4800;
-  std::string file("RIFF\xa4\x25\0\0WAVEfmt \x10\0\0\0\1\0\1\0", 24);
-  file += std::string("\x80\xbb\0\0\0\x77\1\0\2\0\x10\0", 12);
-  file += std::string("data\x80\x25\0\0", 8);
-  for (size_t i = 0; i < kSamples; ++i) file += std::string("\0\x40", 2);
-  return file;
-}
 
 TEST(AudioSystemTest, PlaysWhatTheCameraHears) {
   ComponentRegistry components;

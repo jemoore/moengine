@@ -25,10 +25,14 @@ class FixedClock {
     float interpolation = 0;  // How far the time is into the next step, 0 to 1.
   };
 
-  // A negative duration counts as zero.
-  Advance Add(Duration real);
+  // `scale` is how fast the game goes compared to real time, from 0. More steps
+  // are allowed for a fast game. A negative duration counts as zero.
+  Advance Add(Duration real, double scale = 1);
+  // The same for exactly one step of real time.
+  Advance AddStep(double scale = 1);
 
  private:
+  Advance AddUnits(int64_t units, double scale);
   // Time not yet used for a step, in 1/60 nanoseconds. This makes a step a
   // whole number, so that nothing is lost to rounding however long a game runs.
   int64_t remainder_ = 0;

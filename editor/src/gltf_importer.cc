@@ -17,6 +17,7 @@
 #include "moengine/assets/content_hash.h"
 #include "moengine/assets/material.h"
 #include "moengine/assets/mesh.h"
+#include "moengine/assets/original_file.h"
 #include "moengine/assets/texture.h"
 #include "moengine/core/math.h"
 #include "moengine/editor/image.h"
@@ -693,8 +694,7 @@ class GltfImport {
       push(asset_.nodes[next.node].children, entity);
     }
     MO_ASSIGN_OR_RETURN(const std::string text, WritePrefab(scene));
-    Add("", AssetType::kPrefab,
-        EncodeCookedFile(AssetType::kPrefab, kCookedPrefabVersion, text));
+    Add("", AssetType::kPrefab, EncodeOriginalFile(AssetType::kPrefab, text));
     return OkStatus();
   }
 

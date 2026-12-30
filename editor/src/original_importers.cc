@@ -3,6 +3,7 @@
 #include "moengine/assets/original_file.h"
 #include "moengine/audio/audio_info.h"
 #include "moengine/core/log.h"
+#include "moengine/scene/scene_file.h"
 #include "moengine/script/function_registry.h"
 #include "moengine/script/script_vm.h"
 #include "moengine/ui/font_file.h"
@@ -45,6 +46,13 @@ StatusOr<ImportResult> FontImporter::Import(ImportContext& context) const {
   MO_RETURN_IF_ERROR(CheckNoSettings(context));
   MO_RETURN_IF_ERROR(CheckFontFile(context.source()));
   return Store(context, AssetType::kFont);
+}
+
+StatusOr<ImportResult> PrefabImporter::Import(ImportContext& context) const {
+  MO_RETURN_IF_ERROR(CheckNoSettings(context));
+  MO_RETURN_IF_ERROR(
+      ParsePrefab(components_, context.source(), /*prefabs=*/nullptr).status());
+  return Store(context, AssetType::kPrefab);
 }
 
 }  // namespace moengine

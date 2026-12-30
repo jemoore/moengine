@@ -24,7 +24,7 @@ class InputSystem : public System {
     input_.BeginFixedStep();
     return OkStatus();
   }
-  Status Update(Scene& /*scene*/, float /*delta*/) override {
+  Status Update(Scene& /*scene*/, const FrameTime& /*time*/) override {
     input_.BeginFrame();
     return OkStatus();
   }

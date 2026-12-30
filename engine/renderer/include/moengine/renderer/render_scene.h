@@ -26,6 +26,9 @@ struct RenderCamera {
   Mat4 ClipFromView(float aspect) const;
 };
 
+// Nothing if the entity has no Camera, or no direction because its scale is 0.
+std::optional<RenderCamera> CameraOf(const Scene& scene, Entity entity);
+
 struct RenderObject {
   AssetId mesh;
   std::vector<AssetId> materials;  // By slot. Nil for the default material.

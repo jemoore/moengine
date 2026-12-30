@@ -14,6 +14,7 @@
 #include "moengine/reflect/references.h"
 #include "moengine/reflect/suggest.h"
 #include "moengine/script/function_registry.h"
+#include "moengine/script/script_json.h"
 
 namespace moengine {
 namespace {
@@ -73,19 +74,6 @@ StatusOr<Json> ListToJson(const TypeInfo& type, const ScriptValue& value,
 
 StatusOr<Json> AnyToJson(const ScriptValue& value,
                          const ScriptContext& context) {
-  if (value.is_nil()) return Json();
-  if (const auto* const boolean = std::get_if<bool>(&value)) {
-    return Json(*boolean);
-  }
-  if (const auto* const integer = std::get_if<int64_t>(&value)) {
-    return Json(*integer);
-  }
-  if (const auto* const number = std::get_if<double>(&value)) {
-    return Json(*number);
-  }
-  if (const auto* const text = std::get_if<std::string>(&value)) {
-    return Json(*text);
-  }
   if (const auto* const v2 = std::get_if<Vec2>(&value)) {
     return Json::array({v2->x, v2->y});
   }
@@ -117,20 +105,10 @@ StatusOr<Json> AnyToJson(const ScriptValue& value,
     }
     return json;
   }
-  return Status(StatusCode::kInvalidArgument,
-                std::format("a {} cannot be stored", TypeNameOf(value)));
+  return JsonFromScript(value);
 }
 
 ScriptValue AnyFromJson(const Json& json, const Scene& scene) {
-  if (json.is_boolean()) return json.get<bool>();
-  // Lua has no whole numbers from 2^63.
-  if (json.is_number_integer() &&
-      (!json.is_number_unsigned() ||
-       std::in_range<int64_t>(json.get<uint64_t>()))) {
-    return json.get<int64_t>();
-  }
-  if (json.is_number()) return json.get<double>();
-  if (json.is_string()) return json.get<std::string>();
   if (json.is_array()) {
     ScriptList list;
     list.reserve(json.size());
@@ -139,7 +117,7 @@ ScriptValue AnyFromJson(const Json& json, const Scene& scene) {
     }
     return list;
   }
-  if (!json.is_object()) return ScriptValue();
+  if (!json.is_object()) return ScriptFromJson(json);
   if (json.size() == 1 && json.contains("entity") &&
       json["entity"].is_string()) {
     const StatusOr<EntityId> id =

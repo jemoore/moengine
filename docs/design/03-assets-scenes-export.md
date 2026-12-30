@@ -16,6 +16,25 @@ my_game/
 
 Everything outside `.moengine/` belongs in version control. The cache can be deleted at any time.
 
+`project.json` needs only `format` and `name`. Unknown fields are refused, so spelling mistakes are found.
+
+```json
+{
+  "format": "moengine.project",
+  "name": "Tetris",
+  "version": "1.0.0",
+  "start_scene": "scenes/main.scene.json",
+  "input": { "actions": { "jump": ["Space", "GamepadA"] } },
+  "physics": {
+    "gravity": [0, -9.81, 0],
+    "layers": ["player", "enemy"],
+    "no_collision": [["enemy", "enemy"]]
+  }
+}
+```
+
+Scenes have no asset ID; they are loaded by path.
+
 ## 2. Asset pipeline
 
 ```
@@ -34,6 +53,7 @@ source file + .meta  ──import──▶  cooked file in cache  ──load─�
   - Files whose size and time are unchanged are not read again while the editor runs.
 - At runtime, `AssetCache<T>` reads and decodes files in jobs. It returns an `AssetHandle<T>`, a counted reference with a state: loading, ready or failed. An asset never changes; a new version is a new asset, so its users can switch when it suits them.
 - The renderer uploads finished assets between two frames, up to 32 MB in each, so that the picture does not stutter. Until an asset is ready, its previous version is drawn. If there is none, meshes are left out, materials are gray, and the environment stays as it was. A material counts as ready once its textures are.
+- `AssetStore` finds assets by path for scripts. The ending can be left out if only one file fits. What `Assets.preload` has read stays in memory for the current scene and the next one, so a level can load what the following level needs.
 - `Renderer::Preload` waits for everything in a scene, for loading levels. `Renderer::RenderImage` always waits, so that images do not depend on timing.
 
 | Asset | Source | Cooked form |
@@ -135,6 +155,7 @@ From M6, the editor can fetch HDRIs by Poly Haven name through their public API 
 - Editing a prefab updates every instance except where it is overridden. The editor does this by saving and loading the scene in memory.
 - Prefabs can be nested up to 16 levels, with at most 100,000 entities each and 1,000,000 in a scene. Cycles are rejected. All parts of nested prefabs belong to the outermost instance.
 - **Nothing is lost if a prefab is missing or invalid:** the instance then consists of its root, and everything the file says about it is written back. The same applies to overrides of entities that the prefab no longer has. Changes made to such a root, other than its name and parent, are not saved.
+- `.prefab.json` files are checked when they are imported. Prefabs inside them are not read then, since they can change later.
 - At runtime, spawning clones an already prepared prefab. Entity references inside it are redirected to the new copies.
 
 ## 6. Exporting a game
@@ -161,4 +182,4 @@ From M6, the editor can fetch HDRIs by Poly Haven name through their public API 
 
 **Package format.** Header (magic, version, index hash), an index of asset IDs to offset, size, compression and hash, then zstd-compressed chunks. The index is checked at start and each chunk when read. Damage produces a clear error. This detects corruption; it is not copy protection or encryption.
 
-**User data** goes to the platform's standard place (`%APPDATA%`, `~/Library/Application Support`, `$XDG_DATA_HOME`), never beside the executable.
+**User data** goes to the platform's standard place (`%APPDATA%`, `~/Library/Application Support`, `$XDG_DATA_HOME`), never beside the executable. `Save` writes `save.json` there, at most once a second and when the game ends. A damaged file is kept as `save.damaged.json`, and the game starts with empty data and an error in the log. A file that cannot be read at all is never replaced.

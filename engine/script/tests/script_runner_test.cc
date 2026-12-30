@@ -811,6 +811,43 @@ TEST_F(ScriptRunnerTest, ReloadRevivesFailedScripts) {
                                   "broken.lua", "update.lua", "start.lua"));
 }
 
+TEST_F(ScriptRunnerTest, ReloadOfAModuleReachesItsUsers) {
+  File("counter.lua", "S.step = 1");
+  Add("a", {File("a.lua", R"(
+local counter = require("counter")
+function S:on_update() Test.say(counter.step) end)")});
+  runner_->SetScene(*scene_);
+  runner_->Update(kDelta);
+  File("counter.lua", "S.step = 5");
+  ASSERT_EQ(runner_->Reload(Asset("counter.lua")), OkStatus());
+  runner_->Update(kDelta);
+  EXPECT_THAT(said_, ElementsAre("1", "5"));
+}
+
+TEST_F(ScriptRunnerTest, CallsBackLater) {
+  std::vector<std::function<void()>> callbacks;
+  runner_->functions().Add("Test.later", {"callback"}, "",
+                           [&](const ScriptFunction& callback) {
+                             callbacks.push_back(runner_->CallLater(callback));
+                           });
+  const AssetRef script = File("a.lua", R"(
+function S:on_start()
+  Test.later(function() Test.say(self.entity.name) end)
+end)");
+  Add("a", {script});
+  const Entity b = Add("b", {script});
+  runner_->SetScene(*scene_);
+  runner_->Update(kDelta);
+  ASSERT_EQ(callbacks.size(), 2);
+  scene_->Destroy(b);
+  for (const auto& callback : callbacks) callback();
+  EXPECT_THAT(said_, IsEmpty());
+  runner_->Update(kDelta);
+  EXPECT_THAT(said_, ElementsAre("a"));
+  runner_->Update(kDelta);
+  EXPECT_THAT(said_, ElementsAre("a"));
+}
+
 TEST_F(ScriptRunnerTest, ReloadAllReadsModulesAgain) {
   files_["lib.lua"] = "return 1";
   Add("a", {File("a.lua", R"(

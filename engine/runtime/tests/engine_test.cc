@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cmath>
 #include <functional>
 #include <memory>
 #include <random>
@@ -36,9 +37,10 @@ class TestSystem : public System {
     calls_.push_back(name_ + " fixed");
     return on_fixed_update ? on_fixed_update(scene) : OkStatus();
   }
-  Status Update(Scene& scene, float delta) override {
+  Status Update(Scene& scene, const FrameTime& time) override {
     calls_.push_back(name_ + " update");
-    deltas.push_back(delta);
+    deltas.push_back(time.delta);
+    real_deltas.push_back(time.real_delta);
     return on_update ? on_update(scene) : OkStatus();
   }
   Status Present(const Scene& scene, float interpolation) override {
@@ -51,6 +53,7 @@ class TestSystem : public System {
   std::function<Status(Scene&)> on_fixed_update;
   std::function<Status(Scene&)> on_update;
   std::vector<float> deltas;
+  std::vector<float> real_deltas;
   std::vector<float> interpolations;
   size_t entities_presented = 0;
   std::vector<size_t> previous_sizes;
@@ -115,6 +118,45 @@ TEST_F(EngineTest, StepsOncePerFrame) {
   EXPECT_EQ(system.interpolations.back(), 1);
   ASSERT_EQ(engine_.Step(0), OkStatus());
   EXPECT_EQ(engine_.fixed_steps(), 2);
+}
+
+TEST_F(EngineTest, TimeCanBeScaled) {
+  TestSystem& system = Add("a");
+  std::vector<double> fixed;
+  std::vector<double> frames;
+  system.on_fixed_update = [&](Scene&) {
+    fixed.push_back(engine_.time().now * 60);
+    EXPECT_EQ(engine_.time().delta, kFixedDelta);
+    return OkStatus();
+  };
+  system.on_update = [&](Scene&) {
+    frames.push_back(engine_.time().now * 60);
+    EXPECT_EQ(engine_.time().delta, system.deltas.back());
+    EXPECT_EQ(engine_.time().frame, engine_.frames());
+    return OkStatus();
+  };
+  ASSERT_EQ(engine_.Step(1), OkStatus());
+  engine_.SetTimeScale(0.5);
+  ASSERT_EQ(engine_.Step(2), OkStatus());
+  engine_.SetTimeScale(0);
+  ASSERT_EQ(engine_.Step(1), OkStatus());
+  ASSERT_EQ(engine_.Tick(milliseconds(50)), OkStatus());
+  engine_.SetTimeScale(2);
+  ASSERT_EQ(engine_.Step(1), OkStatus());
+  EXPECT_THAT(fixed, ElementsAre(1, 2, 3, 4));
+  EXPECT_THAT(frames, ElementsAre(1, 1.5, 2, 2, 2, 4));
+  EXPECT_THAT(system.deltas,
+              ElementsAre(kFixedDelta, kFixedDelta / 2, kFixedDelta / 2, 0, 0,
+                          kFixedDelta * 2));
+  EXPECT_EQ(system.real_deltas[3], kFixedDelta);
+  EXPECT_FLOAT_EQ(system.real_deltas[4], 0.05f);
+
+  engine_.SetTimeScale(1000);
+  EXPECT_EQ(engine_.time_scale(), kMaxTimeScale);
+  engine_.SetTimeScale(-1);
+  EXPECT_EQ(engine_.time_scale(), 0);
+  engine_.SetTimeScale(std::nan(""));
+  EXPECT_EQ(engine_.time_scale(), 0);
 }
 
 TEST_F(EngineTest, LimitsWorkAndReportsLostTimeRarely) {
