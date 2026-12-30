@@ -17,6 +17,8 @@
 
 namespace moengine {
 
+inline constexpr uint32_t kMaxRenderSize = 8192;
+
 struct RenderCamera {
   // Rotation and translation only.
   Mat4 view_from_world = Mat4(1);
@@ -30,6 +32,8 @@ struct RenderCamera {
 std::optional<RenderCamera> CameraOf(const Scene& scene, Entity entity);
 
 struct RenderObject {
+  // Where it is from. Not needed for drawing.
+  Entity entity = kNullEntity;
   AssetId mesh;
   std::vector<AssetId> materials;  // By slot. Nil for the default material.
   std::vector<MaterialOverride> overrides;  // By slot. May be shorter.
@@ -89,6 +93,13 @@ struct RenderOverlay {
   std::shared_ptr<const OverlayAtlas> atlas;
 };
 
+// For tools. Has the same width everywhere. What is behind an object is faint.
+struct RenderLine {
+  Vec3 from = Vec3(0);  // In world space.
+  Vec3 to = Vec3(0);
+  Color color;
+};
+
 struct RenderScene {
   // Nothing if the scene has no usable camera.
   std::optional<RenderCamera> camera;
@@ -96,8 +107,9 @@ struct RenderScene {
   std::vector<RenderObject> objects;
   std::vector<RenderDirectionalLight> directional_lights;
   std::vector<RenderLocalLight> local_lights;
-  // Drawn with exactly these colors, whatever the exposure is.
-  RenderOverlay overlay;
+  // Lines and the overlay have exactly their colors, whatever the exposure is.
+  std::vector<RenderLine> lines;
+  RenderOverlay overlay;  // In front of the lines.
 };
 
 // Changes in world space of where entities are drawn. Each also applies to

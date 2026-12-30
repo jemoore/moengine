@@ -19,6 +19,7 @@ using nvrhi::ResourceStates;
 
 constexpr Format kColorFormat = Format::RGBA16_FLOAT;
 constexpr Format kNormalFormat = Format::RG16_SNORM;
+constexpr Format kObjectIdFormat = Format::RGBA8_UNORM;
 
 // ---- As in scene_data.slang and scene.slang ------------------------------
 
@@ -106,7 +107,8 @@ struct InstancePlace {
   uint32_t first_override = 0;
 };
 
-GpuInstance InstanceOf(const RenderObject& object) {
+// `index` is that in RenderScene::objects.
+GpuInstance InstanceOf(const RenderObject& object, size_t index) {
   const Mat3 world(object.world_from_object);
   // The inverse of the transpose, times the determinant. This also works for
   // flat objects, which have no inverse.
@@ -123,7 +125,7 @@ GpuInstance InstanceOf(const RenderObject& object) {
   GpuInstance result{.world_from_object = object.world_from_object,
                      .normal_from_object = Mat4(normals)};
   result.normal_from_object[3] =
-      Vec4(winding, object.receive_shadows ? 1 : 0, 0, 0);
+      Vec4(winding, object.receive_shadows ? 1 : 0, index, 0);
   return result;
 }
 
@@ -198,7 +200,8 @@ SceneRenderer::SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets,
       logger_(logger),
       samples_(samples),
       shadow_pass_(device, assets),
-      occlusion_pass_(device, samples) {
+      occlusion_pass_(device, samples),
+      line_pass_(device, samples) {
   MO_CHECK(samples == 1 || samples == 4, "unsupported number of samples");
   buffers_.frame = device_->createBuffer(
       nvrhi::BufferDesc()
@@ -237,6 +240,7 @@ SceneRenderer::SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets,
           .addItem(Item::Sampler(0))
           .addItem(Item::Sampler(1)));
   CreateScenePipelines();
+  CreateObjectIdPipelines();
 
   tonemap_layout_ = device_->createBindingLayout(
       nvrhi::BindingLayoutDesc()
@@ -252,9 +256,11 @@ SceneRenderer::SceneRenderer(nvrhi::IDevice* device, GpuAssets& assets,
 bool SceneRenderer::is_usable() const {
   const auto exists = [](const auto& pipeline) { return pipeline != nullptr; };
   return shadow_pass_.is_usable() && occlusion_pass_.is_usable() &&
-         sky_pipeline_ && tonemap_vertex_shader_ && tonemap_pixel_shader_ &&
+         line_pass_.is_usable() && sky_pipeline_ && tonemap_vertex_shader_ &&
+         tonemap_pixel_shader_ &&
          std::ranges::all_of(depth_pipelines_, exists) &&
-         std::ranges::all_of(scene_pipelines_, exists);
+         std::ranges::all_of(scene_pipelines_, exists) &&
+         std::ranges::all_of(object_id_pipelines_, exists);
 }
 
 size_t SceneRenderer::PipelineIndex(AlphaMode alpha_mode, bool double_sided,
@@ -330,6 +336,34 @@ void SceneRenderer::CreateScenePipelines() {
   sky.renderState.depthStencilState.setDepthWriteEnable(false).setDepthFunc(
       nvrhi::ComparisonFunc::GreaterOrEqual);
   sky_pipeline_ = device_->createGraphicsPipeline(sky, target);
+}
+
+void SceneRenderer::CreateObjectIdPipelines() {
+  nvrhi::FramebufferInfo target;
+  target.addColorFormat(kObjectIdFormat).setDepthFormat(Format::D32);
+  nvrhi::GraphicsPipelineDesc desc;
+  desc.VS =
+      CreateShader(device_, nvrhi::ShaderType::Vertex, shaders::kObjectIdVs);
+  desc.PS =
+      CreateShader(device_, nvrhi::ShaderType::Pixel, shaders::kObjectIdPs);
+  desc.inputLayout = CreateVertexLayout(device_);
+  desc.bindingLayouts = {frame_layout_, assets_.material_layout()};
+  desc.renderState.depthStencilState.setDepthWriteEnable(true).setDepthFunc(
+      nvrhi::ComparisonFunc::Greater);
+  for (const AlphaMode alpha_mode :
+       {AlphaMode::kOpaque, AlphaMode::kMask, AlphaMode::kBlend}) {
+    for (const bool double_sided : {false, true}) {
+      for (const bool mirrored : {false, true}) {
+        desc.renderState.rasterState
+            .setCullMode(double_sided ? nvrhi::RasterCullMode::None
+                                      : nvrhi::RasterCullMode::Back)
+            .setFrontCounterClockwise(!mirrored);
+        object_id_pipelines_[PipelineIndex(alpha_mode, double_sided,
+                                           mirrored)] =
+            device_->createGraphicsPipeline(desc, target);
+      }
+    }
+  }
 }
 
 void SceneRenderer::PrepareTargets(const nvrhi::FramebufferInfoEx& info) {
@@ -458,7 +492,10 @@ void SceneRenderer::WriteFrame(nvrhi::ICommandList* commands,
     frame.first_sample = FirstSampleOffset(samples_);
   }
   commands->writeBuffer(buffers_.frame, &frame, sizeof(frame));
+}
 
+void SceneRenderer::ReportLights(const RenderScene& scene,
+                                 const LocalShadows& shadows) {
   const bool too_many =
       scene.directional_lights.size() > kMaxDirectionalLights ||
       scene.local_lights.size() > kMaxLocalLights;
@@ -471,6 +508,11 @@ void SceneRenderer::WriteFrame(nvrhi::ICommandList* commands,
          {"local_limit", std::to_string(kMaxLocalLights)}});
   }
   reported_lights_ = too_many;
+  if (shadows.left_out > 0 && !reported_shadows_) {
+    logger_.Warning("renderer", "Too many lights have shadows",
+                    {{"without_shadows", std::to_string(shadows.left_out)}});
+  }
+  reported_shadows_ = shadows.left_out > 0;
 }
 
 void SceneRenderer::WriteInstances(nvrhi::ICommandList* commands,
@@ -490,7 +532,7 @@ void SceneRenderer::WriteInstances(nvrhi::ICommandList* commands,
       if (place.instance == InstancePlace::kNone) {
         place = {.instance = static_cast<uint32_t>(instances.size()),
                  .first_override = static_cast<uint32_t>(overrides.size())};
-        instances.push_back(InstanceOf(object));
+        instances.push_back(InstanceOf(object, list->instances[i]));
         for (size_t slot = 0; slot < object.overrides.size(); ++slot) {
           const DrawMaterial material = assets_.FindMaterial(
               slot < object.materials.size() ? object.materials[slot]
@@ -541,11 +583,6 @@ void SceneRenderer::WriteLights(nvrhi::ICommandList* commands,
     commands->writeBuffer(light_masks_, clusters.masks.data(),
                           clusters.masks.size() * sizeof(uint32_t));
   }
-  if (shadows.left_out > 0 && !reported_shadows_) {
-    logger_.Warning("renderer", "Too many lights have shadows",
-                    {{"without_shadows", std::to_string(shadows.left_out)}});
-  }
-  reported_shadows_ = shadows.left_out > 0;
 }
 
 void SceneRenderer::WriteShadowViews(
@@ -657,6 +694,7 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
     atlas_lists.push_back(
         BuildShadowList(scene.objects, shadow_view.view, assets_));
   }
+  ReportLights(scene, local_shadows);
   DrawList list = BuildDrawList(scene.objects, view, assets_);
   const GpuEnvironment& environment =
       assets_.FindEnvironment(scene.environment.hdri.id);
@@ -700,6 +738,86 @@ void SceneRenderer::Draw(nvrhi::ICommandList* commands,
   timers_.Measure(commands, "Tonemap", [&] {
     DrawTonemapped(commands, target, camera.settings.tonemapper);
   });
+  if (!scene.lines.empty()) {
+    // About two pixels, so that the edges of a surface do not hide lines on
+    // them. Depth is 1 / distance with perspective, and even without.
+    const Vec2 tolerance =
+        camera.settings.projection == Projection::kOrthographic
+            ? Vec2(0, 0.004f * camera.settings.ortho_size *
+                          view.clip_from_view[2][2])
+            : Vec2(0.002f, 0);
+    timers_.Measure(commands, "Lines", [&] {
+      line_pass_.Draw(commands, scene.lines, ClipFromWorld(view), tolerance,
+                      depth_, target);
+    });
+  }
+}
+
+nvrhi::ITexture* SceneRenderer::DrawObjectId(nvrhi::ICommandList* commands,
+                                             const RenderScene& scene,
+                                             uint32_t width, uint32_t height,
+                                             uint32_t x, uint32_t y) {
+  MO_CHECK(scene.camera.has_value(), "the scene has no camera");
+  if (!object_id_framebuffer_) {
+    const auto create = [&](Format format, const char* name) {
+      return device_->createTexture(
+          nvrhi::TextureDesc()
+              .setFormat(format)
+              .setIsRenderTarget(true)
+              .setDebugName(name)
+              .enableAutomaticStateTracking(
+                  format == Format::D32 ? ResourceStates::DepthWrite
+                                        : ResourceStates::RenderTarget));
+    };
+    object_id_ = create(kObjectIdFormat, "Object number");
+    const nvrhi::TextureHandle depth = create(Format::D32, "Object depth");
+    if (!object_id_ || !depth) return nullptr;
+    object_id_framebuffer_ =
+        device_->createFramebuffer(nvrhi::FramebufferDesc()
+                                       .addColorAttachment(object_id_)
+                                       .setDepthAttachment(depth));
+  }
+  if (!brdf_table_) brdf_table_ = CreateBrdfTable(device_, commands);
+
+  // The pixel covers the whole target, so everything else is outside the view.
+  const Vec2 size(width, height);
+  const Vec2 place = (Vec2(x, y) + 0.5f) / size * 2.0f - 1.0f;
+  Mat4 zoom(1);
+  zoom[0][0] = size.x;
+  zoom[1][1] = size.y;
+  zoom[3] = Vec4(-place.x * size.x, place.y * size.y, 0, 1);
+  const DrawView view = {
+      .view_from_world = scene.camera->view_from_world,
+      .clip_from_view = zoom * scene.camera->ClipFromView(size.x / size.y)};
+  DrawList list = BuildDrawList(scene.objects, view, assets_);
+
+  // Without lights and all that.
+  RenderScene rest;
+  rest.environment.occlusion = false;
+  const GpuEnvironment& environment = assets_.FindEnvironment(AssetId());
+  const nvrhi::FramebufferInfoEx& info =
+      object_id_framebuffer_->getFramebufferInfo();
+  const float aspect = size.x / size.y;
+  WriteFrame(commands, rest, environment, info, view, scene.camera->settings,
+             std::nullopt, 0);
+  std::array<DrawList*, 1> lists = {&list};
+  WriteInstances(commands, scene, lists);
+  WriteLights(commands, rest, {},
+              BuildLightClusters(*scene.camera, aspect, {}));
+  WriteShadowViews(commands, std::nullopt, {});
+  UpdateBindings(environment, shadow_pass_.PrepareMaps(commands, false, false),
+                 occlusion_pass_.PrepareMaps(1, 1, rest.environment));
+
+  commands->clearTextureFloat(object_id_, nvrhi::AllSubresources,
+                              nvrhi::Color(0));
+  commands->clearDepthStencilTexture(
+      object_id_framebuffer_->getDesc().depthAttachment.texture,
+      nvrhi::AllSubresources, true, 0, false, 0);
+  DrawBatches(commands, object_id_framebuffer_, object_id_pipelines_,
+              list.opaque);
+  DrawBatches(commands, object_id_framebuffer_, object_id_pipelines_,
+              list.blended);
+  return object_id_;
 }
 
 void SceneRenderer::DrawDepth(nvrhi::ICommandList* commands,

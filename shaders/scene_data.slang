@@ -63,7 +63,8 @@ struct ShadowView {
 
 struct Instance {
   float4x4 world_from_object;
-  // 3x3. The last column is the winding, 1 or -1, and 1 to receive shadows.
+  // 3x3. The last column is the winding, 1 or -1, 1 to receive shadows, and the
+  // number of the object in the scene.
   float4x4 normal_from_object;
 };
 

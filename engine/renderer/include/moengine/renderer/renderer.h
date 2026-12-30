@@ -4,9 +4,11 @@
 #define MOENGINE_RENDERER_RENDERER_H_
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -16,6 +18,7 @@
 #include "moengine/core/status.h"
 #include "moengine/platform/window.h"
 #include "moengine/reflect/references.h"
+#include "moengine/renderer/canvas.h"
 #include "moengine/renderer/render_scene.h"
 
 namespace moengine {
@@ -32,8 +35,6 @@ struct PassTime {
   std::string name;
   float milliseconds = 0;
 };
-
-inline constexpr uint32_t kMaxRenderSize = 8192;
 
 // Not thread-safe.
 class Renderer {
@@ -79,6 +80,19 @@ class Renderer {
   // scene has no camera. Sizes are from 1 to kMaxRenderSize.
   StatusOr<RenderedImage> RenderImage(const RenderScene& scene, uint32_t width,
                                       uint32_t height);
+
+  // The same for a canvas and its views. Assets are loaded as for Render.
+  Status RenderCanvas(const Canvas& canvas);
+  // The same as RenderImage. Views may have no camera.
+  StatusOr<RenderedImage> RenderCanvasImage(const Canvas& canvas,
+                                            uint32_t width, uint32_t height);
+
+  // Which of RenderScene::objects is seen at a pixel of the picture that the
+  // scene gives with this size, or nothing. Assets are used if they are loaded.
+  // Waits for the GPU. Fails if the scene has no camera.
+  StatusOr<std::optional<size_t>> FindObject(const RenderScene& scene,
+                                             uint32_t width, uint32_t height,
+                                             uint32_t x, uint32_t y);
 
   // Loads all assets of the objects and the environment, and waits for them.
   // Call it before showing a level.

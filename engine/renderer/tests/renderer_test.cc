@@ -914,6 +914,9 @@ TEST_F(RendererTest, UsesAsManyLightsAsItCan) {
   Render();
   // Four and 256 of them.
   ExpectCenter(Render(), Vec3((0.96f + 0.04f / 4) / kPi * 2));
+  // Looking for an object does not make the warning come back.
+  EXPECT_EQ(renderer_->FindObject(scene_, 9, 9, 4, 4).status(), OkStatus());
+  Render();
   const std::vector<LogEntry> entries = log_->Entries();
   ASSERT_EQ(std::ranges::count(entries, LogLevel::kWarning, &LogEntry::level),
             1);
@@ -1484,6 +1487,8 @@ TEST_F(LocalShadowTest, ReportsTooMany) {
   }
   Render();
   Render();
+  EXPECT_EQ(renderer_->FindObject(scene_, 9, 9, 4, 4).status(), OkStatus());
+  Render();
   const auto entries = log_->Entries();
   EXPECT_EQ(std::ranges::count(entries, "Too many lights have shadows",
                                &LogEntry::message),
@@ -1914,6 +1919,332 @@ TEST_F(RendererTest, MatchesGolden) {
   scene_.local_lights = {
       {.position = {-2.5f, 0, 1}, .intensity = Vec3(0.5f, 1, 4), .range = 6}};
   ExpectMatchesGolden(Render(512), "materials");
+}
+
+// ---- Tools -----------------------------------------------------------------
+
+TEST_F(RendererTest, DrawsLines) {
+  // At the left in front of a surface, at the right behind it. The picture is
+  // two units high, and its black has noise of 1.
+  AddObject(quad_, Add(Unlit(Vec3(0))), {.scale = Vec3(2)});
+  scene_.lines = {{.from = {-0.49f, -0.5f, 1},
+                   .to = {-0.49f, 0.5f, 1},
+                   .color = {.g = 0, .b = 0}},
+                  {.from = {0.51f, -0.5f, -1},
+                   .to = {0.51f, 0.5f, -1},
+                   .color = {.g = 0, .b = 0}}};
+  const Image image = Render(100);
+  const auto most = [&](int first, int y) {
+    int result = 0;
+    for (int x = first; x < first + 50; ++x) {
+      result = std::max<int>(result, image.at(x, y)[0]);
+      EXPECT_LE(image.at(x, y)[1], 1);
+    }
+    return result;
+  };
+  EXPECT_GT(most(0, 50), 240);
+  EXPECT_NEAR(most(50, 50), SrgbFromLinear(0.25f) * 255, 2);
+  // They end.
+  EXPECT_LE(most(0, 20), 1);
+  EXPECT_LE(most(0, 80), 1);
+  // As wide as they should be.
+  int lit = 0;
+  for (int x = 0; x < 50; ++x) lit += image.at(x, 50)[0] > 1 ? 1 : 0;
+  EXPECT_GE(lit, 1);
+  EXPECT_LE(lit, 3);
+
+  // With one sample for each pixel.
+  StatusOr<std::unique_ptr<Renderer>> simple = Create(false);
+  ASSERT_EQ(simple.status(), OkStatus());
+  renderer_ = *std::move(simple);
+  const Image other = Render(100);
+  for (int x = 0; x < 100; ++x) {
+    EXPECT_NEAR(other.at(x, 50)[0], image.at(x, 50)[0], 2) << x;
+  }
+}
+
+TEST_F(RendererTest, LinesCanPassTheCamera) {
+  scene_.camera->settings.projection = Projection::kPerspective;
+  scene_.camera->settings.fov = 1.5f;
+  // From behind the camera, below it, to the middle.
+  scene_.lines = {
+      {.from = {0, -1, 20}, .to = {0, 0, -1000}, .color = {.r = 0, .b = 0}}};
+  const Image image = Render(100);
+  const auto is_lit = [&](int y) {
+    return std::max(image.at(49, y)[1], image.at(50, y)[1]) > 100;
+  };
+  EXPECT_TRUE(is_lit(98));
+  EXPECT_TRUE(is_lit(60));
+  EXPECT_FALSE(is_lit(40));
+  // Starting exactly beside the camera, where a place has no pixel.
+  RenderLine& line = scene_.lines[0];
+  line.from = {0, -1, 5};
+  for (int i = 0; i < 2; ++i) {
+    const Image other = Render(100);
+    EXPECT_GT(std::max(other.at(49, 98)[1], other.at(50, 98)[1]), 100) << i;
+    std::swap(line.from, line.to);
+  }
+  // Entirely behind it.
+  line = {.from = {0, -1, 20}, .to = {0, 0, 6}, .color = {.r = 0, .b = 0}};
+  const Image nothing = Render(100);
+  for (const Image::Pixel& pixel : nothing.pixels) ASSERT_LE(pixel[1], 1);
+}
+
+TEST_F(RendererTest, FindsObjects) {
+  const AssetId plain = Add(Unlit(Vec3(1)));
+  // Its left half has no color.
+  Material masked = Unlit(Vec3(1));
+  masked.base_color_texture =
+      AddTexture(2, {{0, 0, 0, 0}, {255, 255, 255, 255}});
+  masked.alpha_mode = AlphaMode::kMask;
+  masked.double_sided = true;
+  Material glass = Unlit(Vec3(1), 0.1f);
+  glass.alpha_mode = AlphaMode::kBlend;
+  scene_.camera->settings.ortho_size = 2;
+  // From the left: plain, masked in front of plain, and glass. Below: mirrored.
+  AddObject(quad_, plain, {.position = {-1.5f, 1, 0}});
+  AddObject(quad_, plain, {.position = {0, 1, -1}});
+  AddObject(quad_, Add(masked), {.position = {0, 1, 0}});
+  AddObject(quad_, Add(glass), {.position = {1.5f, 1, 0}});
+  AddObject(sphere_, plain, {.position = {-1, -1, 0}, .scale = {-1, 1, 1}});
+  Render();  // Loads everything.
+
+  const auto find = [&](float x, float y) {
+    const auto pixel = [](float place, float size) {
+      return static_cast<uint32_t>((place / 4 + 0.5f) * size);
+    };
+    const auto found =
+        renderer_->FindObject(scene_, 400, 400, pixel(x, 400), pixel(-y, 400));
+    EXPECT_EQ(found.status(), OkStatus());
+    return found.ok() && *found ? static_cast<int>(**found) : -1;
+  };
+  EXPECT_EQ(find(-1.5f, 1), 0);
+  EXPECT_EQ(find(-0.25f, 1), 1);  // Through the hole.
+  EXPECT_EQ(find(0.25f, 1), 2);
+  EXPECT_EQ(find(1.5f, 1), 3);
+  EXPECT_EQ(find(-1, -1), 4);
+  EXPECT_EQ(find(-0.55f, -1), 4);
+  EXPECT_EQ(find(-0.45f, -1), -1);
+  EXPECT_EQ(find(1, -1), -1);
+  // Edges are where the picture has them.
+  EXPECT_EQ(find(-1.99f, 1.49f), 0);
+  EXPECT_EQ(find(-1.99f, 1.51f), -1);
+
+  // The next picture is as before.
+  const Image before = Render();
+  find(0, 1);
+  EXPECT_EQ(Render().pixels, before.pixels);
+
+  // Outside the picture there is nothing, even if an object goes on there.
+  AddObject(quad_, plain, {.position = {0, 0, 2}, .scale = Vec3(100)});
+  EXPECT_EQ(*renderer_->FindObject(scene_, 10, 10, 9, 9), 5);
+  EXPECT_EQ(*renderer_->FindObject(scene_, 10, 10, 10, 0), std::nullopt);
+  EXPECT_EQ(*renderer_->FindObject(scene_, 10, 10, 0, 10), std::nullopt);
+  EXPECT_FALSE(renderer_->FindObject(scene_, 0, 10, 0, 0).ok());
+  scene_.camera.reset();
+  EXPECT_EQ(renderer_->FindObject(scene_, 10, 10, 0, 0).status().code(),
+            StatusCode::kFailedPrecondition);
+}
+
+TEST_F(RendererTest, FindsWhatPerspectiveShows) {
+  // Compares every eighth pixel with a picture in which each object has a
+  // color of its own.
+  scene_.camera = RenderCamera{
+      .view_from_world = glm::inverse(
+          ComposeTrs({.position = {1, 2, 4},
+                      .rotation = QuatFromEulerDegrees(Vec3(-20, 15, 0))})),
+      .settings = {.fov = 1, .tonemapper = Tonemapper::kNone}};
+  for (int i = 0; i < 12; ++i) {
+    const auto x = static_cast<float>(i % 4) - 1.5f;
+    const int row = i / 4;
+    const auto z = static_cast<float>(-row);
+    AddObject(sphere_,
+              Add(Unlit(Vec3(
+                  LinearFromSrgb(Vec3(static_cast<float>(i + 1) * 20 / 255))))),
+              {.position = {x, 0, z}, .scale = Vec3(1.2f)});
+  }
+  const uint32_t width = 320;
+  const uint32_t height = 200;
+  const auto image = renderer_->RenderImage(scene_, width, height);
+  ASSERT_EQ(image.status(), OkStatus());
+  int wrong = 0;
+  int found = 0;
+  for (uint32_t y = 4; y < height; y += 8) {
+    for (uint32_t x = 4; x < width; x += 8) {
+      const auto object = renderer_->FindObject(scene_, width, height, x, y);
+      ASSERT_EQ(object.status(), OkStatus());
+      const int shown = image->pixels[y * width + x][0];
+      const int expected = *object ? (static_cast<int>(**object) + 1) * 20 : 0;
+      wrong += std::abs(shown - expected) > 2 ? 1 : 0;
+      found += *object ? 1 : 0;
+    }
+  }
+  EXPECT_GT(found, 100);
+  EXPECT_LE(wrong, 15);  // At edges, a pixel can be of two colors.
+}
+
+// ---- Canvas ----------------------------------------------------------------
+
+class CanvasTest : public RendererTest {
+ protected:
+  void SetUp() override {
+    RendererTest::SetUp();
+    canvas_.size = Vec2(4, 4);
+  }
+
+  CanvasDraw& AddRect(const Vec2& min, const Vec2& max, uint32_t color,
+                      CanvasSource source = {}) {
+    const auto first = static_cast<uint32_t>(canvas_.vertices.size());
+    canvas_.vertices.push_back({min, {0, 0}, color});
+    canvas_.vertices.push_back({{max.x, min.y}, {1, 0}, color});
+    canvas_.vertices.push_back({{min.x, max.y}, {0, 1}, color});
+    canvas_.vertices.push_back({max, {1, 1}, color});
+    const auto first_index = static_cast<uint32_t>(canvas_.indices.size());
+    for (const uint32_t index : {0u, 1u, 2u, 2u, 1u, 3u}) {
+      canvas_.indices.push_back(first + index);
+    }
+    return canvas_.draws.emplace_back(CanvasDraw{.clip_min = Vec2(0),
+                                                 .clip_max = canvas_.size,
+                                                 .source = std::move(source),
+                                                 .first_index = first_index,
+                                                 .index_count = 6});
+  }
+
+  Image Draw(uint32_t width = 8, uint32_t height = 8) {
+    StatusOr<RenderedImage> image =
+        renderer_->RenderCanvasImage(canvas_, width, height);
+    EXPECT_EQ(image.status(), OkStatus());
+    if (!image.ok()) return {};
+    return {.width = static_cast<int>(width),
+            .height = static_cast<int>(height),
+            .pixels = std::move(image->pixels)};
+  }
+
+  static std::shared_ptr<const CanvasImage> Picture(
+      uint32_t width, std::vector<uint32_t> pixels) {
+    const auto height = static_cast<uint32_t>(pixels.size()) / width;
+    return std::make_shared<const CanvasImage>(CanvasImage{
+        .width = width, .height = height, .pixels = std::move(pixels)});
+  }
+
+  static constexpr Image::Pixel kBlack = {0, 0, 0, 255};
+  Canvas canvas_;
+};
+
+TEST_F(CanvasTest, PlacesTriangles) {
+  AddRect({1, 0}, {3, 2}, 0xff302010);
+  AddRect({2, 1}, {4, 4}, 0xff0000ff).clip_max = Vec2(4, 3);
+  const Image image = Draw();
+  const Image::Pixel first = {0x10, 0x20, 0x30, 255};
+  const Image::Pixel second = {255, 0, 0, 255};
+  for (int y = 0; y < 8; ++y) {
+    for (int x = 0; x < 8; ++x) {
+      const Image::Pixel expected = x >= 4 && y >= 2 && y < 6  ? second
+                                    : x >= 2 && x < 6 && y < 4 ? first
+                                                               : kBlack;
+      EXPECT_EQ(image.at(x, y), expected) << x << ", " << y;
+    }
+  }
+}
+
+TEST_F(CanvasTest, Blends) {
+  AddRect({0, 0}, {4, 4}, 0xffffffff);
+  AddRect({0, 0}, {4, 4}, 0x80000000);
+  // Half of the light.
+  EXPECT_NEAR(Draw().at(3, 3)[0], SrgbFromLinear(1 - 128 / 255.f) * 255, 1);
+}
+
+TEST_F(CanvasTest, ShowsImages) {
+  AddRect({0, 0}, {4, 4}, 0xffffffff,
+          Picture(2, {0xff0000ff, 0xff00ff00, 0xffff0000, 0xff804020}));
+  const Image image = Draw(2, 2);
+  EXPECT_EQ(image.at(0, 0), (Image::Pixel{255, 0, 0, 255}));
+  EXPECT_EQ(image.at(1, 0), (Image::Pixel{0, 255, 0, 255}));
+  EXPECT_EQ(image.at(0, 1), (Image::Pixel{0, 0, 255, 255}));
+  EXPECT_EQ(image.at(1, 1), (Image::Pixel{0x20, 0x40, 0x80, 255}));
+
+  // Another one, multiplied with the color.
+  canvas_.draws[0].source = Picture(1, {0xffffffff});
+  for (CanvasVertex& vertex : canvas_.vertices) vertex.color = 0xff0000ff;
+  EXPECT_EQ(Draw(2, 2).at(1, 1), (Image::Pixel{255, 0, 0, 255}));
+
+  // Those that make no sense are left out.
+  for (const auto& wrong :
+       {std::shared_ptr<const CanvasImage>(),
+        std::make_shared<const CanvasImage>(),
+        std::make_shared<const CanvasImage>(CanvasImage{2, 2, {0xffffffff}})}) {
+    canvas_.draws[0].source = wrong;
+    EXPECT_EQ(Draw(2, 2).at(0, 0), kBlack);
+  }
+}
+
+TEST_F(CanvasTest, ShowsAssets) {
+  const TextureSlot slot = AddTexture(1, {{0, 255, 0, 255}});
+  AddRect({0, 0}, {4, 4}, 0xffffffff, slot.texture.id);
+  EXPECT_EQ(Draw().at(3, 3), (Image::Pixel{0, 255, 0, 255}));
+}
+
+TEST_F(CanvasTest, ShowsScenes) {
+  AddObject(sphere_, Add(Unlit(Vec3(1, 0.5f, 0.2f))));
+  RenderScene other = scene_;
+  other.objects[0].materials = {Add(Unlit(Vec3(0, 0, 1)))};
+  RenderScene blind = scene_;
+  blind.camera.reset();
+  const Image alone = Render(64);
+
+  canvas_.size = Vec2(192, 128);
+  canvas_.views = {{scene_, 64, 64},
+                   {other, 32, 32},
+                   {blind, 16, 16},
+                   {scene_, 0, 5},
+                   {scene_, 9000, 1}};
+  AddRect({0, 0}, {64, 64}, 0xffffffff, CanvasViewIndex{0});
+  AddRect({64, 0}, {96, 32}, 0xffffffff, CanvasViewIndex{1});
+  AddRect({0, 64}, {192, 128}, 0xffffffff);
+  for (size_t i = 2; i < 6; ++i) {
+    const float x = static_cast<float>(i) * 16;
+    AddRect({x, 64}, {x + 16, 80}, 0xffffffff, CanvasViewIndex{i});
+  }
+  // More than once, because the targets are used again.
+  for (int i = 0; i < 2; ++i) {
+    const Image image = Draw(192, 128);
+    for (int y = 0; y < 64; ++y) {
+      for (int x = 0; x < 64; ++x) {
+        ASSERT_EQ(image.at(x, y), alone.at(x, y)) << x << ", " << y;
+      }
+    }
+    EXPECT_EQ(image.at(80, 16), (Image::Pixel{0, 0, 255, 255}));
+    EXPECT_EQ(image.at(65, 1), kBlack);
+    EXPECT_EQ(image.at(40, 70), kBlack);  // No camera.
+    // Neither the views without a usable size nor the one that is missing.
+    for (const int x : {56, 72, 88}) {
+      EXPECT_EQ(image.at(x, 70), (Image::Pixel{255, 255, 255, 255}));
+    }
+  }
+}
+
+TEST_F(CanvasTest, SurvivesEmptyAndStrangeOnes) {
+  EXPECT_EQ(Draw().at(0, 0), kBlack);
+  const float nan = std::nanf("");
+  CanvasDraw& draw = AddRect({0, 0}, {4, 4}, 0xffffffff);
+  draw.clip_min = Vec2(-1e30f);
+  draw.clip_max = Vec2(1e30f);
+  EXPECT_EQ(Draw().at(7, 7)[0], 255);
+  canvas_.draws[0].clip_max = Vec2(0);
+  EXPECT_EQ(Draw().at(0, 0), kBlack);
+  canvas_.draws[0].clip_max = Vec2(nan);
+  Draw();
+  canvas_.size = Vec2(nan, 4);
+  EXPECT_EQ(Draw().at(0, 0), kBlack);
+  canvas_.size = Vec2(0);
+  EXPECT_EQ(Draw().at(0, 0), kBlack);
+
+  EXPECT_EQ(renderer_->RenderCanvasImage(canvas_, 0, 5).status().code(),
+            StatusCode::kInvalidArgument);
+  EXPECT_EQ(renderer_->RenderCanvasImage(canvas_, 5, kMaxRenderSize + 1)
+                .status()
+                .code(),
+            StatusCode::kInvalidArgument);
 }
 
 }  // namespace

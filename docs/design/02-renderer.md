@@ -45,12 +45,19 @@ RenderScene
   7  Transparent            sorted back to front
   8  MSAA resolve
   9  Tonemap                HDR → display
- 10  Overlay                game UI; in the editor: grid, gizmo, outline, ImGui
+ 10  Lines                  only for tools
+ 11  Overlay                game UI
 ```
 
 The overlay is a list of rectangles, each with a color, a texture or the shape of a letter. It is blended after tonemapping, so its colors are shown exactly as given, whatever the exposure is. Neighbors with the same texture are drawn together. While a texture loads, its rectangle is left out.
 
-Passes are an ordered list of small classes, each with `Resize` and `Execute`. NVRHI tracks resource states, so a general render graph isn't justified for ten passes.
+**For tools**, the renderer has three more things. None of them costs a game anything, since it does not use them:
+
+- `RenderScene::lines` are lines of about two pixels, wherever they are, such as the shape of a collider or the range of a light. They are drawn on the finished picture and look up the depth of the scene, so that what is behind an object is faint but still visible.
+- `Renderer::FindObject` tells which object is seen at a pixel. It draws the objects again to a target of a single pixel with a view of only that pixel, so nearly everything is culled. It follows the holes of alpha-tested materials. It waits for the GPU, which is fine for a click but not for every frame.
+- `Renderer::RenderCanvas` fills a window with the triangles of a `Canvas`, which show plain colors, images, textures of the project, or scenes with a size of their own. The editor turns the output of its UI library into a `Canvas`. So `moengine` does not depend on that library, the library does not depend on NVRHI, and tests can draw the whole editor to an image.
+
+Passes are an ordered list of small classes, each with `Resize` and `Execute`. NVRHI tracks resource states, so a general render graph isn't justified for so few passes.
 
 **Formats**
 
