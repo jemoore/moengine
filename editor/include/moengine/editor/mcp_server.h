@@ -13,11 +13,11 @@
 #include <streambuf>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "moengine/core/json.h"
 #include "moengine/core/status.h"
 #include "moengine/editor/command_registry.h"
-#include "moengine/editor/editor_session.h"
 
 namespace moengine {
 
@@ -25,9 +25,14 @@ namespace moengine {
 // Does not care how messages are transported.
 class McpServer {
  public:
-  // Both must outlive the server.
-  McpServer(const CommandRegistry& commands, EditorSession& session)
-      : commands_(commands), session_(session) {}
+  // Runs a command, such as Editor::Run.
+  using Run = std::function<StatusOr<Json>(std::string_view command,
+                                           const Json& parameters,
+                                           std::string_view author)>;
+
+  // `commands` must outlive the server.
+  McpServer(const CommandRegistry& commands, Run run)
+      : commands_(commands), run_(std::move(run)) {}
   McpServer(const McpServer&) = delete;
   McpServer& operator=(const McpServer&) = delete;
 
@@ -48,7 +53,7 @@ class McpServer {
   Json CallTool(const Request& request);
 
   const CommandRegistry& commands_;
-  EditorSession& session_;
+  const Run run_;
   // From the handshake of older revisions. Empty without one.
   std::string session_version_;
   std::string session_client_;

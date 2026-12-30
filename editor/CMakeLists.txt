@@ -8,6 +8,7 @@ moengine_add_module(
   src/asset_watcher.cc
   src/command_registry.cc
   src/edit_commands.cc
+  src/editor.cc
   src/editor_session.cc
   src/engine_commands.cc
   src/engine_importers.cc
@@ -26,6 +27,7 @@ moengine_add_module(
   src/play_mode.cc
   src/prefab_commands.cc
   src/project.cc
+  src/project_commands.cc
   src/scene_commands.cc
   src/scene_editor.cc
   src/scene_edits.cc
@@ -40,6 +42,7 @@ moengine_add_module(
   tests/asset_pipeline_test.cc
   tests/asset_watcher_test.cc
   tests/commands_test.cc
+  tests/editor_test.cc
   tests/environment_test.cc
   tests/engine_commands_test.cc
   tests/feature_showcase_test.cc

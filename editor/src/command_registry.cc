@@ -31,6 +31,8 @@ StatusOr<Json> CommandRegistry::Run(EditorSession& session,
                                     const Json& parameters,
                                     std::string_view author) const {
   MO_ASSIGN_OR_RETURN(const Command* const command, Find(name));
+  // It may even replace the session.
+  if (command->run_global) return command->run_global(parameters);
   StatusOr<Json> result = command->run(session, parameters);
   if (!result.ok()) {
     session.Rollback();

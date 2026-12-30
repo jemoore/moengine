@@ -421,7 +421,8 @@ void RegisterStructs(TypeRegistry& types) {
 
 }  // namespace
 
-void RegisterPrefabCommands(CommandRegistry& registry, const Project& project) {
+void RegisterPrefabCommands(CommandRegistry& registry,
+                            const std::unique_ptr<Project>& project) {
   RegisterStructs(registry.types());
   registry.Add<PrefabCreateRequest, PrefabChanged>(
       "prefab.create", CommandKind::kEditWithFiles,
@@ -429,14 +430,14 @@ void RegisterPrefabCommands(CommandRegistry& registry, const Project& project) {
       "its first instance and stays as it is, but what is below it gets other "
       "IDs. Undo leaves the file.",
       [&project](EditorSession& session, const PrefabCreateRequest& request) {
-        return CreatePrefab(project, session, request);
+        return CreatePrefab(*project, session, request);
       });
   registry.Add<PrefabInstantiateRequest, PrefabChanged>(
       "prefab.instantiate", CommandKind::kEdit,
       "Adds an instance of a prefab to the scene.",
       [&project](EditorSession& session,
                  const PrefabInstantiateRequest& request) {
-        return InstantiatePrefab(project, session, request);
+        return InstantiatePrefab(*project, session, request);
       });
   registry.Add<PrefabInstanceRequest, PrefabChanged>(
       "prefab.apply_overrides", CommandKind::kEditWithFiles,
@@ -444,7 +445,7 @@ void RegisterPrefabCommands(CommandRegistry& registry, const Project& project) {
       "position and rotation. All other instances follow, but keep what they "
       "change themselves. Undo leaves the file.",
       [&project](EditorSession& session, const PrefabInstanceRequest& request) {
-        return ApplyOverrides(project, session, request);
+        return ApplyOverrides(*project, session, request);
       });
   registry.Add<PrefabInstanceRequest, PrefabChanged>(
       "prefab.revert_overrides", CommandKind::kEdit,

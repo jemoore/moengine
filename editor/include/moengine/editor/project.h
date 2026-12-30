@@ -30,7 +30,12 @@ class Project {
 
   const FileSystem& files() const { return files_; }
   const ProjectSettings& settings() const { return settings_; }
+  // Writes them to project.json. A game that runs keeps those it has.
+  Status SetSettings(ProjectSettings settings);
   const AssetPipeline& assets() const { return assets_; }
+
+  // Paths of all scene files, sorted.
+  StatusOr<std::vector<std::string>> ListScenes() const;
 
   // Imports what is new or changed, which can take long the first time. Logs
   // problems that did not exist the last time. See AssetPipeline::Refresh.

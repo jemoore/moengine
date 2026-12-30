@@ -377,6 +377,47 @@ TEST(VisitEntityRefsTest, FindsAndChangesNestedReferences) {
   EXPECT_FALSE(links.none.has_value());
 }
 
+struct Look {
+  AssetRef mesh;
+  std::vector<AssetRef> materials;
+  Json data = Json::object();
+};
+struct Looks {
+  AssetRef any;
+  std::optional<Look> look;
+};
+
+TEST(VisitAssetRefsTest, FindsNestedReferences) {
+  TypeRegistry registry;
+  registry.Struct<Look>("Look")
+      .Field("mesh", &Look::mesh)
+      .Asset("Mesh")
+      .Field("materials", &Look::materials)
+      .Asset("Material")
+      .Field("data", &Look::data);
+  registry.Component<Looks>("Looks")
+      .Field("any", &Looks::any)
+      .Field("look", &Looks::look);
+  const auto reference = [](std::string path) {
+    return AssetRef{.id = AssetId::Random(), .path = std::move(path)};
+  };
+  const AssetRef inside = reference("e");
+  const Looks looks = {
+      .any = reference("a"),
+      .look = Look{.mesh = reference("b"),
+                   // The one without an ID refers to nothing.
+                   .materials = {reference("c"), AssetRef(), reference("d")},
+                   .data = {{"list", {1, {{"asset", AssetRefToJson(inside)}}}},
+                            {"wrong", {{"asset", "no reference"}}}}}};
+  std::vector<std::string> found;
+  VisitAssetRefs(*registry.Find<Looks>(), &looks,
+                 [&](const AssetRef& asset, const std::string& type) {
+                   found.push_back(asset.path + ":" + type);
+                 });
+  EXPECT_THAT(found, testing::ElementsAre("a:", "b:Mesh", "c:Material",
+                                          "d:Material", "e:"));
+}
+
 struct Loose {
   Json data = Json::object();
 };

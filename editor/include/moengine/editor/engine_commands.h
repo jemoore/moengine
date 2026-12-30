@@ -4,11 +4,14 @@
 #define MOENGINE_EDITOR_ENGINE_COMMANDS_H_
 
 #include "moengine/editor/command_registry.h"
+#include "moengine/scene/component_registry.h"
 
 namespace moengine {
 
 // engine.* and docs.*
-void RegisterEngineCommands(CommandRegistry& registry);
+// `components` must outlive the registry.
+void RegisterEngineCommands(CommandRegistry& registry,
+                            const ComponentRegistry& components);
 
 }  // namespace moengine
 

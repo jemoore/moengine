@@ -452,6 +452,42 @@ void VisitValue(const TypeInfo& type, void* value,
   }
 }
 
+using AssetVisitor =
+    std::function<void(const AssetRef& asset, const std::string& type)>;
+
+// Free JSON has them as {"asset": {"id": ..., "path": ...}}.
+void VisitAssetsInJson(const Json& json, const AssetVisitor& visit) {
+  if (json.is_object() && json.size() == 1 && json.contains("asset")) {
+    const StatusOr<AssetRef> asset = AssetRefFromJson(json["asset"]);
+    if (asset.ok() && !asset->id.is_nil()) visit(*asset, "");
+    return;
+  }
+  if (!json.is_structured()) return;
+  for (const Json& element : json) VisitAssetsInJson(element, visit);
+}
+
+void VisitAssetsInValue(const TypeInfo& type, const void* value,
+                        const std::string& asset_type,
+                        const AssetVisitor& visit) {
+  if (type.kind == TypeKind::kAsset) {
+    const AssetRef& asset = *static_cast<const AssetRef*>(value);
+    if (!asset.id.is_nil()) visit(asset, asset_type);
+  } else if (type.kind == TypeKind::kJson) {
+    VisitAssetsInJson(*static_cast<const Json*>(value), visit);
+  } else if (type.kind == TypeKind::kStruct) {
+    VisitAssetRefs(*type.structure, value, visit);
+  } else if (type.kind == TypeKind::kOptional) {
+    if (const void* const element = type.optional_get(value)) {
+      VisitAssetsInValue(*type.element, element, asset_type, visit);
+    }
+  } else if (type.kind == TypeKind::kList) {
+    for (size_t i = 0; i < type.list_size(value); ++i) {
+      VisitAssetsInValue(*type.element, type.list_at(value, i), asset_type,
+                         visit);
+    }
+  }
+}
+
 }  // namespace
 
 Json AssetRefToJson(const AssetRef& asset) {
@@ -485,6 +521,14 @@ void VisitEntityRefs(const StructInfo& info, void* object,
                      const std::function<void(EntityId&)>& visit) {
   for (const FieldInfo& field : info.fields) {
     VisitValue(*field.type, field.address(object), visit);
+  }
+}
+
+void VisitAssetRefs(const StructInfo& info, const void* object,
+                    const AssetVisitor& visit) {
+  for (const FieldInfo& field : info.fields) {
+    VisitAssetsInValue(*field.type, field.AddressIn(object), field.asset_type,
+                       visit);
   }
 }
 

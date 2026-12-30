@@ -54,6 +54,19 @@ if(NOT result EQUAL 0 OR NOT scene MATCHES "second")
   message(FATAL_ERROR "The edit was not saved: ${output}")
 endif()
 
+# Without a project, one can be created.
+file(REMOVE_RECURSE "${DIRECTORY}_new")
+execute_process(
+  COMMAND "${EDITOR}" run project.create --json
+          "{\"name\": \"New\", \"directory\": \"${DIRECTORY}_new\"}"
+  WORKING_DIRECTORY "${DIRECTORY}/scenes"
+  OUTPUT_VARIABLE output
+  ERROR_VARIABLE errors
+  RESULT_VARIABLE result)
+if(NOT result EQUAL 0 OR NOT EXISTS "${DIRECTORY}_new/project.json")
+  message(FATAL_ERROR "The project was not created: ${output}${errors}")
+endif()
+
 foreach(arguments IN ITEMS "" "--mcp" "run" "run;scene.stat" "--wrong"
                            "run;scene.state;--project;${DIRECTORY}/none"
                            "run;scene.state;--project;${DIRECTORY};--json;{")

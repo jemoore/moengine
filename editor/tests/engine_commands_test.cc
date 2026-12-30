@@ -25,7 +25,7 @@ class EngineCommandsTest : public testing::Test {
  protected:
   EngineCommandsTest() {
     RegisterEngineComponents(components_);
-    RegisterEngineCommands(registry_);
+    RegisterEngineCommands(registry_, components_);
   }
 
   StatusOr<Json> Run(std::string_view command, const Json& parameters) {

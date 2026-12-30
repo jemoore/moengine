@@ -2,6 +2,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <numbers>
 #include <optional>
 #include <span>
@@ -198,7 +199,8 @@ Profile ReadProfile(const PlayMode& play) {
 
 }  // namespace
 
-void RegisterViewCommands(CommandRegistry& registry, PlayMode& play) {
+void RegisterViewCommands(CommandRegistry& registry,
+                          const std::unique_ptr<PlayMode>& play) {
   TypeRegistry& types = registry.types();
   types.Enum<ViewSource>("ViewSource")
       .Value("auto", ViewSource::kAuto)
@@ -255,13 +257,13 @@ void RegisterViewCommands(CommandRegistry& registry, PlayMode& play) {
       "view.screenshot", CommandKind::kRead,
       "Draws a picture of the running game or of the edited scene.",
       [&play](EditorSession& session, const ScreenshotRequest& request) {
-        return TakeScreenshot(play, session, request);
+        return TakeScreenshot(*play, session, request);
       });
   registry.Add<NoParameters, Profile>(
       "profile.read", CommandKind::kRead,
       "Tells how much time and memory the game needs.",
       [&play](const EditorSession&, const NoParameters&) -> StatusOr<Profile> {
-        return ReadProfile(play);
+        return ReadProfile(*play);
       });
 }
 

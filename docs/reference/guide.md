@@ -23,12 +23,17 @@ How to build a game with the editor's commands.
 
 ## Steps
 
-1. `engine.describe` with the names of components returns all their fields.
-2. `scene.create` or `scene.open`.
+1. `project.create`, or `project.open`. Both open the first scene.
+   `scene.create` adds others.
+2. `engine.describe` with the names of components returns all their fields.
 3. `edit.batch` with several `entity.create`. The ID of an earlier entity can be
    used as parent with `{"$result": 0, "field": "entity"}`.
 4. `scene.tree` and `entity.get` show what is there.
-5. `scene.save`. Nothing is saved before that.
+5. `scene.save`. Changes to the scene are not saved before that. Files such as
+   scripts and materials are written at once.
+6. `project.set_settings` says which keys mean what, which scene is the first, and
+   which physics layers there are.
+7. `project.validate` finds mistakes such as missing assets.
 
 Every edit can be taken back with `edit.undo`. A command that fails has changed
 nothing.

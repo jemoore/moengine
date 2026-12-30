@@ -56,8 +56,8 @@ class AssetCommandsTest : public testing::Test {
             [this] { return project_->RefreshAssets().status(); }});
     RegisterSceneCommands(registry_);
     RegisterEditCommands(registry_);
-    RegisterAssetCommands(registry_, *project_, {});
-    RegisterPrefabCommands(registry_, *project_);
+    RegisterAssetCommands(registry_, project_, {});
+    RegisterPrefabCommands(registry_, project_);
   }
 
   Json Run(std::string_view command, const Json& parameters = Nothing()) {
@@ -268,7 +268,7 @@ TEST_F(AssetCommandsTest, ModelsBringOnlyWhatTheyMay) {
 
 TEST_F(AssetCommandsTest, OutsideFilesCanBeForbidden) {
   CommandRegistry registry;
-  RegisterAssetCommands(registry, *project_, {.allow_outside_files = false});
+  RegisterAssetCommands(registry, project_, {.allow_outside_files = false});
   WriteRaw(outside_.path() / "a.lua", "return {}");
   const StatusOr<Json> result =
       registry.Run(*session_, "asset.import",

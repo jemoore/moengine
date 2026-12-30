@@ -259,9 +259,9 @@ Json McpServer::CallTool(const Request& request) {
   if (!command.ok()) return Error(kInvalidParams, command.status().message());
 
   // Mistakes in the arguments are results, so that the agent sees them.
-  const StatusOr<Json> output = commands_.Run(
-      session_, (*command)->name,
-      request.params.value("arguments", Json::object()), request.client);
+  const StatusOr<Json> output =
+      run_((*command)->name, request.params.value("arguments", Json::object()),
+           request.client);
   if (!output.ok()) {
     return request.Result(
         {{"content", Text(output.status().ToString())}, {"isError", true}});

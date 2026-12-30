@@ -14,7 +14,6 @@
 #include "embedded/LuaReference.h"
 #include "moengine/core/json.h"
 #include "moengine/core/status.h"
-#include "moengine/editor/editor_session.h"
 #include "moengine/reflect/json_schema.h"
 #include "moengine/reflect/suggest.h"
 
@@ -95,9 +94,9 @@ struct SearchResult {
   int total = 0;
 };
 
-StatusOr<Description> Describe(const EditorSession& session,
+StatusOr<Description> Describe(const ComponentRegistry& components,
                                const DescribeRequest& request) {
-  const TypeRegistry& types = session.components().types();
+  const TypeRegistry& types = components.types();
   Description result;
   if (!request.components.empty()) {
     for (const std::string& name : request.components) {
@@ -199,7 +198,8 @@ StatusOr<SearchResult> SearchDocs(const SearchRequest& request) {
 
 }  // namespace
 
-void RegisterEngineCommands(CommandRegistry& registry) {
+void RegisterEngineCommands(CommandRegistry& registry,
+                            const ComponentRegistry& components) {
   TypeRegistry& types = registry.types();
   types.Struct<DescribeRequest>("DescribeRequest")
       .Field("components", &DescribeRequest::components)
@@ -231,24 +231,22 @@ void RegisterEngineCommands(CommandRegistry& registry) {
       .Field("matches", &SearchResult::matches)
       .Field("total", &SearchResult::total);
 
-  registry.Add<DescribeRequest, Description>(
+  registry.AddGlobal<DescribeRequest, Description>(
       "engine.describe", CommandKind::kRead,
       "Explains how to build a game, and lists all components and sections of "
       "the documentation. Begin with this.",
-      Describe);
-  registry.Add<ReadRequest, DocsSection>(
+      [&components](const DescribeRequest& request) {
+        return Describe(components, request);
+      });
+  registry.AddGlobal<ReadRequest, DocsSection>(
       "docs.read", CommandKind::kRead,
       "Returns a section of the documentation, such as all Lua functions for "
       "physics.",
-      [](const EditorSession&, const ReadRequest& request) {
-        return ReadDocs(request);
-      });
-  registry.Add<SearchRequest, SearchResult>(
+      [](const ReadRequest& request) { return ReadDocs(request); });
+  registry.AddGlobal<SearchRequest, SearchResult>(
       "docs.search", CommandKind::kRead,
       "Searches the documentation, including all Lua functions.",
-      [](const EditorSession&, const SearchRequest& request) {
-        return SearchDocs(request);
-      });
+      [](const SearchRequest& request) { return SearchDocs(request); });
 }
 
 }  // namespace moengine

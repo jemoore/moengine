@@ -53,7 +53,7 @@ The goal: "build me Tetris" works without human help. An agent has to be able to
 | Group | Tools |
 |---|---|
 | Learn | `engine.describe` (a guide, all components, their fields), `docs.read`, `docs.search` (including the Lua API) |
-| Project | `project.create`, `project.open`, `project.save`, `project.settings.get`, `project.settings.set`, `project.validate` |
+| Project | `project.create`, `project.open`, `project.get_settings`, `project.set_settings`, `project.validate` |
 | Scenes | `scene.state`, `scene.create`, `scene.open`, `scene.save`, `scene.tree`, `scene.query` |
 | Entities | `entity.create`, `entity.get`, `entity.update`, `entity.duplicate`, `entity.delete`, `entity.reparent` |
 | Components | `component.add`, `component.set`, `component.remove` |
@@ -104,6 +104,7 @@ This sequence is an acceptance test (07, M7): an agent given only the tools and 
 - MCP is JSON-RPC 2.0, so the same dispatcher serves all three. The server speaks revision 2026-07-28, in which every request stands for itself, and 2025-11-25 and 2025-06-18, which begin with a handshake. Clients of both kinds are in use.
 - A tool is a command: the same name, and schemas for its parameters and result. Mistakes in arguments are returned as results, so that the agent sees and can correct them.
 - Requests are handled one after the other, so a request cannot be cancelled once it runs. A message can have at most 64 MB.
+- `Editor` holds everything that belongs together: the commands, the open project, its scene and its game. All tools are always listed, but without a project only those work that describe the engine, read the log, or create and open projects.
 - In headless MCP mode, stdout carries only protocol messages. Logs go to stderr, and so does anything that a library prints.
 - The attached mode uses a Unix domain socket, or a named pipe on Windows, limited to the current user. No network port is opened.
 - When a person and an agent edit together, commands are applied in order of arrival. `entity.update` and `component.set` accept an `expected_revision`, and fail if someone else changed the entity first. The history shows who made each edit.
@@ -111,7 +112,7 @@ This sequence is an acceptance test (07, M7): an agent given only the tools and 
 
 ## 6. Limits on agents
 
-- File tools are confined to the open project and the export folder. `asset.import` may read an outside file only by explicit path, which `--no-outside-files` forbids. A `.gltf` file brings only buffers and images from its own directory.
+- File tools are confined to the open project and the export folder. `asset.import` may read an outside file only by explicit path, which `--no-outside-files` forbids, as well as opening other projects. A `.gltf` file brings only buffers and images from its own directory.
 - There is no tool for running shell commands.
 - The only network tool is `environment.fetch_polyhaven`. It connects only to Poly Haven and can be turned off.
 - Deleted assets go to `.moengine/trash`, and `asset.restore` brings them back.
