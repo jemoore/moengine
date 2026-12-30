@@ -105,7 +105,9 @@ StatusOr<Json> RunInBatch(const CommandRegistry& registry,
                           const std::vector<Json>& results) {
   MO_ASSIGN_OR_RETURN(const Command* const command,
                       registry.Find(step.command));
-  if (command->kind == CommandKind::kAction || command->name == "edit.batch") {
+  if (command->kind == CommandKind::kAction ||
+      command->kind == CommandKind::kEditWithFiles ||
+      command->name == "edit.batch") {
     return Status(StatusCode::kInvalidArgument, "not allowed in a batch");
   }
   Json parameters = step.params;

@@ -29,8 +29,7 @@ class EditorSession {
     FileSystem files;                               // The project.
     const ComponentRegistry* components = nullptr;  // Must outlive the session.
     PrefabLibrary::Reader read_prefab;
-    // Called before a scene is opened, so that it gets the current prefabs. May
-    // be missing.
+    // Imports what is new or changed. May be missing.
     std::function<Status()> refresh_assets;
   };
 
@@ -73,6 +72,18 @@ class EditorSession {
   // `overwrite`, refuses to replace a file that this scene did not come from,
   // or that has changed since.
   Status SaveScene(std::string_view path, bool overwrite);
+
+  // ---- Assets -----------------------------------------------------------
+
+  // Imports what is new or changed, and reads prefabs again when they are used
+  // the next time. Instances in the scene stay as they are.
+  Status RefreshAssets();
+  PrefabLibrary& prefabs() { return prefabs_; }
+
+  // Makes the instances of a prefab what they would be if the scene was saved
+  // and opened again, also where it is part of other prefabs. This is an edit.
+  // Returns warnings, see LoadedScene.
+  StatusOr<std::vector<std::string>> UpdateInstances(const AssetId& prefab);
 
   // ---- History ----------------------------------------------------------
 

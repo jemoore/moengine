@@ -1,8 +1,12 @@
 #include "moengine/scene/prefab.h"
 
 #include <algorithm>
+#include <span>
+#include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "moengine/core/check.h"
 #include "moengine/reflect/fields.h"
@@ -106,6 +110,30 @@ void Scene::UnpackInstance(Entity instance_root) {
     storage_.remove<MissingParent>(child);
   }
   storage_.remove<PrefabInstance>(instance_root);
+}
+
+bool UsesPrefab(const Scene& scene, Entity root, const AssetId& prefab) {
+  std::vector<Entity> remaining = {root};
+  while (!remaining.empty()) {
+    const Entity entity = remaining.back();
+    remaining.pop_back();
+    if (const PrefabInstance* const instance = scene.TryGetInstance(entity)) {
+      if (instance->asset.id == prefab) return true;
+      if (instance->prefab && UsesPrefab(*instance->prefab->scene, prefab)) {
+        return true;
+      }
+    }
+    const std::span<const Entity> children = scene.Children(entity);
+    remaining.insert(remaining.end(), children.begin(), children.end());
+  }
+  return false;
+}
+
+bool UsesPrefab(const Scene& scene, const AssetId& prefab) {
+  const std::span<const Entity> roots = scene.Roots();
+  return std::any_of(roots.begin(), roots.end(), [&](Entity root) {
+    return UsesPrefab(scene, root, prefab);
+  });
 }
 
 StatusOr<std::shared_ptr<const Prefab>> PrefabLibrary::Load(

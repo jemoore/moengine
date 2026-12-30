@@ -1,6 +1,8 @@
 moengine_add_module(
   editor
   SOURCES
+  src/asset_commands.cc
+  src/asset_files.cc
   src/asset_meta.cc
   src/asset_pipeline.cc
   src/asset_watcher.cc
@@ -22,15 +24,18 @@ moengine_add_module(
   src/original_importers.cc
   src/play_commands.cc
   src/play_mode.cc
+  src/prefab_commands.cc
   src/project.cc
   src/scene_commands.cc
   src/scene_editor.cc
+  src/scene_edits.cc
   src/scene_queries.cc
   src/script_commands.cc
   src/texture_builder.cc
   src/texture_importer.cc
   src/view_commands.cc
   TESTS
+  tests/asset_commands_test.cc
   tests/asset_meta_test.cc
   tests/asset_pipeline_test.cc
   tests/asset_watcher_test.cc

@@ -112,8 +112,7 @@ std::vector<VisibleEntity> ListVisible(const Scene& scene,
   return visible;
 }
 
-StatusOr<Screenshot> TakeScreenshot(PlayMode& play,
-                                    const EditorSession& session,
+StatusOr<Screenshot> TakeScreenshot(PlayMode& play, EditorSession& session,
                                     const ScreenshotRequest& request) {
   Game* const game = play.game();
   if (request.source == ViewSource::kGame && !game) {
@@ -122,7 +121,7 @@ StatusOr<Screenshot> TakeScreenshot(PlayMode& play,
   }
   const bool of_game = game && request.source != ViewSource::kEdited;
   const Scene& scene = of_game ? game->engine().scene() : session.scene();
-  if (!of_game) MO_RETURN_IF_ERROR(play.RefreshAssets());
+  if (!of_game) MO_RETURN_IF_ERROR(session.RefreshAssets());
   RenderScene picture =
       of_game ? play.GamePicture() : ExtractRenderScene(scene);
   if (request.camera) {
@@ -255,7 +254,7 @@ void RegisterViewCommands(CommandRegistry& registry, PlayMode& play) {
   registry.Add<ScreenshotRequest, Screenshot>(
       "view.screenshot", CommandKind::kRead,
       "Draws a picture of the running game or of the edited scene.",
-      [&play](const EditorSession& session, const ScreenshotRequest& request) {
+      [&play](EditorSession& session, const ScreenshotRequest& request) {
         return TakeScreenshot(play, session, request);
       });
   registry.Add<NoParameters, Profile>(

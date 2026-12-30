@@ -18,6 +18,7 @@
 #include "moengine/reflect/type_info.h"
 #include "moengine/scene/entity.h"
 #include "moengine/scene/entity_snapshot.h"
+#include "moengine/scene/prefab.h"
 #include "moengine/scene/scene.h"
 
 namespace moengine {
@@ -65,6 +66,25 @@ class SceneEditor {
   // Adds a copy of an entity and everything below it after the original.
   StatusOr<Entity> Duplicate(Entity entity);
   void Destroy(Entity entity);
+
+  // Adds a copy of a prefab. See Scene::Instantiate.
+  StatusOr<Entity> Instantiate(std::shared_ptr<const Prefab> prefab,
+                               const AssetRef& asset, std::string_view name,
+                               Entity parent, size_t index = Scene::kLast,
+                               EntityId id = {});
+  // See Scene::UnpackInstance. `entity` stays valid.
+  void Unpack(Entity instance_root);
+  // Makes an entity and everything below it an instance of `prefab`, which must
+  // have been made from them: `sources` tells which entity of the prefab each
+  // of them became. All values stay the same, and references to the entities,
+  // which get other IDs, are changed. The entity itself keeps its ID.
+  StatusOr<Entity> ReplaceByInstance(
+      Entity entity, std::shared_ptr<const Prefab> prefab,
+      const AssetRef& asset,
+      const std::unordered_map<EntityId, EntityId>& sources);
+  // Takes each root that has an instance of this prefab from `updated`, which
+  // is another version of this scene.
+  Status ReplaceUsers(const AssetId& prefab, const Scene& updated);
   // The handles of `entity` and what is below it stay valid.
   Status SetParent(Entity entity, Entity parent, Scene::Keep keep,
                    size_t index = Scene::kLast);
@@ -99,6 +119,8 @@ class SceneEditor {
   void NoteEntity(Entity entity, bool is_added);
   void Touch(const EntityId& entity);
   void TouchAll(Entity entity);  // With everything below it.
+  // All types that an entity can have.
+  std::vector<const StructInfo*> Components() const;
   void Apply(const SceneEdits::ComponentChange& change, bool forward);
   void Apply(const SceneEdits::EntityChange& change, bool forward);
 

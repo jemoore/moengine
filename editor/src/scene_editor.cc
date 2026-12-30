@@ -1,12 +1,40 @@
 #include "moengine/editor/scene_editor.h"
 
+#include <memory>
 #include <ranges>
 #include <span>
+#include <string>
+#include <unordered_map>
 #include <utility>
+#include <variant>
+#include <vector>
 
 #include "moengine/core/check.h"
+#include "moengine/reflect/fields.h"
+#include "moengine/scene/components.h"
+#include "moengine/scene/entity_snapshot.h"
+#include "moengine/scene/prefab.h"
 
 namespace moengine {
+namespace {
+
+using NewIds = std::unordered_map<EntityId, EntityId>;
+
+// Changes the references of a component to entities that have new IDs. Returns
+// whether there were any.
+bool MoveReferences(const StructInfo& type, void* component,
+                    const NewIds& new_ids) {
+  bool is_changed = false;
+  VisitEntityRefs(type, component, [&](EntityId& reference) {
+    const auto it = new_ids.find(reference);
+    if (it == new_ids.end() || it->second == reference) return;
+    reference = it->second;
+    is_changed = true;
+  });
+  return is_changed;
+}
+
+}  // namespace
 
 StatusOr<Entity> SceneEditor::Create(std::string_view name, Entity parent,
                                      size_t index, EntityId id) {
@@ -32,6 +60,113 @@ StatusOr<Entity> SceneEditor::Duplicate(Entity entity) {
 void SceneEditor::Destroy(Entity entity) {
   NoteEntity(entity, /*is_added=*/false);
   scene_->Destroy(entity);
+}
+
+StatusOr<Entity> SceneEditor::Instantiate(std::shared_ptr<const Prefab> prefab,
+                                          const AssetRef& asset,
+                                          std::string_view name, Entity parent,
+                                          size_t index, EntityId id) {
+  MO_ASSIGN_OR_RETURN(
+      const Entity root,
+      scene_->Instantiate(std::move(prefab), asset,
+                          id.is_nil() ? EntityId::Random() : id, name, parent));
+  const Status status =
+      scene_->SetParent(root, parent, Scene::Keep::kLocal, index);
+  MO_CHECK(status.ok(), "a new entity can be moved");
+  NoteEntity(root, /*is_added=*/true);
+  return root;
+}
+
+void SceneEditor::Unpack(Entity instance_root) {
+  // Undone by removing and adding, as in SetParent.
+  NoteEntity(instance_root, /*is_added=*/false);
+  scene_->UnpackInstance(instance_root);
+  NoteEntity(instance_root, /*is_added=*/true);
+}
+
+StatusOr<Entity> SceneEditor::ReplaceByInstance(
+    Entity entity, std::shared_ptr<const Prefab> prefab, const AssetRef& asset,
+    const std::unordered_map<EntityId, EntityId>& sources) {
+  const EntityId root_id = scene_->Id(entity);
+  const Entity parent = scene_->Parent(entity);
+  const size_t index = scene_->SiblingIndex(entity);
+  const std::string name = scene_->TryGet<Name>(entity)->name;
+
+  NewIds new_ids;
+  for (const auto& [old_id, source] : sources) {
+    new_ids.emplace(old_id, old_id == root_id
+                                ? root_id
+                                : EntityId::Derive(root_id, source));
+  }
+  // What the prefab may not have, such as where the entity is.
+  Scene originals(scene_->components());
+  MO_RETURN_IF_ERROR(
+      originals.Restore(scene_->Capture(entity), kNullEntity).status());
+
+  Destroy(entity);
+  MO_ASSIGN_OR_RETURN(
+      const Entity root,
+      scene_->Instantiate(std::move(prefab), asset, root_id, name, parent));
+  const Status moved =
+      scene_->SetParent(root, parent, Scene::Keep::kLocal, index);
+  MO_CHECK(moved.ok(), "a new entity can be moved");
+  for (const auto& [old_id, new_id] : new_ids) {
+    const StatusOr<Entity> original = originals.FindById(old_id);
+    const StatusOr<Entity> copy = scene_->FindById(new_id);
+    MO_CHECK(original.ok(), "`sources` has an entity that does not exist");
+    if (!copy.ok()) {
+      return Status(StatusCode::kInternal, "the prefab lacks an entity");
+    }
+    for (const StructInfo* const type : Components()) {
+      const void* const component = originals.TryGetRaw(*original, *type);
+      if (!component) {
+        if (scene_->TryGetRaw(*copy, *type)) {
+          scene_->PutComponent(*copy, *type, nullptr);
+        }
+        continue;
+      }
+      scene_->PutComponent(*copy, *type, component);
+    }
+  }
+  NoteEntity(root, /*is_added=*/true);
+
+  // Also in the instance itself.
+  for (const Entity other : scene_->InOrder()) {
+    for (const StructInfo* const type : Components()) {
+      const void* const component = scene_->TryGetRaw(other, *type);
+      if (!component) continue;
+      const StructInfo::Object value = type->clone(component);
+      if (!MoveReferences(*type, value.get(), new_ids)) continue;
+      std::shared_ptr<const void> before = Copy(other, *type);
+      scene_->PutComponent(other, *type, value.get());
+      NoteComponent(other, *type, std::move(before));
+    }
+  }
+  return root;
+}
+
+std::vector<const StructInfo*> SceneEditor::Components() const {
+  std::vector<const StructInfo*> result;
+  for (const auto& [name, type] : scene_->components().types().components()) {
+    result.push_back(type);
+  }
+  return result;
+}
+
+Status SceneEditor::ReplaceUsers(const AssetId& prefab, const Scene& updated) {
+  const std::span<const Entity> roots = scene_->Roots();
+  for (const Entity root : std::vector<Entity>(roots.begin(), roots.end())) {
+    if (!UsesPrefab(*scene_, root, prefab)) continue;
+    MO_ASSIGN_OR_RETURN(const Entity source,
+                        updated.FindById(scene_->Id(root)));
+    const size_t index = scene_->SiblingIndex(root);
+    Destroy(root);
+    MO_ASSIGN_OR_RETURN(
+        const Entity replaced,
+        scene_->Restore(updated.Capture(source), kNullEntity, index));
+    NoteEntity(replaced, /*is_added=*/true);
+  }
+  return OkStatus();
 }
 
 Status SceneEditor::SetParent(Entity entity, Entity parent, Scene::Keep keep,

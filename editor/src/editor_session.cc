@@ -66,8 +66,8 @@ StatusOr<std::vector<std::string>> EditorSession::OpenScene(
   // Before reading, so that a change in between is noticed when saving.
   MO_ASSIGN_OR_RETURN(const FileStamp stamp, files_.Stamp(normalized));
   MO_ASSIGN_OR_RETURN(const std::string text, files_.ReadFile(normalized));
-  if (refresh_assets_) MO_RETURN_IF_ERROR(refresh_assets_());
-  prefabs_.Clear();
+  // So that it gets the current prefabs.
+  MO_RETURN_IF_ERROR(RefreshAssets());
   StatusOr<LoadedScene> loaded = ParseScene(components_, text, &prefabs_);
   if (!loaded.ok()) return loaded.status().WithContext(normalized);
   ReplaceScene(std::move(loaded->scene), std::move(normalized));
@@ -104,6 +104,22 @@ Status EditorSession::SaveScene(std::string_view path, bool overwrite) {
   const StatusOr<FileStamp> stamp = files_.Stamp(scene_path_);
   scene_stamp_ = stamp.ok() ? std::optional(*stamp) : std::nullopt;
   return OkStatus();
+}
+
+Status EditorSession::RefreshAssets() {
+  if (refresh_assets_) MO_RETURN_IF_ERROR(refresh_assets_());
+  prefabs_.Clear();
+  return OkStatus();
+}
+
+StatusOr<std::vector<std::string>> EditorSession::UpdateInstances(
+    const AssetId& prefab) {
+  if (!UsesPrefab(scene(), prefab)) return std::vector<std::string>();
+  MO_ASSIGN_OR_RETURN(const std::string text, WriteScene(scene()));
+  MO_ASSIGN_OR_RETURN(LoadedScene updated,
+                      ParseScene(components_, text, &prefabs_));
+  MO_RETURN_IF_ERROR(editor_->ReplaceUsers(prefab, *updated.scene));
+  return std::move(updated.warnings);
 }
 
 void EditorSession::Commit(std::string_view command, std::string_view author) {

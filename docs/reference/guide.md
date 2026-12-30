@@ -33,6 +33,26 @@ How to build a game with the editor's commands.
 Every edit can be taken back with `edit.undo`. A command that fails has changed
 nothing.
 
+## Assets
+
+- `asset.list` shows what there is. Its `asset` values go into components as they
+  are. A path such as `models/crate.glb#mesh/Crate` names one of several assets
+  in a file.
+- `material.create` makes a material for the component MeshRenderer.
+- `asset.import` copies a model, texture, sound, font or environment into the
+  project.
+- Changes to files are not part of the undo history. `asset.restore` brings back
+  what `asset.delete` has deleted.
+
+## Prefabs
+
+Use a prefab for everything that exists more than once, such as enemies, or that
+scripts create with `Scene.spawn`.
+
+1. Build one with `entity.create`, then call `prefab.create`.
+2. `prefab.instantiate` adds more, which can differ from it.
+3. To change all of them, change one instance and use `prefab.apply_overrides`.
+
 ## Scripts
 
 `script.write` creates a Lua file and returns the asset for the component Script:

@@ -24,6 +24,7 @@ class TextureImporter : public Importer {
   std::vector<std::string> extensions() const override {
     return {".png", ".jpg", ".jpeg"};
   }
+  const StructInfo* settings_type() const override;
   StatusOr<ImportResult> Import(ImportContext& context) const override;
 
  private:

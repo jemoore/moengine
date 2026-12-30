@@ -19,8 +19,7 @@ void RegisterPlayCommands(CommandRegistry& registry, PlayMode& play,
 void RegisterViewCommands(CommandRegistry& registry, PlayMode& play);
 
 // script.*
-void RegisterScriptCommands(CommandRegistry& registry, const Project& project,
-                            PlayMode& play);
+void RegisterScriptCommands(CommandRegistry& registry, const Project& project);
 
 }  // namespace moengine
 

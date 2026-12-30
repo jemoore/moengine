@@ -34,6 +34,7 @@ class GltfImporter : public Importer {
   std::vector<std::string> extensions() const override {
     return {".gltf", ".glb"};
   }
+  const StructInfo* settings_type() const override;
   StatusOr<ImportResult> Import(ImportContext& context) const override;
 
  private:

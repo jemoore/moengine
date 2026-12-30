@@ -17,6 +17,7 @@
 #include "moengine/reflect/references.h"
 #include "moengine/scene/components.h"
 #include "moengine/scene/scene.h"
+#include "scene_edits.h"
 #include "scene_queries.h"
 
 namespace moengine {
@@ -32,35 +33,6 @@ Status CheckRevision(const EditorSession& session, Entity entity,
                 "the entity was changed in the meantime; its revision is " +
                     std::to_string(revision) + ", not " +
                     std::to_string(*expected));
-}
-
-StatusOr<Entity> FindParent(const Scene& scene, const EntityId& id) {
-  if (id.is_nil()) return kNullEntity;
-  return scene.FindById(id);
-}
-
-StatusOr<const StructInfo*> FindComponentType(const EditorSession& session,
-                                              std::string_view name) {
-  const TypeRegistry& types = session.components().types();
-  MO_ASSIGN_OR_RETURN(const StructInfo* const type, types.FindComponent(name));
-  if (type == types.Find<Name>()) {
-    return Status(StatusCode::kInvalidArgument,
-                  "use entity.update to change the name and tags");
-  }
-  return type;
-}
-
-Status PutComponents(EditorSession& session, Entity entity,
-                     const Json& components) {
-  for (const auto& [name, fields] : components.items()) {
-    MO_ASSIGN_OR_RETURN(const StructInfo* const type,
-                        FindComponentType(session, name));
-    MO_RETURN_IF_ERROR(
-        session.scene().HasComponent(entity, *type)
-            ? session.editor().SetComponent(entity, *type, fields)
-            : session.editor().AddComponent(entity, *type, fields));
-  }
-  return OkStatus();
 }
 
 Status SetName(EditorSession& session, Entity entity,
@@ -159,10 +131,6 @@ StatusOr<EntityList> ListTree(const EditorSession& session,
 struct EntityRequest {
   EntityId entity;
 };
-struct EntityChanged {
-  EntityId entity;
-  int revision = 0;
-};
 struct EntityCreateRequest {
   std::string name = "Entity";
   EntityId parent;
@@ -193,23 +161,14 @@ struct EntityReparentRequest {
   bool keep_world_transform = true;
 };
 
-EntityChanged Changed(const EditorSession& session, Entity entity) {
-  return {.entity = session.scene().Id(entity),
-          .revision = session.editor().Revision(entity)};
-}
-
-size_t IndexOf(const std::optional<int>& index) {
-  return index ? static_cast<size_t>(*index) : Scene::kLast;
-}
-
 StatusOr<EntityChanged> CreateEntity(EditorSession& session,
                                      const EntityCreateRequest& request) {
   MO_ASSIGN_OR_RETURN(const Entity parent,
                       FindParent(session.scene(), request.parent));
   MO_ASSIGN_OR_RETURN(
       const Entity entity,
-      session.editor().Create(request.name, parent, IndexOf(request.index),
-                              request.id));
+      session.editor().Create(request.name, parent,
+                              SiblingIndexOf(request.index), request.id));
   if (!request.tags.empty()) {
     MO_RETURN_IF_ERROR(SetName(session, entity, std::nullopt, request.tags));
   }
@@ -268,7 +227,7 @@ StatusOr<EntityChanged> ReparentEntity(EditorSession& session,
   MO_RETURN_IF_ERROR(session.editor().SetParent(
       entity, parent,
       request.keep_world_transform ? Scene::Keep::kWorld : Scene::Keep::kLocal,
-      IndexOf(request.index)));
+      SiblingIndexOf(request.index)));
   return Changed(session, entity);
 }
 

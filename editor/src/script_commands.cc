@@ -57,14 +57,15 @@ StatusOr<ScriptText> ReadScript(const Project& project,
   return ScriptText{.path = std::move(path), .text = std::move(text)};
 }
 
-StatusOr<ScriptWritten> WriteScript(const Project& project, PlayMode& play,
+StatusOr<ScriptWritten> WriteScript(const Project& project,
+                                    EditorSession& session,
                                     const ScriptText& request) {
   MO_ASSIGN_OR_RETURN(const std::string path, ScriptPath(request.path));
   MO_RETURN_IF_ERROR(Compile(request.text, path));
   const std::string file = std::string(kAssets) + path;
   MO_ASSIGN_OR_RETURN(const bool exists, project.files().Exists(file));
   MO_RETURN_IF_ERROR(project.files().WriteFile(file, request.text));
-  MO_RETURN_IF_ERROR(play.RefreshAssets());
+  MO_RETURN_IF_ERROR(session.RefreshAssets());
   for (const AssetInfo* const asset : project.assets().List()) {
     if (asset->path == path) {
       return ScriptWritten{.script = {.id = asset->id, .path = asset->path},
@@ -78,8 +79,7 @@ StatusOr<ScriptWritten> WriteScript(const Project& project, PlayMode& play,
 
 }  // namespace
 
-void RegisterScriptCommands(CommandRegistry& registry, const Project& project,
-                            PlayMode& play) {
+void RegisterScriptCommands(CommandRegistry& registry, const Project& project) {
   TypeRegistry& types = registry.types();
   types.Struct<ScriptPathRequest>("ScriptPathRequest")
       .Field("path", &ScriptPathRequest::path)
@@ -109,8 +109,8 @@ void RegisterScriptCommands(CommandRegistry& registry, const Project& project,
       "script.write", CommandKind::kAction,
       "Creates or replaces a Lua script. Refuses text that is not valid Lua. A "
       "running game uses the new version at once.",
-      [&](const EditorSession&, const ScriptText& request) {
-        return WriteScript(project, play, request);
+      [&project](EditorSession& session, const ScriptText& request) {
+        return WriteScript(project, session, request);
       });
   registry.Add<ScriptText, ScriptCheck>(
       "script.check", CommandKind::kRead,

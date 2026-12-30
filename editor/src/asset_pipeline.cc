@@ -425,6 +425,37 @@ std::vector<const AssetInfo*> AssetPipeline::List() const {
   return result;
 }
 
+std::optional<AssetSource> AssetPipeline::FindSource(const AssetId& id) const {
+  const auto asset = assets_.find(id);
+  const auto found =
+      sources_.find(asset == assets_.end() ? id : asset->second.source);
+  if (found == sources_.end()) return std::nullopt;
+  const Source& source = found->second;
+  return AssetSource{.id = found->first,
+                     .path = source.path,
+                     .settings = source.meta.settings,
+                     .settings_type = source.importer->settings_type()};
+}
+
+std::optional<AssetSource> AssetPipeline::FindSource(
+    std::string_view path) const {
+  for (const auto& [id, source] : sources_) {
+    if (source.path == path) return FindSource(id);
+  }
+  return std::nullopt;
+}
+
+std::vector<std::string> AssetPipeline::UsersOf(std::string_view path) const {
+  std::vector<std::string> users;
+  for (const auto& [id, source] : sources_) {
+    if (source.record.dependencies.contains(std::string(path))) {
+      users.push_back(source.path);
+    }
+  }
+  std::ranges::sort(users);
+  return users;
+}
+
 std::vector<std::string> AssetPipeline::OutsideFiles() const {
   std::set<std::string> paths;
   for (const auto& [id, source] : sources_) {

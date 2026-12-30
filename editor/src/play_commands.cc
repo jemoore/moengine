@@ -178,7 +178,7 @@ PlayState StateOf(const PlayMode& play) {
           .entity_count = static_cast<int>(game->engine().scene().size())};
 }
 
-StatusOr<PlayState> StartPlaying(PlayMode& play, const EditorSession& session,
+StatusOr<PlayState> StartPlaying(PlayMode& play, EditorSession& session,
                                  const PlayStartRequest& request) {
   PlayMode::Start start;
   start.scene_path = request.scene;
@@ -189,7 +189,7 @@ StatusOr<PlayState> StartPlaying(PlayMode& play, const EditorSession& session,
   }
   start.screen_size = Vec2(request.width, request.height);
   start.seed = request.seed;
-  MO_RETURN_IF_ERROR(play.RefreshAssets());
+  MO_RETURN_IF_ERROR(session.RefreshAssets());
   MO_RETURN_IF_ERROR(play.Begin(start));
   return StateOf(play);
 }
@@ -297,7 +297,7 @@ void RegisterGameCommands(CommandRegistry& registry, PlayMode& play,
       "play.start", CommandKind::kAction,
       "Starts the game with a copy of a scene. It only moves on with play.step "
       "or input.sequence. Ends one that runs already.",
-      [&play](const EditorSession& session, const PlayStartRequest& request) {
+      [&play](EditorSession& session, const PlayStartRequest& request) {
         return StartPlaying(play, session, request);
       });
   registry.Add<NoParameters, PlayState>(

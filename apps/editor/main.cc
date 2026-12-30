@@ -16,6 +16,7 @@
 #include "moengine/core/json.h"
 #include "moengine/core/log.h"
 #include "moengine/core/status.h"
+#include "moengine/editor/asset_commands.h"
 #include "moengine/editor/command_registry.h"
 #include "moengine/editor/editor_session.h"
 #include "moengine/editor/engine_commands.h"
@@ -40,7 +41,8 @@ constexpr std::string_view kUsage = R"(Usage:
   moengine-editor run COMMAND [--project DIRECTORY] [--scene PATH] [--json PARAMETERS]
       Runs one command and prints its result. With --scene, opens that scene
       first, and saves it if the command changes it.
-The project is the current directory by default.
+The project is the current directory by default. With --no-outside-files,
+asset.import cannot read files from elsewhere.
 )";
 
 struct Arguments {
@@ -50,6 +52,7 @@ struct Arguments {
   std::string json = "{}";
   bool headless = false;
   bool mcp = false;
+  bool no_outside_files = false;
 };
 
 StatusOr<Arguments> ParseArguments(const std::vector<std::string>& texts) {
@@ -61,6 +64,10 @@ StatusOr<Arguments> ParseArguments(const std::vector<std::string>& texts) {
     const std::string& text = texts[i];
     if (text == "--headless") {
       arguments.headless = true;
+      continue;
+    }
+    if (text == "--no-outside-files") {
+      arguments.no_outside_files = true;
       continue;
     }
     if (text == "--mcp") {
@@ -144,7 +151,10 @@ Status Run(const Arguments& arguments) {
                  }});
   RegisterPlayCommands(commands, play, *log);
   RegisterViewCommands(commands, play);
-  RegisterScriptCommands(commands, *project, play);
+  RegisterScriptCommands(commands, *project);
+  RegisterAssetCommands(commands, *project,
+                        {.allow_outside_files = !arguments.no_outside_files});
+  RegisterPrefabCommands(commands, *project);
   EditorSession session(
       {.files = project->files(),
        .components = &components,
