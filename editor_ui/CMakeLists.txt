@@ -1,14 +1,24 @@
 moengine_add_module(
   editor_ui
   SOURCES
+  src/console_panel.cc
+  src/editor_ui.cc
+  src/hierarchy_panel.cc
   src/imgui_host.cc
+  src/inspector_panel.cc
+  src/ui_commands.cc
+  src/ui_context.cc
+  src/value_editor.cc
   TESTS
+  tests/editor_ui_test.cc
   tests/imgui_host_test.cc
   DEPENDS
   moengine::core
   moengine::editor
   moengine::platform
+  moengine::reflect
   moengine::renderer
+  moengine::scene
   PRIVATE_DEPENDS
   imgui)
 
@@ -18,4 +28,7 @@ moengine_target_file(moengine_editor_ui RobotoFont
 if(MOENGINE_BUILD_TESTS)
   target_link_libraries(moengine_editor_ui_tests
                         PRIVATE imgui moengine_renderer_test_support)
+  # For temp_dir.h.
+  target_include_directories(moengine_editor_ui_tests
+                             PRIVATE "${PROJECT_SOURCE_DIR}/engine/core/tests")
 endif()

@@ -30,6 +30,14 @@ class ImGuiHost {
     std::function<void(const std::string&)> set;
   };
 
+  // A widget or a window that was shown.
+  struct Item {
+    unsigned int id = 0;
+    std::string label;  // Empty for some.
+    Vec2 min = Vec2(0);
+    Vec2 max = Vec2(0);
+  };
+
   explicit ImGuiHost(Clipboard clipboard = {});
   ~ImGuiHost();
   ImGuiHost(const ImGuiHost&) = delete;
@@ -50,10 +58,19 @@ class ImGuiHost {
   // Shows a scene as a texture.
   ImTextureRef View(CanvasView view);
 
+  // Remembers where everything is, so that tests can click on it by name.
+  void RecordItems(bool enabled);
+  // Of the last frame, in the order in which they were drawn.
+  const std::vector<Item>& items() const { return items_; }
+
   // What the pointer should look like, as of the last frame.
   CursorShape cursor() const { return cursor_; }
   // Whether the UI wants keys for itself, such as for a text field.
   bool wants_keyboard() const;
+
+  // Only for the hooks that ImGui calls.
+  void AddItem(unsigned int id, const Vec2& min, const Vec2& max);
+  void SetItemLabel(unsigned int id, const char* label);
 
  private:
   struct ContextDeleter {
@@ -85,6 +102,7 @@ class ImGuiHost {
   // Of this frame. ImTextureID is the index plus 1.
   std::vector<CanvasSource> sources_;
   std::vector<CanvasView> views_;
+  std::vector<Item> items_;
 };
 
 }  // namespace moengine
