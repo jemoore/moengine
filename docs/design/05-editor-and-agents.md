@@ -48,6 +48,8 @@ The window is the module `editor_ui`, on top of `editor`, which knows nothing ab
 
 **Selection** renders entity IDs to a small offscreen target under the cursor, so alpha-tested materials are picked correctly.
 
+**Unsaved changes:** opening something else and closing the window ask first. Commands get `discard_changes` only if the user chose that, so an edit that an agent makes while a dialog is open is not lost.
+
 **Playing** in the window lets time pass by itself (`play.set_real_time`), with sound. A click on the picture gives the mouse and the keys to the game, until Shift+Escape or a click elsewhere. The window, the game and screenshots share one renderer, so that assets are in the memory of the GPU once.
 
 **Play mode** runs a *copy* of the scene. Stopping discards the copy and returns to the edited scene exactly. Commands state whether they apply to the edited scene or the running one.

@@ -80,7 +80,10 @@ class Window {
 
   void SetTitle(const std::string& title);
 
+  // Whether the user wants to close it. It stays open until it is destroyed.
   bool ShouldClose() const;
+  // Forgets that until the user tries again.
+  void KeepOpen();
 
   // Size in pixels. Zero while minimized on some platforms.
   WindowSize FramebufferSize() const;

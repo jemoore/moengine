@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <string_view>
 #include <thread>
@@ -62,11 +63,19 @@ Status RunEditorWindow(const EditorWindowOptions& options) {
 
   using Clock = std::chrono::steady_clock;
   Clock::time_point last = Clock::now();
-  for (int frame = 0; !window->ShouldClose() &&
+  for (int frame = 0; !ui.should_close() &&
                       (options.frame_limit == 0 || frame < options.frame_limit);
        ++frame) {
     Window::PollEvents();
     for (const InputEvent& event : window->TakeInput()) ui.Handle(event);
+    for (const std::filesystem::path& path : window->TakeDroppedFiles()) {
+      ui.Drop(path);
+    }
+    if (window->ShouldClose()) {
+      window->KeepOpen();
+      window->Restore();  // It asks, which nobody would see otherwise.
+      ui.RequestClose();
+    }
     const Clock::time_point now = Clock::now();
     const Clock::duration delta = now - last;
     last = now;

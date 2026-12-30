@@ -2,6 +2,7 @@ moengine_add_module(
   editor_ui
   SOURCES
   src/console_panel.cc
+  src/dialogs.cc
   src/editor_ui.cc
   src/game_panel.cc
   src/helper_lines.cc
@@ -14,6 +15,7 @@ moengine_add_module(
   src/viewport_camera.cc
   src/viewport_panel.cc
   TESTS
+  tests/dialogs_test.cc
   tests/editor_ui_test.cc
   tests/game_panel_test.cc
   tests/imgui_host_test.cc

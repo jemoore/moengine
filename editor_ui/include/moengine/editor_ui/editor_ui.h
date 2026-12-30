@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -60,6 +61,12 @@ class EditorUi {
   EditorUi& operator=(const EditorUi&) = delete;
 
   void Handle(const InputEvent& event);
+  // The user has dropped the directory of a project on the window.
+  void Drop(const std::filesystem::path& path);
+  // Call this when the user closes the window. If changes would be lost, asks
+  // what to do with them. `should_close` tells when the window may close.
+  void RequestClose();
+  bool should_close() const;
 
   // Returns what to show, and then runs the commands that the user gave.
   Canvas Draw(const Frame& frame);
