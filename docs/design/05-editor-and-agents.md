@@ -30,6 +30,8 @@ registry.Add<ComponentRequest, EntityChanged>(
 
 ## 3. Editor window
 
+The window is the module `editor_ui`, on top of `editor`, which knows nothing about it. `ImGuiHost` feeds ImGui with input events and turns what it draws into a `Canvas` for the renderer (02 §3). It needs neither a window nor a GPU, so tests can click, drag and type like a user.
+
 | Panel | Function |
 |---|---|
 | Viewport | Scene view, gizmos, selection by click, orbit and fly camera |

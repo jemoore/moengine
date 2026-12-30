@@ -82,6 +82,10 @@ struct MouseMoveEvent {
 struct ScrollEvent {
   Vec2 delta = Vec2(0);  // Y is positive away from the user.
 };
+// A character that the user typed, for text fields. Held keys repeat it.
+struct TextEvent {
+  char32_t character = 0;
+};
 // The window is no longer in front, so it will not hear of released keys.
 struct FocusLostEvent {};
 // For tests and agents: holds an action, whatever its buttons do.
@@ -97,7 +101,7 @@ struct AxisEvent {
 
 using InputEvent =
     std::variant<ButtonEvent, GamepadAxisEvent, MouseMoveEvent, ScrollEvent,
-                 FocusLostEvent, ActionEvent, AxisEvent>;
+                 TextEvent, FocusLostEvent, ActionEvent, AxisEvent>;
 
 }  // namespace moengine
 

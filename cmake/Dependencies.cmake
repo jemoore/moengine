@@ -275,3 +275,21 @@ if(UNIX)
   # Faster error handling.
   target_compile_definitions(lua PRIVATE LUA_USE_POSIX)
 endif()
+
+# The window of the editor. Exported games never contain it. Only a few files are
+# needed, and none of the backends, because the editor draws a Canvas.
+moengine_declare_dependency(imgui)
+moengine_declare_dependency(imguizmo SOURCE_SUBDIR none)
+FetchContent_MakeAvailable(imgui imguizmo)
+add_library(
+  imgui STATIC EXCLUDE_FROM_ALL
+  "${imgui_SOURCE_DIR}/imgui.cpp" "${imgui_SOURCE_DIR}/imgui_draw.cpp"
+  "${imgui_SOURCE_DIR}/imgui_tables.cpp" "${imgui_SOURCE_DIR}/imgui_widgets.cpp"
+  "${imguizmo_SOURCE_DIR}/src/ImGuizmo.cpp")
+target_include_directories(imgui SYSTEM PUBLIC "${imgui_SOURCE_DIR}"
+                                               "${imguizmo_SOURCE_DIR}/src")
+target_compile_definitions(
+  imgui
+  PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS IMGUI_DISABLE_DEMO_WINDOWS
+         IMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS)
+target_compile_features(imgui PRIVATE cxx_std_20)

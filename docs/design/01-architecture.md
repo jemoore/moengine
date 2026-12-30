@@ -7,8 +7,10 @@ Dependencies point downward only. CI fails if a module includes a header from a 
 ```
  moengine-editor (exe)            moengine-player (exe)
         │                                 │
+ editor_ui (static lib)                   │
+   the window                             │
  editor (static lib)                      │
-   commands, UI, MCP, cook, export        │
+   commands, MCP, cook, export            │
         └───────────────┬─────────────────┘
                         ▼
  moengine (static lib), made of:
@@ -33,6 +35,7 @@ CMakeLists.txt  CMakePresets.json  AGENTS.md  THIRD_PARTY_NOTICES.md
 cmake/          dependency pins, warnings, sanitizers, shader compilation
 engine/<module>/{include/moengine/<module>/, src/, tests/}
 editor/{include/, src/, tests/}
+editor_ui/{include/, src/, tests/}
 apps/{editor,player}/
 shaders/
 tests/{integration,golden,projects/feature_showcase}/
@@ -69,8 +72,8 @@ docs/{design,reference}/      reference/ is generated
 | simdjson, simdutf | 5.3.0, 9.3.3 | editor | Needed by fastgltf |
 | stb_image | commit `2186693` | editor | PNG and JPEG decoding |
 | MikkTSpace | commit `3e895b4` | editor | Tangents. Built with a fix for an undefined shift, see `cmake/Dependencies.cmake` |
-| Dear ImGui (docking) | 1.93.1 | editor | Editor UI |
-| ImGuizmo | commit pinned at M5 | editor | Gizmos |
+| Dear ImGui (docking) | 1.93.1 | editor_ui | Editor UI |
+| ImGuizmo | commit `5b473bc` | editor_ui | Gizmos |
 | GoogleTest | 1.18.0 | tests | Tests |
 
 Every dependency must have a license that allows commercial closed-source distribution. A CI script regenerates `THIRD_PARTY_NOTICES.md` and fails if it differs.

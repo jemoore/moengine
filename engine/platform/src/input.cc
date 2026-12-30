@@ -194,6 +194,9 @@ Status Input::On(const ScrollEvent& event) {
   return OkStatus();
 }
 
+// Games have no text fields.
+Status Input::On(const TextEvent& /*event*/) { return OkStatus(); }
+
 Status Input::On(const FocusLostEvent& /*event*/) {
   for (size_t i = 0; i < kButtonCount; ++i) {
     SetButton(static_cast<Button>(i), false);

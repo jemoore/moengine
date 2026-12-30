@@ -130,6 +130,7 @@ class Input {
   Status On(const GamepadAxisEvent& event);
   Status On(const MouseMoveEvent& event);
   Status On(const ScrollEvent& event);
+  Status On(const TextEvent& event);
   Status On(const FocusLostEvent& event);
   Status On(const ActionEvent& event);
   Status On(const AxisEvent& event);
