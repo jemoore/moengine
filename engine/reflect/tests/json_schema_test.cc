@@ -94,9 +94,9 @@ TEST_F(JsonSchemaTest, DescribesEveryKindOfField) {
       "color": {"type": "array", "items": {"type": "number"}, "minItems": 3,
                 "maxItems": 4, "default": [1, 1, 1, 1],
                 "description": "Linear RGB or RGBA."},
-      "rotation": {"type": "array", "items": {"type": "number"}, "minItems": 4,
+      "rotation": {"type": "array", "items": {"type": "number"}, "minItems": 3,
                    "maxItems": 4, "default": [0, 0, 0, 1],
-                   "description": "Quaternion [x, y, z, w]."},
+                   "description": "Quaternion [x, y, z, w], or angles in degrees [pitch, yaw, roll]."},
       "position": {"type": "array", "items": {"type": "number"}, "minItems": 3,
                    "maxItems": 3, "default": [1, 2, 3]},
       "mesh": {

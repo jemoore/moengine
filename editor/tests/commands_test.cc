@@ -1,6 +1,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <memory>
 #include <random>
@@ -112,7 +113,10 @@ class CommandsTest : public testing::Test {
 
 TEST_F(CommandsTest, AllCommandsAreDescribed) {
   for (const auto& [name, command] : registry_.commands()) {
-    EXPECT_THAT(name, testing::MatchesRegex("[a-z]+\\.[a-z_]+"));
+    EXPECT_EQ(std::count(name.begin(), name.end(), '.'), 1) << name;
+    EXPECT_EQ(name.find_first_not_of("abcdefghijklmnopqrstuvwxyz_."),
+              std::string::npos)
+        << name;
     EXPECT_EQ(command.doc.back(), '.') << name;
     EXPECT_EQ(JsonSchema(*command.parameters)["type"], "object") << name;
   }

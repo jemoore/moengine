@@ -54,8 +54,8 @@ Json TypeSchema(const FieldInfo& field, const TypeInfo& type) {
     case TypeKind::kVec3:
       return Numbers(field, 3, 3);
     case TypeKind::kVec4:
-    case TypeKind::kQuat:
       return Numbers(field, 4, 4);
+    case TypeKind::kQuat:
     case TypeKind::kColor:
       return Numbers(field, 3, 4);
     case TypeKind::kEntity: {
@@ -90,7 +90,9 @@ std::string Description(const FieldInfo& field) {
   if (!field.unit.empty()) add("Unit: " + field.unit + ".");
   if (!field.asset_type.empty()) add("Asset type: " + field.asset_type + ".");
   if (field.type->kind == TypeKind::kColor) add("Linear RGB or RGBA.");
-  if (field.type->kind == TypeKind::kQuat) add("Quaternion [x, y, z, w].");
+  if (field.type->kind == TypeKind::kQuat) {
+    add("Quaternion [x, y, z, w], or angles in degrees [pitch, yaw, roll].");
+  }
   return text;
 }
 

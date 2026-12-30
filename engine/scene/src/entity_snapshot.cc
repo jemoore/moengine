@@ -32,8 +32,10 @@ EntitySnapshot EntitySnapshot::WithNewIds() const {
     Item to = {.id = new_ids.at(item.id),
                .parent = item.parent,
                .unknown = item.unknown,
-               .instance = item.instance,
                .missing_parent = item.missing_parent};
+    if (item.instance) {
+      to.instance = std::make_unique<const PrefabInstance>(*item.instance);
+    }
     if (new_ids.contains(item.member.root)) {
       to.member = {.root = new_ids.at(item.member.root),
                    .source = item.member.source};
@@ -67,7 +69,7 @@ EntitySnapshot Scene::Capture(Entity entity) const {
       }
     }
     if (const PrefabInstance* const instance = TryGetInstance(next)) {
-      item.instance = std::make_shared<const PrefabInstance>(*instance);
+      item.instance = std::make_unique<const PrefabInstance>(*instance);
     }
     if (const PrefabMember* const member = TryGetMember(next)) {
       item.member = EntitySnapshot::Member{.root = Id(member->root),

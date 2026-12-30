@@ -3,7 +3,8 @@
 //   bool, integers, floats   true, 3, 0.5
 //   strings, enums           "text", "dynamic"
 //   Vec2, Vec3, Vec4         [x, y, ...]
-//   Quat                     [x, y, z, w], of length 1
+//   Quat                     [x, y, z, w], of length 1. Reading also accepts
+//                            degrees: [pitch, yaw, roll]
 //   Color                    [r, g, b, a], linear; alpha may be left out
 //   EntityId                 "<id>" or null
 //   AssetRef                 {"id": "<id>", "path": "..."} or null

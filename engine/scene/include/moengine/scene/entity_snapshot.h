@@ -34,12 +34,15 @@ class EntitySnapshot {
     EntityId root;  // Nil if it was not copied from a prefab.
     EntityId source;
   };
+  // Can be moved but not copied, because of `instance`. Without that, vectors
+  // of some standard libraries try to copy the components, which cannot be
+  // copied.
   struct Item {
     EntityId id;
     size_t parent = 0;  // In the list. Without meaning for the first.
     std::vector<std::pair<const StructInfo*, StructInfo::Object>> components;
     Scene::UnknownComponents unknown;
-    std::shared_ptr<const PrefabInstance> instance;  // Null for most.
+    std::unique_ptr<const PrefabInstance> instance;  // Null for most.
     Member member;
     EntityId missing_parent;  // Nil for most.
   };

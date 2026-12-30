@@ -203,6 +203,23 @@ Status ReadFloats(const FieldInfo& field, const Json& json,
 
 Status ReadQuat(const FieldInfo& field, const Json& json,
                 const std::string& path, Quat* out) {
+  if (json.is_array() && json.size() == 3) {
+    std::array<float, 3> degrees;
+    MO_RETURN_IF_ERROR(ReadFloats(field, json, path, degrees));
+    // Far more than a turn is a mistake, and too much for sine and cosine.
+    for (size_t i = 0; i < degrees.size(); ++i) {
+      if (std::abs(degrees[i]) > 3600.0f) {
+        return Invalid(At(path, i), "must be from -3600 to 3600 degrees");
+      }
+    }
+    *out = QuatFromEulerDegrees({degrees[0], degrees[1], degrees[2]});
+    return OkStatus();
+  }
+  if (!json.is_array() || json.size() != 4) {
+    return Invalid(path,
+                   "expected angles in degrees [pitch, yaw, roll] or a "
+                   "quaternion [x, y, z, w]");
+  }
   std::array<float, 4> v;
   MO_RETURN_IF_ERROR(ReadFloats(field, json, path, v));
   const Quat rotation(v[3], v[0], v[1], v[2]);
