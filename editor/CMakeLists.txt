@@ -7,6 +7,7 @@ moengine_add_module(
   src/command_registry.cc
   src/edit_commands.cc
   src/editor_session.cc
+  src/engine_commands.cc
   src/engine_importers.cc
   src/environment_builder.cc
   src/environment_importer.cc
@@ -15,8 +16,10 @@ moengine_add_module(
   src/image.cc
   src/importer.cc
   src/material_importer.cc
+  src/mcp_server.cc
   src/mesh_builder.cc
   src/original_importers.cc
+  src/project.cc
   src/scene_commands.cc
   src/scene_editor.cc
   src/texture_builder.cc
@@ -27,6 +30,7 @@ moengine_add_module(
   tests/asset_watcher_test.cc
   tests/commands_test.cc
   tests/environment_test.cc
+  tests/engine_commands_test.cc
   tests/feature_showcase_test.cc
   tests/gltf_importer_test.cc
   tests/gltf_samples_picture_test.cc
@@ -36,8 +40,10 @@ moengine_add_module(
   tests/image_test.cc
   tests/importer_test.cc
   tests/material_importer_test.cc
+  tests/mcp_server_test.cc
   tests/mesh_builder_test.cc
   tests/original_importers_test.cc
+  tests/project_test.cc
   tests/texture_builder_test.cc
   tests/texture_importer_test.cc
   DEPENDS
@@ -46,6 +52,7 @@ moengine_add_module(
   moengine::core
   moengine::reflect
   moengine::renderer
+  moengine::runtime
   moengine::scene
   moengine::script
   moengine::ui
@@ -54,15 +61,22 @@ moengine_add_module(
   mikktspace
   stb)
 
+# What agents can read about the engine.
+moengine_target_file(moengine_editor Guide
+                     "${PROJECT_SOURCE_DIR}/docs/reference/guide.md")
+moengine_target_file(moengine_editor LuaReference
+                     "${PROJECT_SOURCE_DIR}/docs/reference/lua.md")
+target_compile_definitions(moengine_editor
+                           PRIVATE MOENGINE_VERSION="${PROJECT_VERSION}")
+
 if(MOENGINE_BUILD_TESTS)
   add_executable(moengine_play tests/play_main.cc)
   target_link_libraries(
-    moengine_play PRIVATE moengine::editor moengine::runtime
-                          moengine_renderer_test_support moengine_options)
+    moengine_play PRIVATE moengine::editor moengine_renderer_test_support
+                          moengine_options)
 
   target_link_libraries(moengine_editor_tests
-                        PRIVATE moengine::runtime stb
-                                moengine_renderer_test_support)
+                        PRIVATE stb moengine_renderer_test_support)
   # For temp_dir.h.
   target_include_directories(moengine_editor_tests
                              PRIVATE "${PROJECT_SOURCE_DIR}/engine/core/tests")

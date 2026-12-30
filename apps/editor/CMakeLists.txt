@@ -1,0 +1,27 @@
+add_executable(moengine_editor_app main.cc protocol_output.cc protocol_output.h)
+set_target_properties(moengine_editor_app PROPERTIES OUTPUT_NAME moengine-editor)
+target_link_libraries(moengine_editor_app PRIVATE moengine::editor
+                                                  moengine_options)
+
+if(MOENGINE_BUILD_TESTS)
+  add_executable(moengine_protocol_output_test
+                 protocol_output.cc protocol_output.h protocol_output_test.cc)
+  target_link_libraries(moengine_protocol_output_test PRIVATE moengine::core
+                                                              moengine_options)
+  add_test(
+    NAME apps.ProtocolOutput
+    COMMAND
+      "${CMAKE_COMMAND}" "-DPROGRAM=$<TARGET_FILE:moengine_protocol_output_test>"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/test_protocol_output.cmake")
+  set_tests_properties(apps.ProtocolOutput PROPERTIES TIMEOUT 120)
+
+  # Runs the program the way that an agent does.
+  add_test(
+    NAME apps.EditorSpeaksMcp
+    COMMAND
+      "${CMAKE_COMMAND}" "-DEDITOR=$<TARGET_FILE:moengine_editor_app>"
+      "-DDIRECTORY=${CMAKE_CURRENT_BINARY_DIR}/test_project"
+      "-DREQUESTS=${CMAKE_CURRENT_SOURCE_DIR}/test_requests.jsonl" -P
+      "${CMAKE_CURRENT_SOURCE_DIR}/test_editor.cmake")
+  set_tests_properties(apps.EditorSpeaksMcp PROPERTIES TIMEOUT 120)
+endif()

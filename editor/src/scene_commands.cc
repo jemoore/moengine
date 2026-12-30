@@ -38,24 +38,6 @@ StatusOr<Entity> FindParent(const Scene& scene, const EntityId& id) {
   return scene.FindById(id);
 }
 
-// Angles are easier to write than quaternions, so commands take both.
-Json WithQuaternions(const StructInfo& type, Json fields) {
-  if (!fields.is_object()) return fields;
-  for (auto& [name, value] : fields.items()) {
-    const FieldInfo* const field = type.FindField(name);
-    if (!field || field->type->kind != TypeKind::kQuat || !value.is_array() ||
-        value.size() != 3 ||
-        !std::all_of(value.begin(), value.end(),
-                     [](const Json& number) { return number.is_number(); })) {
-      continue;
-    }
-    const Quat q = QuatFromEulerDegrees(
-        {value[0].get<float>(), value[1].get<float>(), value[2].get<float>()});
-    value = {q.x, q.y, q.z, q.w};
-  }
-  return fields;
-}
-
 StatusOr<const StructInfo*> FindComponentType(const EditorSession& session,
                                               std::string_view name) {
   const TypeRegistry& types = session.components().types();
@@ -72,11 +54,10 @@ Status PutComponents(EditorSession& session, Entity entity,
   for (const auto& [name, fields] : components.items()) {
     MO_ASSIGN_OR_RETURN(const StructInfo* const type,
                         FindComponentType(session, name));
-    const Json values = WithQuaternions(*type, fields);
     MO_RETURN_IF_ERROR(
         session.scene().HasComponent(entity, *type)
-            ? session.editor().SetComponent(entity, *type, values)
-            : session.editor().AddComponent(entity, *type, values));
+            ? session.editor().SetComponent(entity, *type, fields)
+            : session.editor().AddComponent(entity, *type, fields));
   }
   return OkStatus();
 }
@@ -489,18 +470,16 @@ StatusOr<Target> FindTarget(const EditorSession& session,
 StatusOr<EntityChanged> AddComponent(EditorSession& session,
                                      const ComponentRequest& request) {
   MO_ASSIGN_OR_RETURN(const Target target, FindTarget(session, request));
-  MO_RETURN_IF_ERROR(session.editor().AddComponent(
-      target.entity, *target.type,
-      WithQuaternions(*target.type, request.fields)));
+  MO_RETURN_IF_ERROR(session.editor().AddComponent(target.entity, *target.type,
+                                                   request.fields));
   return Changed(session, target.entity);
 }
 
 StatusOr<EntityChanged> SetComponent(EditorSession& session,
                                      const ComponentRequest& request) {
   MO_ASSIGN_OR_RETURN(const Target target, FindTarget(session, request));
-  MO_RETURN_IF_ERROR(session.editor().SetComponent(
-      target.entity, *target.type,
-      WithQuaternions(*target.type, request.fields)));
+  MO_RETURN_IF_ERROR(session.editor().SetComponent(target.entity, *target.type,
+                                                   request.fields));
   return Changed(session, target.entity);
 }
 

@@ -1,0 +1,52 @@
+// A game project on disk.
+
+#ifndef MOENGINE_EDITOR_PROJECT_H_
+#define MOENGINE_EDITOR_PROJECT_H_
+
+#include <filesystem>
+#include <memory>
+#include <string>
+
+#include "moengine/core/file_system.h"
+#include "moengine/core/log.h"
+#include "moengine/core/status.h"
+#include "moengine/editor/asset_pipeline.h"
+#include "moengine/reflect/references.h"
+#include "moengine/runtime/project_settings.h"
+#include "moengine/scene/component_registry.h"
+
+namespace moengine {
+
+// The directory of a project, its settings and its imported assets.
+class Project {
+ public:
+  // Fails if there is no valid project.json. Both must outlive the project.
+  static StatusOr<std::unique_ptr<Project>> Open(
+      const std::filesystem::path& directory,
+      const ComponentRegistry& components, Logger& logger);
+  Project(const Project&) = delete;
+  Project& operator=(const Project&) = delete;
+
+  const FileSystem& files() const { return files_; }
+  const ProjectSettings& settings() const { return settings_; }
+  const AssetPipeline& assets() const { return assets_; }
+
+  // Imports what is new or changed, which can take long the first time, and
+  // logs what is wrong with it. See AssetPipeline::Refresh.
+  Status RefreshAssets();
+
+  // The text of a prefab that was imported. See PrefabLibrary::Reader.
+  StatusOr<std::string> ReadPrefab(const AssetRef& asset) const;
+
+ private:
+  Project(FileSystem files, ProjectSettings settings, Logger& logger);
+
+  const FileSystem files_;
+  ProjectSettings settings_;
+  Logger& logger_;
+  AssetPipeline assets_;
+};
+
+}  // namespace moengine
+
+#endif  // MOENGINE_EDITOR_PROJECT_H_

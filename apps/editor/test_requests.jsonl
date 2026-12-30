@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+{"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"scene.create","arguments":{"path":"scenes/main.scene.json"}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"entity.create","arguments":{"name":"Café"}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"scene.save","arguments":{}}}

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <random>
 #include <set>
@@ -52,7 +53,8 @@ class CommandsTest : public testing::Test {
         .read_prefab = [this](const AssetRef& asset) -> StatusOr<std::string> {
           if (asset.id == robot_) return prefab_text_;
           return Status(StatusCode::kNotFound, "no such prefab");
-        }});
+        },
+        .refresh_assets = [this] { return refresh_(); }});
   }
 
   Json Run(std::string_view command, const Json& parameters = Nothing()) {
@@ -105,6 +107,7 @@ class CommandsTest : public testing::Test {
   ComponentRegistry components_;
   CommandRegistry registry_;
   std::string prefab_text_;
+  std::function<Status()> refresh_ = [] { return OkStatus(); };
   const AssetId robot_ = AssetId::Random();
   std::unique_ptr<EditorSession> session_;
 };
@@ -518,6 +521,23 @@ TEST_F(CommandsTest, OpeningASceneReadsPrefabsAgain) {
   prefab_text_ = *WritePrefab(source);
   Run("scene.open", {{"path", "robot.scene.json"}});
   EXPECT_THAT(Names(Run("scene.tree")), ElementsAre("guard", "leg"));
+}
+
+TEST_F(CommandsTest, OpeningASceneRefreshesAssetsFirst) {
+  OpenSceneWithRobot();
+  Scene source(components_);
+  source.Create("new robot");
+  refresh_ = [&] {
+    prefab_text_ = *WritePrefab(source);
+    return OkStatus();
+  };
+  Run("scene.open", {{"path", "robot.scene.json"}});
+  EXPECT_THAT(Names(Run("scene.tree")), ElementsAre("guard"));
+
+  refresh_ = [] { return Status(StatusCode::kUnavailable, "disk is gone"); };
+  EXPECT_THAT(Fail("scene.open", {{"path", "robot.scene.json"}}).message(),
+              HasSubstr("disk is gone"));
+  EXPECT_THAT(Names(Run("scene.tree")), ElementsAre("guard"));
 }
 
 // ---- Scene files ----------------------------------------------------------

@@ -1,0 +1,67 @@
+// The Model Context Protocol, with which AI agents use the editor.
+//
+// Speaks revision 2026-07-28, where each request stands for itself, and the
+// older ones that begin with a handshake. See
+// https://modelcontextprotocol.io/specification/2026-07-28
+
+#ifndef MOENGINE_EDITOR_MCP_SERVER_H_
+#define MOENGINE_EDITOR_MCP_SERVER_H_
+
+#include <cstddef>
+#include <functional>
+#include <optional>
+#include <streambuf>
+#include <string>
+#include <string_view>
+
+#include "moengine/core/json.h"
+#include "moengine/core/status.h"
+#include "moengine/editor/command_registry.h"
+#include "moengine/editor/editor_session.h"
+
+namespace moengine {
+
+// Turns messages into commands, and results into messages. One for each client.
+// Does not care how messages are transported.
+class McpServer {
+ public:
+  // Both must outlive the server.
+  McpServer(const CommandRegistry& commands, EditorSession& session)
+      : commands_(commands), session_(session) {}
+  McpServer(const McpServer&) = delete;
+  McpServer& operator=(const McpServer&) = delete;
+
+  // Handles one message, and returns the answer, on one line without the end of
+  // the line. Nothing if none is due.
+  std::optional<std::string> Handle(std::string_view message);
+
+ private:
+  struct Request;
+
+  Json Answer(const Json& message);
+  // Sets the version that `request` uses. Returns an error object if there is
+  // none in common, and null otherwise.
+  Json ChooseVersion(Request& request) const;
+  Json Initialize(const Request& request);
+  Json Discover(const Request& request) const;
+  Json ListTools(const Request& request) const;
+  Json CallTool(const Request& request);
+
+  const CommandRegistry& commands_;
+  EditorSession& session_;
+  // From the handshake of older revisions. Empty without one.
+  std::string session_version_;
+  std::string session_client_;
+};
+
+// Longer messages are refused, so that a client cannot use up all memory.
+inline constexpr size_t kMaxMcpMessageBytes = size_t{64} << 20;
+
+// Answers the messages in `input`, one on each line, until it ends. Fails if
+// `write`, which gets whole lines, does.
+Status ServeMcp(McpServer& server, std::streambuf& input,
+                const std::function<Status(std::string_view)>& write);
+
+}  // namespace moengine
+
+#endif  // MOENGINE_EDITOR_MCP_SERVER_H_

@@ -37,6 +37,15 @@ TEST(ParseJsonTest, RejectsInvalidDocuments) {
   }
 }
 
+TEST(ParseJsonTest, ErrorsCanBeWrittenAsJson) {
+  for (const std::string_view text :
+       {"\xFF", "\"\xFF\"", "[\"\xC3", "{\"\xE2("}) {
+    const Status status = ParseJson(text).status();
+    ASSERT_FALSE(status.ok());
+    EXPECT_TRUE(WriteJson(status.message(), JsonStyle::kCompact).ok());
+  }
+}
+
 TEST(ParseJsonTest, RejectsRepeatedKeys) {
   const StatusOr<Json> json = ParseJson(R"({"a": {"b": 1, "b": 2}})");
   EXPECT_THAT(json.status().message(), HasSubstr("repeated key \"b\""));

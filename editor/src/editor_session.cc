@@ -28,6 +28,7 @@ EditorSession::EditorSession(Options options)
     : files_(std::move(options.files)),
       components_(*options.components),
       prefabs_(components_, std::move(options.read_prefab)),
+      refresh_assets_(std::move(options.refresh_assets)),
       editor_(
           std::make_unique<SceneEditor>(std::make_unique<Scene>(components_))) {
 }
@@ -65,6 +66,7 @@ StatusOr<std::vector<std::string>> EditorSession::OpenScene(
   // Before reading, so that a change in between is noticed when saving.
   MO_ASSIGN_OR_RETURN(const FileStamp stamp, files_.Stamp(normalized));
   MO_ASSIGN_OR_RETURN(const std::string text, files_.ReadFile(normalized));
+  if (refresh_assets_) MO_RETURN_IF_ERROR(refresh_assets_());
   prefabs_.Clear();
   StatusOr<LoadedScene> loaded = ParseScene(components_, text, &prefabs_);
   if (!loaded.ok()) return loaded.status().WithContext(normalized);

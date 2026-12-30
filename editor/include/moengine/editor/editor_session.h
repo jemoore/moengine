@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -28,6 +29,9 @@ class EditorSession {
     FileSystem files;                               // The project.
     const ComponentRegistry* components = nullptr;  // Must outlive the session.
     PrefabLibrary::Reader read_prefab;
+    // Called before a scene is opened, so that it gets the current prefabs. May
+    // be missing.
+    std::function<Status()> refresh_assets;
   };
 
   // One step of the history.
@@ -95,6 +99,7 @@ class EditorSession {
   const FileSystem files_;
   const ComponentRegistry& components_;
   PrefabLibrary prefabs_;
+  const std::function<Status()> refresh_assets_;
   std::unique_ptr<SceneEditor> editor_;  // Never null.
   std::string scene_path_;
   // Of the file when it was last read or written.
