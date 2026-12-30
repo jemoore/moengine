@@ -1,3 +1,4 @@
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -79,7 +80,8 @@ StatusOr<ScriptWritten> WriteScript(const Project& project,
 
 }  // namespace
 
-void RegisterScriptCommands(CommandRegistry& registry, const Project& project) {
+void RegisterScriptCommands(CommandRegistry& registry,
+                            const std::unique_ptr<Project>& project) {
   TypeRegistry& types = registry.types();
   types.Struct<ScriptPathRequest>("ScriptPathRequest")
       .Field("path", &ScriptPathRequest::path)
@@ -103,14 +105,14 @@ void RegisterScriptCommands(CommandRegistry& registry, const Project& project) {
   registry.Add<ScriptPathRequest, ScriptText>(
       "script.read", CommandKind::kRead, "Returns the text of a Lua script.",
       [&project](const EditorSession&, const ScriptPathRequest& request) {
-        return ReadScript(project, request);
+        return ReadScript(*project, request);
       });
   registry.Add<ScriptText, ScriptWritten>(
       "script.write", CommandKind::kAction,
       "Creates or replaces a Lua script. Refuses text that is not valid Lua. A "
       "running game uses the new version at once.",
       [&project](EditorSession& session, const ScriptText& request) {
-        return WriteScript(project, session, request);
+        return WriteScript(*project, session, request);
       });
   registry.Add<ScriptText, ScriptCheck>(
       "script.check", CommandKind::kRead,

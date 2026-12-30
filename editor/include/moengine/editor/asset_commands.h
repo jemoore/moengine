@@ -3,6 +3,8 @@
 #ifndef MOENGINE_EDITOR_ASSET_COMMANDS_H_
 #define MOENGINE_EDITOR_ASSET_COMMANDS_H_
 
+#include <memory>
+
 #include "moengine/editor/command_registry.h"
 #include "moengine/editor/project.h"
 
@@ -13,13 +15,16 @@ struct AssetCommandOptions {
   bool allow_outside_files = true;
 };
 
-// asset.* and material.*. The registry must not be used after `project` is
-// gone. The session must refresh the assets of this project.
-void RegisterAssetCommands(CommandRegistry& registry, const Project& project,
+// asset.* and material.*. They use the project that `project` owns when they
+// run, and the session must refresh its assets. The registry must not be used
+// after the pointer is gone.
+void RegisterAssetCommands(CommandRegistry& registry,
+                           const std::unique_ptr<Project>& project,
                            const AssetCommandOptions& options);
 
 // prefab.*, after RegisterSceneCommands. The same applies.
-void RegisterPrefabCommands(CommandRegistry& registry, const Project& project);
+void RegisterPrefabCommands(CommandRegistry& registry,
+                            const std::unique_ptr<Project>& project);
 
 }  // namespace moengine
 

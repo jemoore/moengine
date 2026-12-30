@@ -103,7 +103,11 @@ class McpServerTest : public testing::Test {
                           .components = &components_,
                           .read_prefab = {},
                           .refresh_assets = {}}};
-  McpServer server_{registry_, session_};
+  McpServer server_{
+      registry_, [this](std::string_view command, const Json& parameters,
+                        std::string_view author) {
+        return registry_.Run(session_, command, parameters, author);
+      }};
 };
 
 // ---- Without a handshake ---------------------------------------------------

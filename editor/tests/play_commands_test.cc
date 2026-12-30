@@ -80,9 +80,9 @@ class PlayCommandsTest : public testing::Test {
             },
         .refresh_assets = [this] { return play_->RefreshAssets(); }});
     RegisterSceneCommands(registry_);
-    RegisterPlayCommands(registry_, *play_, *log_);
-    RegisterViewCommands(registry_, *play_);
-    RegisterScriptCommands(registry_, *project_);
+    RegisterPlayCommands(registry_, play_, *log_);
+    RegisterViewCommands(registry_, play_);
+    RegisterScriptCommands(registry_, project_);
   }
 
   StatusOr<Json> Try(std::string_view command, const Json& parameters) {
@@ -172,7 +172,7 @@ TEST_F(PlayCommandsTest, PlaysTheEditedScene) {
 }
 
 TEST_F(PlayCommandsTest, TheScriptInTheGuideWorks) {
-  RegisterEngineCommands(registry_);
+  RegisterEngineCommands(registry_, components_);
   const std::string guide = Run("engine.describe")["guide"];
   constexpr std::string_view kBegin = "```lua\n";
   const size_t begin = guide.find(kBegin) + kBegin.size();

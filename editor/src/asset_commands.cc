@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -632,7 +633,8 @@ void RegisterAssetStructs(TypeRegistry& types) {
       .Field("problems", &AssetFileResult::problems);
 }
 
-void RegisterFileCommands(CommandRegistry& registry, const Project& project) {
+void RegisterFileCommands(CommandRegistry& registry,
+                          const std::unique_ptr<Project>& project) {
   TypeRegistry& types = registry.types();
   types.Struct<AssetSettingsRequest>("AssetSettingsRequest")
       .Field("asset", &AssetSettingsRequest::asset)
@@ -670,43 +672,43 @@ void RegisterFileCommands(CommandRegistry& registry, const Project& project) {
       "Lists the assets of the project, and what is wrong with their files. "
       "First imports files that are new or changed.",
       [&project](EditorSession& session, const AssetListRequest& request) {
-        return ListAssets(project, session, request);
+        return ListAssets(*project, session, request);
       });
   registry.Add<AssetRequest, AssetDetails>(
       "asset.get", CommandKind::kRead,
       "Tells how an asset is imported, what uses it and what is wrong with it.",
       [&project](EditorSession& session, const AssetRequest& request) {
-        return GetAsset(project, session, request);
+        return GetAsset(*project, session, request);
       });
   registry.Add<AssetSettingsRequest, AssetFileResult>(
       "asset.set_import_settings", CommandKind::kAction,
       "Changes how a file is imported, and imports it again.",
       [&project](EditorSession& session, const AssetSettingsRequest& request) {
-        return SetImportSettings(project, session, request);
+        return SetImportSettings(*project, session, request);
       });
   registry.Add<AssetMoveRequest, AssetFileResult>(
       "asset.move", CommandKind::kAction,
       "Moves or renames the file of an asset. Components, materials and "
       "prefabs still find it, but scripts that name its path do not.",
       [&project](EditorSession& session, const AssetMoveRequest& request) {
-        return MoveAsset(project, session, request);
+        return MoveAsset(*project, session, request);
       });
   registry.Add<AssetDeleteRequest, AssetDeleted>(
       "asset.delete", CommandKind::kAction,
       "Moves the file of an asset to the trash. Refuses if something uses it.",
       [&project](EditorSession& session, const AssetDeleteRequest& request) {
-        return DeleteAsset(project, session, request);
+        return DeleteAsset(*project, session, request);
       });
   registry.Add<AssetRestoreRequest, AssetFileResult>(
       "asset.restore", CommandKind::kAction,
       "Brings back what asset.delete has deleted.",
       [&project](EditorSession& session, const AssetRestoreRequest& request) {
-        return RestoreAsset(project, session, request);
+        return RestoreAsset(*project, session, request);
       });
 }
 
 void RegisterMaterialCommands(CommandRegistry& registry,
-                              const Project& project) {
+                              const std::unique_ptr<Project>& project) {
   TypeRegistry& types = registry.types();
   RegisterMaterialTypes(types);
   types.Struct<MaterialCreateRequest>("MaterialCreateRequest")
@@ -727,19 +729,20 @@ void RegisterMaterialCommands(CommandRegistry& registry,
       "Creates a material, for the component MeshRenderer.",
       [&project, &types](EditorSession& session,
                          const MaterialCreateRequest& request) {
-        return CreateMaterial(project, types, session, request);
+        return CreateMaterial(*project, types, session, request);
       });
   registry.Add<MaterialSetRequest, AssetFileResult>(
       "material.set", CommandKind::kAction, "Changes fields of a material.",
       [&project, &types](EditorSession& session,
                          const MaterialSetRequest& request) {
-        return SetMaterial(project, types, session, request);
+        return SetMaterial(*project, types, session, request);
       });
 }
 
 }  // namespace
 
-void RegisterAssetCommands(CommandRegistry& registry, const Project& project,
+void RegisterAssetCommands(CommandRegistry& registry,
+                           const std::unique_ptr<Project>& project,
                            const AssetCommandOptions& options) {
   RegisterAssetStructs(registry.types());
   RegisterFileCommands(registry, project);
@@ -770,7 +773,7 @@ void RegisterAssetCommands(CommandRegistry& registry, const Project& project,
                         "this editor was started without access to files "
                         "outside the project");
         }
-        return ImportAsset(project, session, request);
+        return ImportAsset(*project, session, request);
       });
 }
 

@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -108,11 +109,10 @@ void RegisterLogCommands(CommandRegistry& registry, const LogHistory& log) {
       .Doc("Oldest first.")
       .Field("has_more", &LogResult::has_more)
       .Doc("To read on, use the last number as `after`.");
-  registry.Add<LogRequest, LogResult>(
+  registry.AddGlobal<LogRequest, LogResult>(
       "log.read", CommandKind::kRead,
       "Returns messages of the editor, the game and its scripts.",
-      [&log](const EditorSession&,
-             const LogRequest& request) -> StatusOr<LogResult> {
+      [&log](const LogRequest& request) -> StatusOr<LogResult> {
         return ReadLog(log,
                        {.after = request.after,
                         .min_level = request.min_level,
@@ -290,7 +290,8 @@ void RegisterPlayStructs(TypeRegistry& types) {
       .Required();
 }
 
-void RegisterGameCommands(CommandRegistry& registry, PlayMode& play,
+void RegisterGameCommands(CommandRegistry& registry,
+                          const std::unique_ptr<PlayMode>& play,
                           const LogHistory& log) {
   RegisterPlayStructs(registry.types());
   registry.Add<PlayStartRequest, PlayState>(
@@ -298,27 +299,27 @@ void RegisterGameCommands(CommandRegistry& registry, PlayMode& play,
       "Starts the game with a copy of a scene. It only moves on with play.step "
       "or input.sequence. Ends one that runs already.",
       [&play](EditorSession& session, const PlayStartRequest& request) {
-        return StartPlaying(play, session, request);
+        return StartPlaying(*play, session, request);
       });
   registry.Add<NoParameters, PlayState>(
       "play.stop", CommandKind::kAction,
       "Ends the game. The edited scene is as it was.",
       [&play](const EditorSession&,
               const NoParameters&) -> StatusOr<PlayState> {
-        play.End();
-        return StateOf(play);
+        play->End();
+        return StateOf(*play);
       });
   registry.Add<NoParameters, PlayState>(
       "play.state", CommandKind::kRead, "Tells whether and how the game runs.",
       [&play](const EditorSession&, const NoParameters&)
-          -> StatusOr<PlayState> { return StateOf(play); });
+          -> StatusOr<PlayState> { return StateOf(*play); });
   registry.Add<StepRequest, StepResult>(
       "play.step", CommandKind::kAction,
       "Runs the game for a number of frames, and returns what was logged.",
       [&](const EditorSession&,
           const StepRequest& request) -> StatusOr<StepResult> {
-        MO_RETURN_IF_ERROR(RunningGame(play).status());
-        return Report(play, log, [&] { return Step(play, request.frames); });
+        MO_RETURN_IF_ERROR(RunningGame(*play).status());
+        return Report(*play, log, [&] { return Step(*play, request.frames); });
       });
   registry.Add<QueryRequest, EntityList>(
       "play.query", CommandKind::kRead,
@@ -326,7 +327,7 @@ void RegisterGameCommands(CommandRegistry& registry, PlayMode& play,
       "given.",
       [&play](const EditorSession&,
               const QueryRequest& request) -> StatusOr<EntityList> {
-        MO_ASSIGN_OR_RETURN(Game* const game, RunningGame(play));
+        MO_ASSIGN_OR_RETURN(Game* const game, RunningGame(*play));
         return QueryEntities(game->engine().scene(), request);
       });
   registry.Add<GameEntityRequest, GameEntity>(
@@ -334,7 +335,7 @@ void RegisterGameCommands(CommandRegistry& registry, PlayMode& play,
       "Returns everything about an entity of the running game, with the values "
       "in its scripts.",
       [&play](const EditorSession&, const GameEntityRequest& request) {
-        return GetGameEntity(play, request);
+        return GetGameEntity(*play, request);
       });
   registry.Add<EvalRequest, EvalResult>(
       "play.eval", CommandKind::kAction,
@@ -342,7 +343,7 @@ void RegisterGameCommands(CommandRegistry& registry, PlayMode& play,
       "everything that scripts can, and change the game.",
       [&play](const EditorSession&,
               const EvalRequest& request) -> StatusOr<EvalResult> {
-        MO_ASSIGN_OR_RETURN(Game* const game, RunningGame(play));
+        MO_ASSIGN_OR_RETURN(Game* const game, RunningGame(*play));
         EvalResult result;
         MO_ASSIGN_OR_RETURN(result.result["value"],
                             game->scripts().Evaluate(request.code));
@@ -489,7 +490,8 @@ StatusOr<StepResult> PlaySequence(PlayMode& play, const LogHistory& log,
   });
 }
 
-void RegisterInputCommands(CommandRegistry& registry, PlayMode& play,
+void RegisterInputCommands(CommandRegistry& registry,
+                           const std::unique_ptr<PlayMode>& play,
                            const LogHistory& log) {
   TypeRegistry& types = registry.types();
   types.Struct<InputRequest>("InputRequest")
@@ -535,21 +537,21 @@ void RegisterInputCommands(CommandRegistry& registry, PlayMode& play,
       "the next play.step.",
       [&play](const EditorSession&,
               const InputRequest& request) -> StatusOr<NoParameters> {
-        MO_RETURN_IF_ERROR(Press(play, request.name, /*down=*/true));
+        MO_RETURN_IF_ERROR(Press(*play, request.name, /*down=*/true));
         return NoParameters();
       });
   registry.Add<InputRequest, NoParameters>(
       "input.release", CommandKind::kAction, "Releases an action or button.",
       [&play](const EditorSession&,
               const InputRequest& request) -> StatusOr<NoParameters> {
-        MO_RETURN_IF_ERROR(Press(play, request.name, /*down=*/false));
+        MO_RETURN_IF_ERROR(Press(*play, request.name, /*down=*/false));
         return NoParameters();
       });
   registry.Add<AxisRequest, NoParameters>(
       "input.set_axis", CommandKind::kAction, "Moves an axis of the project.",
       [&play](const EditorSession&,
               const AxisRequest& request) -> StatusOr<NoParameters> {
-        MO_ASSIGN_OR_RETURN(Game* const game, RunningGame(play));
+        MO_ASSIGN_OR_RETURN(Game* const game, RunningGame(*play));
         MO_ASSIGN_OR_RETURN(
             const InputEvent event,
             AxisEventFor(game->input().map(), request.axis, request.value));
@@ -562,7 +564,7 @@ void RegisterInputCommands(CommandRegistry& registry, PlayMode& play,
       "\"MouseLeft\".",
       [&play](const EditorSession&,
               const MouseRequest& request) -> StatusOr<NoParameters> {
-        MO_ASSIGN_OR_RETURN(Game* const game, RunningGame(play));
+        MO_ASSIGN_OR_RETURN(Game* const game, RunningGame(*play));
         Input& input = game->input();
         const Vec2 position = request.position.value_or(input.mouse_position());
         // Without a given distance, it is that between the positions.
@@ -579,13 +581,14 @@ void RegisterInputCommands(CommandRegistry& registry, PlayMode& play,
       "Plays a series of inputs, running the game for the frames of each step. "
       "Returns the same as play.step.",
       [&](const EditorSession&, const SequenceRequest& request) {
-        return PlaySequence(play, log, request);
+        return PlaySequence(*play, log, request);
       });
 }
 
 }  // namespace
 
-void RegisterPlayCommands(CommandRegistry& registry, PlayMode& play,
+void RegisterPlayCommands(CommandRegistry& registry,
+                          const std::unique_ptr<PlayMode>& play,
                           const LogHistory& log) {
   RegisterLogCommands(registry, log);
   RegisterGameCommands(registry, play, log);

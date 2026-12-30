@@ -9,6 +9,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -16,19 +17,11 @@
 #include "moengine/core/json.h"
 #include "moengine/core/log.h"
 #include "moengine/core/status.h"
-#include "moengine/editor/asset_commands.h"
-#include "moengine/editor/command_registry.h"
-#include "moengine/editor/editor_session.h"
-#include "moengine/editor/engine_commands.h"
+#include "moengine/editor/editor.h"
 #include "moengine/editor/log_history.h"
 #include "moengine/editor/mcp_server.h"
-#include "moengine/editor/play_commands.h"
-#include "moengine/editor/play_mode.h"
-#include "moengine/editor/project.h"
-#include "moengine/editor/scene_commands.h"
 #include "moengine/platform/executable.h"
 #include "moengine/renderer/renderer.h"
-#include "moengine/runtime/game.h"
 #include "protocol_output.h"
 
 namespace moengine {
@@ -41,12 +34,14 @@ constexpr std::string_view kUsage = R"(Usage:
   moengine-editor run COMMAND [--project DIRECTORY] [--scene PATH] [--json PARAMETERS]
       Runs one command and prints its result. With --scene, opens that scene
       first, and saves it if the command changes it.
-The project is the current directory by default. With --no-outside-files,
-asset.import cannot read files from elsewhere.
+The project is the current directory by default, if it has a project.json.
+Otherwise, project.create and project.open are the way to get one. With
+--no-outside-files, commands cannot open other projects or import files from
+elsewhere.
 )";
 
 struct Arguments {
-  std::string project = ".";
+  std::string project;  // Empty if not given.
   std::string command;  // For "run".
   std::string scene;
   std::string json = "{}";
@@ -93,22 +88,19 @@ StatusOr<Arguments> ParseArguments(const std::vector<std::string>& texts) {
   return arguments;
 }
 
-Status RunCommand(const CommandRegistry& commands, EditorSession& session,
-                  const Arguments& arguments) {
+Status RunCommand(Editor& editor, const Arguments& arguments) {
   constexpr std::string_view kAuthor = "command line";
   StatusOr<Json> parameters = ParseJson(arguments.json);
   if (!parameters.ok()) return parameters.status().WithContext("--json");
   if (!arguments.scene.empty()) {
     MO_RETURN_IF_ERROR(
-        commands
-            .Run(session, "scene.open", {{"path", arguments.scene}}, kAuthor)
+        editor.Run("scene.open", {{"path", arguments.scene}}, kAuthor)
             .status());
   }
-  MO_ASSIGN_OR_RETURN(
-      const Json result,
-      commands.Run(session, arguments.command, *parameters, kAuthor));
-  if (!arguments.scene.empty() && session.is_modified()) {
-    MO_RETURN_IF_ERROR(session.SaveScene("", /*overwrite=*/false));
+  MO_ASSIGN_OR_RETURN(const Json result,
+                      editor.Run(arguments.command, *parameters, kAuthor));
+  if (!arguments.scene.empty() && editor.session()->is_modified()) {
+    MO_RETURN_IF_ERROR(editor.session()->SaveScene("", /*overwrite=*/false));
   }
   MO_ASSIGN_OR_RETURN(const std::string text,
                       WriteJson(result, JsonStyle::kPretty));
@@ -131,41 +123,32 @@ Status Run(const Arguments& arguments) {
   Logger logger;
   logger.AddSink(log);
   logger.AddSink(std::make_shared<ConsoleLogSink>());
-  ComponentRegistry components;
-  RegisterEngineComponents(components);
-  CommandRegistry commands;
-  RegisterEngineCommands(commands);
-  RegisterSceneCommands(commands);
-  RegisterEditCommands(commands);
-
   JobSystem jobs(JobSystem::DefaultWorkerCount());
-  MO_ASSIGN_OR_RETURN(const std::unique_ptr<Project> project,
-                      Project::Open(arguments.project, components, logger));
-  PlayMode play({.project = project.get(),
-                 .components = &components,
-                 .logger = &logger,
+  Editor editor({.logger = &logger,
+                 .log = log.get(),
                  .jobs = &jobs,
-                 .create_renderer = [](Renderer::Options options) {
-                   options.vulkan_library = VulkanLibrary();
-                   return Renderer::Create(std::move(options));
-                 }});
-  RegisterPlayCommands(commands, play, *log);
-  RegisterViewCommands(commands, play);
-  RegisterScriptCommands(commands, *project);
-  RegisterAssetCommands(commands, *project,
-                        {.allow_outside_files = !arguments.no_outside_files});
-  RegisterPrefabCommands(commands, *project);
-  EditorSession session(
-      {.files = project->files(),
-       .components = &components,
-       .read_prefab =
-           [&](const AssetRef& asset) { return project->ReadPrefab(asset); },
-       .refresh_assets = [&] { return play.RefreshAssets(); }});
-  if (!arguments.mcp) return RunCommand(commands, session, arguments);
+                 .create_renderer =
+                     [](Renderer::Options options) {
+                       options.vulkan_library = VulkanLibrary();
+                       return Renderer::Create(std::move(options));
+                     },
+                 .allow_outside_files = !arguments.no_outside_files});
+  // Without a project, one can be created or opened with a command.
+  std::error_code error;
+  if (!arguments.project.empty()) {
+    MO_RETURN_IF_ERROR(editor.OpenProject(arguments.project));
+  } else if (std::filesystem::exists("project.json", error)) {
+    MO_RETURN_IF_ERROR(editor.OpenProject("."));
+  }
+  if (!arguments.mcp) return RunCommand(editor, arguments);
 
   MO_ASSIGN_OR_RETURN(const std::unique_ptr<ProtocolOutput> output,
                       ProtocolOutput::TakeStandardOutput());
-  McpServer server(commands, session);
+  McpServer server(editor.commands(),
+                   [&](std::string_view command, const Json& parameters,
+                       std::string_view author) {
+                     return editor.Run(command, parameters, author);
+                   });
   return ServeMcp(server, *std::cin.rdbuf(),
                   [&](std::string_view text) { return output->Write(text); });
 }

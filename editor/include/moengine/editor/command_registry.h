@@ -45,6 +45,8 @@ struct Command {
   // Does not care about the history; use CommandRegistry::Run.
   std::function<StatusOr<Json>(EditorSession& session, const Json& parameters)>
       run;
+  // Instead of `run`, for commands that work without an open project.
+  std::function<StatusOr<Json>(const Json& parameters)> run_global;
 };
 
 class CommandRegistry {
@@ -63,6 +65,12 @@ class CommandRegistry {
   void Add(std::string_view name, CommandKind kind, std::string_view doc,
            Handler handler);
 
+  // The same for a command that works without an open project. `handler` only
+  // gets the parameters.
+  template <typename Parameters, typename Result, typename Handler>
+  void AddGlobal(std::string_view name, CommandKind kind, std::string_view doc,
+                 Handler handler);
+
   // Sorted by name.
   const std::map<std::string, Command, std::less<>>& commands() const {
     return commands_;
@@ -76,32 +84,61 @@ class CommandRegistry {
                      const Json& parameters, std::string_view author) const;
 
  private:
+  template <typename Parameters, typename Result>
+  Command Describe(std::string_view name, CommandKind kind,
+                   std::string_view doc) const;
   void Add(Command command);
 
   TypeRegistry types_;
   std::map<std::string, Command, std::less<>> commands_;
 };
 
-template <typename Parameters, typename Result, typename Handler>
-void CommandRegistry::Add(std::string_view name, CommandKind kind,
-                          std::string_view doc, Handler handler) {
+template <typename Parameters, typename Result>
+Command CommandRegistry::Describe(std::string_view name, CommandKind kind,
+                                  std::string_view doc) const {
   const StructInfo* const parameters = types_.Find<Parameters>();
   const StructInfo* const result = types_.Find<Result>();
   MO_CHECK(parameters && result, "register the structs of a command first");
-  Add(Command{
-      .name = std::string(name),
-      .doc = std::string(doc),
-      .kind = kind,
-      .parameters = parameters,
-      .result = result,
-      .run = [parameters, result, handler = std::move(handler)](
-                 EditorSession& session, const Json& json) -> StatusOr<Json> {
-        Parameters values;
-        MO_RETURN_IF_ERROR(ReadStruct(*parameters, json, &values));
-        const StatusOr<Result> output = handler(session, std::as_const(values));
-        if (!output.ok()) return output.status();
-        return GetFields(*result, &*output, FieldSelection::kAll);
-      }});
+  return {.name = std::string(name),
+          .doc = std::string(doc),
+          .kind = kind,
+          .parameters = parameters,
+          .result = result,
+          .run = {},
+          .run_global = {}};
+}
+
+template <typename Parameters, typename Result, typename Handler>
+void CommandRegistry::Add(std::string_view name, CommandKind kind,
+                          std::string_view doc, Handler handler) {
+  Command command = Describe<Parameters, Result>(name, kind, doc);
+  command.run = [parameters = command.parameters, result = command.result,
+                 handler = std::move(handler)](
+                    EditorSession& session,
+                    const Json& json) -> StatusOr<Json> {
+    Parameters values;
+    MO_RETURN_IF_ERROR(ReadStruct(*parameters, json, &values));
+    const StatusOr<Result> output = handler(session, std::as_const(values));
+    if (!output.ok()) return output.status();
+    return GetFields(*result, &*output, FieldSelection::kAll);
+  };
+  Add(std::move(command));
+}
+
+template <typename Parameters, typename Result, typename Handler>
+void CommandRegistry::AddGlobal(std::string_view name, CommandKind kind,
+                                std::string_view doc, Handler handler) {
+  Command command = Describe<Parameters, Result>(name, kind, doc);
+  command.run_global =
+      [parameters = command.parameters, result = command.result,
+       handler = std::move(handler)](const Json& json) -> StatusOr<Json> {
+    Parameters values;
+    MO_RETURN_IF_ERROR(ReadStruct(*parameters, json, &values));
+    const StatusOr<Result> output = handler(std::as_const(values));
+    if (!output.ok()) return output.status();
+    return GetFields(*result, &*output, FieldSelection::kAll);
+  };
+  Add(std::move(command));
 }
 
 }  // namespace moengine

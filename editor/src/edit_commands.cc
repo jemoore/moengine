@@ -112,7 +112,8 @@ StatusOr<Json> RunInBatch(const CommandRegistry& registry,
   }
   Json parameters = step.params;
   MO_RETURN_IF_ERROR(FillInResults(results, parameters));
-  return command->run(session, parameters);
+  return command->run_global ? command->run_global(parameters)
+                             : command->run(session, parameters);
 }
 
 StatusOr<BatchResult> RunBatch(const CommandRegistry& registry,

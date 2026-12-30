@@ -63,6 +63,13 @@ StatusOr<AssetRef> AssetRefFromJson(const Json& json);
 void VisitEntityRefs(const StructInfo& info, void* object,
                      const std::function<void(EntityId& id)>& visit);
 
+// Calls `visit` for every asset reference in `object` except for nil ones, with
+// the type of asset that the field needs, such as "Mesh". That is empty if
+// anything fits.
+void VisitAssetRefs(const StructInfo& info, const void* object,
+                    const std::function<void(const AssetRef& asset,
+                                             const std::string& type)>& visit);
+
 // Upgrades the data of a component that was saved as `version` to the current
 // version. Fails if it is newer than this engine.
 StatusOr<Json> MigrateFields(const StructInfo& info, int version, Json fields);

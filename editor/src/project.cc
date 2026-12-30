@@ -28,6 +28,22 @@ StatusOr<std::unique_ptr<Project>> Project::Open(
   return project;
 }
 
+StatusOr<std::vector<std::string>> Project::ListScenes() const {
+  MO_ASSIGN_OR_RETURN(std::vector<std::string> paths, files_.ListFiles(""));
+  std::erase_if(paths, [](const std::string& path) {
+    return !path.ends_with(".scene.json") || path.starts_with('.') ||
+           path.find("/.") != std::string::npos;
+  });
+  return paths;
+}
+
+Status Project::SetSettings(ProjectSettings settings) {
+  MO_ASSIGN_OR_RETURN(const std::string text, WriteProjectSettings(settings));
+  MO_RETURN_IF_ERROR(files_.WriteFile("project.json", text));
+  settings_ = std::move(settings);
+  return OkStatus();
+}
+
 StatusOr<RefreshReport> Project::RefreshAssets() {
   MO_ASSIGN_OR_RETURN(RefreshReport report, assets_.Refresh());
   for (const AssetProblem& problem : report.problems) {
