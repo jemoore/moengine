@@ -332,6 +332,45 @@ float2 TriangleNormal(float3 position) {
                                         float3(0, 0, 1)));
 }
 
+// ---- Which object is where, for tools --------------------------------------
+
+struct ObjectIdVarying {
+  float4 position : SV_Position;
+  float4 uv : TEXCOORD0;
+  float4 color : COLOR;
+  nointerpolation uint2 object_overrides : OVERRIDES;
+};
+
+[shader("vertex")]
+ObjectIdVarying ObjectIdVs(VertexInput input) {
+  const uint2 ids = FindIds(input);
+  const Instance instance = instances[ids.x];
+  ObjectIdVarying output;
+  output.position =
+      mul(frame.clip_from_world,
+          mul(instance.world_from_object, float4(input.position, 1)));
+  output.uv = input.uv;
+  output.color = input.color;
+  output.object_overrides =
+      uint2(uint(instance.normal_from_object[2][3]), ids.y);
+  return output;
+}
+
+// The number of the object plus 1, since 0 stays for nothing. As four bytes,
+// lowest first, because MoltenVK cannot draw to whole numbers without warnings.
+[shader("fragment")]
+float4 ObjectIdPs(ObjectIdVarying input) : SV_Target {
+  const MaterialFactors factors = FindFactors(input.object_overrides.y);
+  const float alpha = BaseColor(factors, input.uv, input.color).a;
+  // What is not visible at all cannot be meant.
+  const float least = material.is_blended != 0 ? 0.01 : factors.alpha_cutoff;
+  if (alpha < least) discard;
+  const uint number = input.object_overrides.x + 1;
+  return float4(number & 255, (number >> 8) & 255, (number >> 16) & 255,
+                number >> 24) /
+         255;
+}
+
 [shader("fragment")]
 float2 NormalPs(VertexOutput input) : SV_Target {
   return TriangleNormal(input.position.xyz);

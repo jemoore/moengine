@@ -2,12 +2,14 @@ moengine_add_module(
   renderer
   SOURCES
   src/brdf_table.cc
+  src/canvas_pass.cc
   src/components.cc
   src/draw_list.cc
   src/gpu_assets.cc
   src/gpu_timers.cc
   src/graphics_device.cc
   src/light_clusters.cc
+  src/line_pass.cc
   src/local_shadows.cc
   src/occlusion_pass.cc
   src/overlay_pass.cc
@@ -36,6 +38,12 @@ moengine_target_shaders(
   moengine_renderer SOURCE "${PROJECT_SOURCE_DIR}/shaders/brdf_table.slang"
   ENTRIES compute:BrdfTableCs)
 moengine_target_shaders(
+  moengine_renderer SOURCE "${PROJECT_SOURCE_DIR}/shaders/canvas.slang" ENTRIES
+  vertex:CanvasVs fragment:CanvasPs)
+moengine_target_shaders(
+  moengine_renderer SOURCE "${PROJECT_SOURCE_DIR}/shaders/lines.slang" ENTRIES
+  vertex:LineVs fragment:LinePs fragment:LineMultisampledPs)
+moengine_target_shaders(
   moengine_renderer
   SOURCE
   "${PROJECT_SOURCE_DIR}/shaders/occlusion.slang"
@@ -57,6 +65,8 @@ moengine_target_shaders(
   fragment:NormalPs
   fragment:NormalMaskedPs
   fragment:ScenePs
+  vertex:ObjectIdVs
+  fragment:ObjectIdPs
   vertex:SkyVs
   fragment:SkyPs)
 moengine_target_shaders(

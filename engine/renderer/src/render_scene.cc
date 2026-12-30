@@ -102,6 +102,7 @@ RenderScene ExtractRenderScene(const Scene& scene, const DrawOffsets& offsets) {
     }
     if (renderer && renderer->visible && !renderer->mesh.id.is_nil()) {
       RenderObject& object = result.objects.emplace_back();
+      object.entity = entity;
       object.mesh = renderer->mesh.id;
       for (const AssetRef& material : renderer->materials) {
         object.materials.push_back(material.id);

@@ -15,6 +15,7 @@
 #include "gpu_assets.h"
 #include "gpu_timers.h"
 #include "light_clusters.h"
+#include "line_pass.h"
 #include "local_shadows.h"
 #include "moengine/core/log.h"
 #include "moengine/renderer/render_scene.h"
@@ -42,6 +43,14 @@ class SceneRenderer {
   void Draw(nvrhi::ICommandList* commands, const RenderScene& scene,
             nvrhi::IFramebuffer* target);
 
+  // Finds the object at a pixel of the picture that Draw makes with this size.
+  // The result has one pixel, whose four bytes are the index in
+  // RenderScene::objects plus 1, lowest first, or 0 for none. Null if there is
+  // not enough memory.
+  nvrhi::ITexture* DrawObjectId(nvrhi::ICommandList* commands,
+                                const RenderScene& scene, uint32_t width,
+                                uint32_t height, uint32_t x, uint32_t y);
+
  private:
   struct SunShadows {
     size_t light = 0;  // In RenderScene::directional_lights.
@@ -51,6 +60,7 @@ class SceneRenderer {
                                                  float aspect);
 
   void CreateScenePipelines();
+  void CreateObjectIdPipelines();
   void PrepareTargets(const nvrhi::FramebufferInfoEx& info);
   void WriteFrame(nvrhi::ICommandList* commands, const RenderScene& scene,
                   const GpuEnvironment& environment,
@@ -58,6 +68,8 @@ class SceneRenderer {
                   const Camera& camera,
                   const std::optional<SunShadows>& shadows,
                   uint32_t cluster_words);
+  // Warns once if there are too many, or too many with shadows.
+  void ReportLights(const RenderScene& scene, const LocalShadows& shadows);
   // Changes the lists to refer to places in SceneBuffers::instance_ids.
   void WriteInstances(nvrhi::ICommandList* commands, const RenderScene& scene,
                       std::span<DrawList* const> lists);
@@ -93,6 +105,7 @@ class SceneRenderer {
 
   ShadowPass shadow_pass_;
   OcclusionPass occlusion_pass_;
+  LinePass line_pass_;
   SceneBuffers buffers_;
   nvrhi::BufferHandle local_lights_;
   nvrhi::BufferHandle light_masks_;
@@ -108,6 +121,9 @@ class SceneRenderer {
   std::array<nvrhi::GraphicsPipelineHandle, 8> depth_pipelines_;
   std::array<nvrhi::GraphicsPipelineHandle, 12> scene_pipelines_;
   nvrhi::GraphicsPipelineHandle sky_pipeline_;
+  std::array<nvrhi::GraphicsPipelineHandle, 12> object_id_pipelines_;
+  nvrhi::TextureHandle object_id_;
+  nvrhi::FramebufferHandle object_id_framebuffer_;
 
   nvrhi::ShaderHandle tonemap_vertex_shader_;
   nvrhi::ShaderHandle tonemap_pixel_shader_;

@@ -113,11 +113,11 @@ TEST_F(RenderSceneTest, CopiesVisibleMeshes) {
   const AssetRef mesh{.id = AssetId::Random(), .path = ""};
   const AssetRef material{.id = AssetId::Random(), .path = ""};
   const Entity parent = Create({.position = {1, 0, 0}});
-  scene().Set(Create({.position = {0, 2, 0}}, parent),
-              MeshRenderer{.mesh = mesh,
-                           .materials = {{}, material},
-                           .overrides = {{.metallic = 1.0f}},
-                           .cast_shadows = false});
+  const Entity visible = Create({.position = {0, 2, 0}}, parent);
+  scene().Set(visible, MeshRenderer{.mesh = mesh,
+                                    .materials = {{}, material},
+                                    .overrides = {{.metallic = 1.0f}},
+                                    .cast_shadows = false});
   scene().Set(Create({}), MeshRenderer{.mesh = mesh, .visible = false});
   scene().Set(Create({}), MeshRenderer{});
   const float huge = std::numeric_limits<float>::max();
@@ -127,6 +127,7 @@ TEST_F(RenderSceneTest, CopiesVisibleMeshes) {
   const RenderScene result = ExtractRenderScene(scene());
   ASSERT_EQ(result.objects.size(), 1);
   const RenderObject& object = result.objects[0];
+  EXPECT_EQ(object.entity, visible);
   EXPECT_EQ(object.mesh, mesh.id);
   EXPECT_THAT(object.materials, ElementsAre(AssetId(), material.id));
   EXPECT_THAT(object.overrides,
