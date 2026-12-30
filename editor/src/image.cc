@@ -8,6 +8,7 @@
 #include <memory>
 
 #include "moengine/assets/texture.h"
+#include "moengine/core/check.h"
 
 namespace {
 
@@ -38,6 +39,10 @@ void* LimitedRealloc(void* memory, size_t size) {
 #pragma GCC diagnostic ignored "-Wold-style-cast"
 #endif
 #include <stb_image.h>
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#define STB_IMAGE_WRITE_STATIC
+#define STBI_WRITE_NO_STDIO
+#include <stb_image_write.h>
 #ifdef __GNUC__
 #pragma GCC diagnostic pop
 #endif
@@ -144,6 +149,23 @@ StatusOr<DecodedImage> DecodeImage(std::string_view file) {
   image.pixels.assign(reinterpret_cast<const char*>(data.get()),
                       size_t{image.width} * image.height * 4);
   return image;
+}
+
+StatusOr<std::string> EncodePng(uint32_t width, uint32_t height,
+                                std::span<const uint8_t> pixels) {
+  MO_CHECK(pixels.size() == size_t{width} * height * 4, "wrong size");
+  std::string file;
+  const auto append = [](void* context, void* data, int size) {
+    static_cast<std::string*>(context)->append(static_cast<const char*>(data),
+                                               static_cast<size_t>(size));
+  };
+  const bool ok =
+      width > 0 && height > 0 && size_t{width} * height <= kMaxImagePixels &&
+      stbi_write_png_to_func(append, &file, static_cast<int>(width),
+                             static_cast<int>(height), 4, pixels.data(),
+                             static_cast<int>(width * 4)) != 0;
+  if (!ok) return Status(StatusCode::kInternal, "cannot encode a PNG");
+  return file;
 }
 
 }  // namespace moengine

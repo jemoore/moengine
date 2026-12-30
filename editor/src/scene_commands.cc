@@ -17,6 +17,7 @@
 #include "moengine/reflect/references.h"
 #include "moengine/scene/components.h"
 #include "moengine/scene/scene.h"
+#include "scene_queries.h"
 
 namespace moengine {
 namespace {
@@ -71,17 +72,6 @@ Status SetName(EditorSession& session, Entity entity,
   if (fields.empty()) return OkStatus();
   return session.editor().SetComponent(
       entity, *session.components().types().Find<Name>(), fields);
-}
-
-std::vector<std::string> ComponentNames(const Scene& scene, Entity entity) {
-  std::vector<std::string> names;
-  const TypeRegistry& types = scene.components().types();
-  for (const auto& [name, type] : types.components()) {
-    if (type != types.Find<Name>() && scene.HasComponent(entity, *type)) {
-      names.push_back(name);
-    }
-  }
-  return names;
 }
 
 // ---- Scenes -------------------------------------------------------------
@@ -154,125 +144,13 @@ struct TreeRequest {
   int offset = 0;
   int limit = 200;
 };
-struct QueryRequest {
-  std::string name;
-  std::string tag;
-  std::string component;
-  int offset = 0;
-  int limit = 200;
-};
-struct EntitySummary {
-  EntityId entity;
-  std::string name;
-  EntityId parent;
-  int depth = 0;
-  int child_count = 0;
-  std::vector<std::string> tags;
-  std::vector<std::string> components;
-};
-struct EntityList {
-  std::vector<EntitySummary> entities;
-  int total = 0;
-  std::optional<int> next_offset;
-};
-
-// Collects one page of a longer list.
-class Page {
- public:
-  Page(const Scene& scene, int offset, int limit)
-      : scene_(scene), offset_(offset), limit_(limit) {}
-
-  void Add(Entity entity, int depth) {
-    const int index = list_.total++;
-    if (index < offset_) return;
-    if (index - offset_ >= limit_) {
-      list_.next_offset = offset_ + limit_;
-      return;
-    }
-    const Name& name = *scene_.TryGet<Name>(entity);
-    const Entity parent = scene_.Parent(entity);
-    list_.entities.push_back(
-        {.entity = scene_.Id(entity),
-         .name = name.name,
-         .parent = parent == kNullEntity ? EntityId() : scene_.Id(parent),
-         .depth = depth,
-         .child_count = static_cast<int>(scene_.Children(entity).size()),
-         .tags = name.tags,
-         .components = ComponentNames(scene_, entity)});
-  }
-
-  EntityList Take() { return std::move(list_); }
-
- private:
-  const Scene& scene_;
-  const int offset_;
-  const int limit_;
-  EntityList list_;
-};
-
-// Calls `visit(entity, depth)` in the order of the hierarchy, for `root` or
-// everything, up to `max_depth`.
-template <typename Function>
-void VisitTree(const Scene& scene, Entity root, std::optional<int> max_depth,
-               const Function& visit) {
-  std::vector<std::pair<Entity, int>> remaining;
-  const auto add = [&](std::span<const Entity> entities, int depth) {
-    if (max_depth && depth > *max_depth) return;
-    for (size_t i = entities.size(); i-- > 0;) {
-      remaining.emplace_back(entities[i], depth);
-    }
-  };
-  if (root == kNullEntity) {
-    add(scene.Roots(), 0);
-  } else {
-    remaining.emplace_back(root, 0);
-  }
-  while (!remaining.empty()) {
-    const auto [entity, depth] = remaining.back();
-    remaining.pop_back();
-    visit(entity, depth);
-    add(scene.Children(entity), depth + 1);
-  }
-}
-
 StatusOr<EntityList> ListTree(const EditorSession& session,
                               const TreeRequest& request) {
   const Scene& scene = session.scene();
   MO_ASSIGN_OR_RETURN(const Entity root, FindParent(scene, request.root));
-  Page page(scene, request.offset, request.limit);
+  EntityPage page(scene, request.offset, request.limit);
   VisitTree(scene, root, request.max_depth,
             [&](Entity entity, int depth) { page.Add(entity, depth); });
-  return page.Take();
-}
-
-std::string LowerCase(std::string text) {
-  // Only ASCII. Other letters have to match exactly.
-  for (char& c : text) {
-    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
-  }
-  return text;
-}
-
-StatusOr<EntityList> Query(const EditorSession& session,
-                           const QueryRequest& request) {
-  const Scene& scene = session.scene();
-  const StructInfo* type = nullptr;
-  if (!request.component.empty()) {
-    MO_ASSIGN_OR_RETURN(
-        type, scene.components().types().FindComponent(request.component));
-  }
-  const std::string text = LowerCase(request.name);
-  Page page(scene, request.offset, request.limit);
-  VisitTree(scene, kNullEntity, std::nullopt, [&](Entity entity, int depth) {
-    const Name& name = *scene.TryGet<Name>(entity);
-    if (type && !scene.HasComponent(entity, *type)) return;
-    if (!request.tag.empty() && std::find(name.tags.begin(), name.tags.end(),
-                                          request.tag) == name.tags.end()) {
-      return;
-    }
-    if (LowerCase(name.name).find(text) == std::string::npos) return;
-    page.Add(entity, depth);
-  });
   return page.Take();
 }
 
@@ -292,20 +170,6 @@ struct EntityCreateRequest {
   EntityId id;
   std::vector<std::string> tags;
   Json components = Json::object();
-};
-struct EntityDetails {
-  EntityId entity;
-  std::string name;
-  std::vector<std::string> tags;
-  EntityId parent;
-  std::vector<EntityId> children;
-  Json components = Json::object();
-  std::vector<std::string> unknown_components;
-  Vec3 rotation_degrees = Vec3(0.0f);
-  Vec3 world_position = Vec3(0.0f);
-  AssetRef prefab;
-  bool is_prefab_part = false;
-  int revision = 0;
 };
 struct EntityUpdateRequest {
   EntityId entity;
@@ -357,35 +221,7 @@ StatusOr<EntityDetails> GetEntity(const EditorSession& session,
                                   const EntityRequest& request) {
   const Scene& scene = session.scene();
   MO_ASSIGN_OR_RETURN(const Entity entity, scene.FindById(request.entity));
-  const Name& name = *scene.TryGet<Name>(entity);
-  EntityDetails details;
-  details.entity = request.entity;
-  details.name = name.name;
-  details.tags = name.tags;
-  if (const Entity parent = scene.Parent(entity); parent != kNullEntity) {
-    details.parent = scene.Id(parent);
-  }
-  for (const Entity child : scene.Children(entity)) {
-    details.children.push_back(scene.Id(child));
-  }
-  const TypeRegistry& types = scene.components().types();
-  for (const std::string& type_name : ComponentNames(scene, entity)) {
-    MO_ASSIGN_OR_RETURN(const StructInfo* const type,
-                        types.FindComponent(type_name));
-    MO_ASSIGN_OR_RETURN(details.components[type_name],
-                        scene.GetComponent(entity, *type));
-  }
-  for (const auto& [type_name, component] : scene.Unknown(entity)) {
-    details.unknown_components.push_back(type_name);
-  }
-  details.rotation_degrees =
-      EulerDegreesFromQuat(scene.TryGet<Transform>(entity)->rotation);
-  details.world_position = Vec3(scene.WorldMatrix(entity)[3]);
-  if (const PrefabInstance* const instance = scene.TryGetInstance(entity)) {
-    details.prefab = instance->asset;
-  } else {
-    details.is_prefab_part = scene.TryGetMember(entity) != nullptr;
-  }
+  MO_ASSIGN_OR_RETURN(EntityDetails details, DescribeEntity(scene, entity));
   details.revision = session.editor().Revision(entity);
   return details;
 }
@@ -599,7 +435,10 @@ void RegisterQueryCommands(CommandRegistry& registry) {
       "Lists the entities of the scene, parents before children.", ListTree);
   registry.Add<QueryRequest, EntityList>(
       "scene.query", CommandKind::kRead,
-      "Finds entities that match all of the conditions given.", Query);
+      "Finds entities that match all of the conditions given.",
+      [](const EditorSession& session, const QueryRequest& request) {
+        return QueryEntities(session.scene(), request);
+      });
 }
 
 void RegisterEntityCommands(CommandRegistry& registry) {

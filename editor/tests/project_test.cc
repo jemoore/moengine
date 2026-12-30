@@ -56,9 +56,14 @@ TEST_F(ProjectTest, ImportsAndReadsPrefabs) {
   const auto project = Project::Open(directory_.path(), components_, logger_);
   ASSERT_EQ(project.status(), OkStatus());
   EXPECT_EQ((*project)->settings().name, "Tetris");
-  ASSERT_EQ((*project)->RefreshAssets(), OkStatus());
+  ASSERT_EQ((*project)->RefreshAssets().status(), OkStatus());
   ASSERT_THAT(log_->Entries(), SizeIs(1));
   EXPECT_THAT(log_->Entries()[0].message, HasSubstr("parse error"));
+  // The same problem is not logged again.
+  const auto again = (*project)->RefreshAssets();
+  ASSERT_EQ(again.status(), OkStatus());
+  EXPECT_THAT(again->problems, SizeIs(1));
+  EXPECT_THAT(log_->Entries(), SizeIs(1));
   ASSERT_THAT((*project)->assets().List(), SizeIs(1));
   const AssetInfo& asset = *(*project)->assets().List()[0];
   const auto text =

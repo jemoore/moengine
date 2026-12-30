@@ -60,17 +60,20 @@ The goal: "build me Tetris" works without human help. An agent has to be able to
 | Prefabs | `prefab.create`, `prefab.instantiate`, `prefab.apply_overrides`, `prefab.revert_overrides` |
 | Assets | `asset.list`, `asset.import`, `asset.get`, `asset.set_import_settings`, `asset.move`, `asset.delete`, `material.create`, `environment.fetch_polyhaven` |
 | Scripts | `script.write`, `script.read`, `script.check` |
-| Play | `play.start`, `play.stop`, `play.step`, `play.state`, `play.eval` |
-| Input | `input.press`, `input.release`, `input.sequence` |
-| Observe | `view.screenshot`, `view.set_camera`, `log.read`, `profile.read` |
+| Play | `play.start`, `play.stop`, `play.step`, `play.state`, `play.query`, `play.entity`, `play.eval` |
+| Input | `input.press`, `input.release`, `input.set_axis`, `input.move_mouse`, `input.sequence` |
+| Observe | `view.screenshot`, `log.read`, `profile.read` |
 | Editing | `edit.undo`, `edit.redo`, `edit.history`, `edit.batch` |
 | Test | `test.run` |
 | Ship | `export.run`, `export.smoke_test` |
 
 - `play.step(frames)` advances exactly that many fixed steps and returns new errors and log lines. Combined with `input.sequence`, results are repeatable.
-- `play.state` returns entities and script values as JSON. Checking state is more dependable than judging a screenshot.
+- `play.query` and `play.entity` return entities, their components and the values in their scripts as JSON. Checking state is more dependable than judging a screenshot.
+- `input.sequence` runs the game for the frames of each step, so that a whole series of taps is one call.
+- A command that runs the game stops after 45 seconds and says how many frames there were, since clients often give up after a minute.
 - `play.eval` runs a Lua expression in the running game, under the same sandbox.
-- `view.screenshot` returns a PNG from the game camera or the editor view, with optional entity labels.
+- `view.screenshot` returns a PNG of the game or the edited scene, from its own camera or any other place, and tells which entities are where in the picture.
+- `script.write` refuses text that is not valid Lua, and a running game uses the new version at once.
 - `test.run` runs Lua test files in the game project. Agents can leave regression tests behind with the games they build.
 - Large results are paged and say when they have been cut short.
 
@@ -82,7 +85,7 @@ engine.describe → project.create → material.create ×7
 → edit.batch [camera, light, environment, board entity, score text]
 → play.start
 → input.sequence [left, left, rotate, drop] → play.step 120
-→ play.state        board has 4 settled cells, score is 0
+→ play.entity       board has 4 settled cells, score is 0
 → view.screenshot   looks right
 → script.write "tests/line_clear_test.lua" → test.run
 → export.run
@@ -104,6 +107,7 @@ This sequence is an acceptance test (07, M7): an agent given only the tools and 
 - In headless MCP mode, stdout carries only protocol messages. Logs go to stderr, and so does anything that a library prints.
 - The attached mode uses a Unix domain socket, or a named pipe on Windows, limited to the current user. No network port is opened.
 - When a person and an agent edit together, commands are applied in order of arrival. `entity.update` and `component.set` accept an `expected_revision`, and fail if someone else changed the entity first. The history shows who made each edit.
+- The game that an agent plays has no window. `PlayMode` runs it, and creates a renderer when the first picture is asked for, so everything but pictures works without a GPU.
 
 ## 6. Limits on agents
 

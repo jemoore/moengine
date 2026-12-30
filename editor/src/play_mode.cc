@@ -1,0 +1,125 @@
+#include "moengine/editor/play_mode.h"
+
+#include <algorithm>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "moengine/core/check.h"
+
+namespace moengine {
+
+PlayMode::PlayMode(Options options)
+    : options_(std::move(options)),
+      assets_(*options_.logger, options_.jobs, [this](const AssetId& id) {
+        return options_.project->assets().Load(id);
+      }) {
+  UpdateAssetList();
+}
+
+PlayMode::~PlayMode() = default;
+
+void PlayMode::UpdateAssetList() {
+  std::vector<AssetRef> list;
+  for (const AssetInfo* const asset : options_.project->assets().List()) {
+    list.push_back({.id = asset->id, .path = asset->path});
+  }
+  assets_.SetAssets(list);
+}
+
+Status PlayMode::Begin(const Start& start) {
+  End();
+  start_ = start;
+  auto game = std::make_unique<Game>(Game::Options{
+      .components = options_.components,
+      .logger = options_.logger,
+      .assets = &assets_,
+      .jobs = options_.jobs,
+      .read_scene = [this](std::string_view path) -> StatusOr<std::string> {
+        if (start_.scene_text && path == start_.scene_path) {
+          return *start_.scene_text;
+        }
+        return options_.project->files().ReadFile(path);
+      },
+      .settings = options_.project->settings(),
+      .window = {.size = [this] { return start_.screen_size; },
+                 .set_cursor_locked = {},
+                 .set_title = {},
+                 .set_fullscreen = {}},
+      .draw =
+          [this](const RenderScene& scene) {
+            last_drawn_ = scene;
+            return OkStatus();
+          },
+      .seed = start.seed});
+  MO_RETURN_IF_ERROR(game->LoadScene(start.scene_path));
+  game_ = std::move(game);
+  return OkStatus();
+}
+
+void PlayMode::End() {
+  game_.reset();
+  last_drawn_.reset();
+  last_times_ = {};
+}
+
+StatusOr<PlayMode::StepTimes> PlayMode::Step(
+    int frames, std::chrono::milliseconds time_limit) {
+  MO_CHECK(game_, "there is no game");
+  using Clock = std::chrono::steady_clock;
+  const Clock::time_point begin = Clock::now();
+  last_times_ = {};
+  while (last_times_.frames < frames && !game_->has_quit()) {
+    const Clock::time_point frame_begin = Clock::now();
+    if (frame_begin - begin > time_limit) break;
+    MO_RETURN_IF_ERROR(game_->Step(1));
+    ++last_times_.frames;
+    last_times_.longest = std::max<decltype(last_times_.longest)>(
+        last_times_.longest, Clock::now() - frame_begin);
+  }
+  last_times_.total = Clock::now() - begin;
+  return last_times_;
+}
+
+RenderScene PlayMode::GamePicture() const {
+  MO_CHECK(game_, "there is no game");
+  // There is none before the first frame.
+  return last_drawn_ ? *last_drawn_
+                     : ExtractRenderScene(game_->engine().scene());
+}
+
+StatusOr<RenderedImage> PlayMode::Draw(const RenderScene& scene, uint32_t width,
+                                       uint32_t height) {
+  if (!renderer_) {
+    if (!options_.create_renderer) {
+      return Status(StatusCode::kUnavailable, "this editor cannot draw");
+    }
+    MO_ASSIGN_OR_RETURN(renderer_,
+                        options_.create_renderer(
+                            {.logger = options_.logger,
+                             .load_asset =
+                                 [this](const AssetId& id) {
+                                   return options_.project->assets().Load(id);
+                                 },
+                             .jobs = options_.jobs}));
+  }
+  return renderer_->RenderImage(scene, width, height);
+}
+
+Status PlayMode::RefreshAssets() {
+  MO_ASSIGN_OR_RETURN(const RefreshReport report,
+                      options_.project->RefreshAssets());
+  if (report.changed.empty()) return OkStatus();
+  UpdateAssetList();
+  if (renderer_) renderer_->ReloadAssets(report.changed);
+  for (const AssetId& id : report.changed) {
+    if (!game_ || !options_.project->assets().Find(id)) continue;
+    const Status status =
+        game_->ReloadAsset({.id = id, .path = assets_.PathOf(id)});
+    // Such as a mistake in a script. The game goes on with the old version.
+    if (!status.ok()) options_.logger->Error("assets", status.message());
+  }
+  return OkStatus();
+}
+
+}  // namespace moengine

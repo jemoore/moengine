@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "moengine/core/file_system.h"
 #include "moengine/core/log.h"
@@ -31,9 +32,10 @@ class Project {
   const ProjectSettings& settings() const { return settings_; }
   const AssetPipeline& assets() const { return assets_; }
 
-  // Imports what is new or changed, which can take long the first time, and
-  // logs what is wrong with it. See AssetPipeline::Refresh.
-  Status RefreshAssets();
+  // Imports what is new or changed, which can take long the first time. Logs
+  // problems that did not exist the last time. See AssetPipeline::Refresh.
+  // With a PlayMode, use its function of the same name.
+  StatusOr<RefreshReport> RefreshAssets();
 
   // The text of a prefab that was imported. See PrefabLibrary::Reader.
   StatusOr<std::string> ReadPrefab(const AssetRef& asset) const;
@@ -45,6 +47,7 @@ class Project {
   ProjectSettings settings_;
   Logger& logger_;
   AssetPipeline assets_;
+  std::vector<AssetProblem> known_problems_;
 };
 
 }  // namespace moengine

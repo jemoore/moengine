@@ -37,6 +37,8 @@ struct Command {
   std::string doc;   // For people and agents.
   CommandKind kind = CommandKind::kRead;
   const StructInfo* parameters = nullptr;
+  // An agent gets a member "png" of the result, a picture in Base64, as an
+  // image.
   const StructInfo* result = nullptr;
   // Does not care about the history; use CommandRegistry::Run.
   std::function<StatusOr<Json>(EditorSession& session, const Json& parameters)>

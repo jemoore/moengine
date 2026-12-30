@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <random>
 #include <string>
+#include <vector>
 
 #include "image_files.h"
 
@@ -41,6 +42,19 @@ TEST(DecodeImageTest, ReadsPng) {
   EXPECT_EQ(image->pixels,
             "aaa\xFF"
             "bbb\xFF");
+}
+
+TEST(EncodePngTest, CanBeRead) {
+  const std::string rgba = Noise(size_t{7} * 5 * 4);
+  const auto file =
+      EncodePng(7, 5, std::vector<uint8_t>(rgba.begin(), rgba.end()));
+  ASSERT_EQ(file.status(), OkStatus());
+  const auto image = DecodeImage(*file);
+  ASSERT_EQ(image.status(), OkStatus());
+  EXPECT_EQ(image->width, 7);
+  EXPECT_EQ(image->height, 5);
+  EXPECT_EQ(image->pixels, rgba);
+  EXPECT_FALSE(EncodePng(0, 0, {}).ok());
 }
 
 TEST(DecodeImageTest, ReadsJpeg) {

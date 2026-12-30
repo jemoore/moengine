@@ -1,5 +1,6 @@
 #include "moengine/editor/project.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "moengine/assets/cooked_file.h"
@@ -27,13 +28,18 @@ StatusOr<std::unique_ptr<Project>> Project::Open(
   return project;
 }
 
-Status Project::RefreshAssets() {
-  MO_ASSIGN_OR_RETURN(const RefreshReport report, assets_.Refresh());
+StatusOr<RefreshReport> Project::RefreshAssets() {
+  MO_ASSIGN_OR_RETURN(RefreshReport report, assets_.Refresh());
   for (const AssetProblem& problem : report.problems) {
+    if (std::find(known_problems_.begin(), known_problems_.end(), problem) !=
+        known_problems_.end()) {
+      continue;
+    }
     logger_.Log(problem.is_error ? LogLevel::kError : LogLevel::kWarning,
                 "assets", problem.message, {{"file", problem.path}});
   }
-  return OkStatus();
+  known_problems_ = report.problems;
+  return report;
 }
 
 StatusOr<std::string> Project::ReadPrefab(const AssetRef& asset) const {

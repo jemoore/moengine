@@ -42,6 +42,11 @@ struct DeepResult {
   Json value = Json::object();
 };
 
+struct PictureResult {
+  std::optional<std::string> png;
+  int width = 0;
+};
+
 class McpServerTest : public testing::Test {
  protected:
   McpServerTest() {
@@ -289,6 +294,26 @@ TEST_F(McpServerTest, ReportsResultsThatCannotBeWritten) {
       });
   const Json answer = CallTool("test.deep", Json::object());
   EXPECT_EQ(answer["error"]["code"], -32603);
+}
+
+TEST_F(McpServerTest, SendsPictures) {
+  registry_.types()
+      .Struct<PictureResult>("PictureResult")
+      .Field("png", &PictureResult::png)
+      .Field("width", &PictureResult::width);
+  registry_.Add<NoParameters, PictureResult>(
+      "test.picture", CommandKind::kRead, "Returns a picture.",
+      [](const EditorSession&, const NoParameters&) -> StatusOr<PictureResult> {
+        return PictureResult{.png = "QUJD", .width = 3};
+      });
+  const Json result = CallTool("test.picture", Json::object())["result"];
+  EXPECT_EQ(result["structuredContent"],
+            Json({{"png", nullptr}, {"width", 3}}));
+  ASSERT_EQ(result["content"].size(), 2u);
+  EXPECT_EQ(result["content"][0]["text"], R"({"png":null,"width":3})");
+  EXPECT_EQ(
+      result["content"][1],
+      Json({{"type", "image"}, {"data", "QUJD"}, {"mimeType", "image/png"}}));
 }
 
 // Changes messages at random. Nothing may crash.
