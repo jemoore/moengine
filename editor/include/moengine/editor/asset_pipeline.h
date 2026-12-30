@@ -30,6 +30,14 @@ struct AssetInfo {
   std::string path;
 };
 
+// A source file, from which one or more assets are made.
+struct AssetSource {
+  AssetId id;        // Also that of its main asset, if it has one.
+  std::string path;  // In the project.
+  Json settings;
+  const StructInfo* settings_type = nullptr;  // Null if it can have none.
+};
+
 struct AssetProblem {
   std::string path;       // Of the source file, in the project.
   bool is_error = false;  // Otherwise a warning.
@@ -112,6 +120,19 @@ class AssetPipeline {
   const AssetInfo* Find(const AssetId& id) const;
   // Sorted by path.
   std::vector<const AssetInfo*> List() const;
+
+  // By the ID of the file, or of any asset from it. Also finds files whose
+  // import has failed. Nothing if there is none.
+  std::optional<AssetSource> FindSource(const AssetId& id) const;
+  // By path in the project.
+  std::optional<AssetSource> FindSource(std::string_view path) const;
+  // Paths of the source files that need this file, such as models with a
+  // texture. Sorted.
+  std::vector<std::string> UsersOf(std::string_view path) const;
+  // Whether some importer reads files with this name.
+  bool CanImport(std::string_view path) const {
+    return FindImporter(path) != nullptr;
+  }
 
   // The cooked file, for DecodeCookedFile. If the cache was damaged, the source
   // is imported again. May be called from any thread at any time, so also from

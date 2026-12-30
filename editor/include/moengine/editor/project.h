@@ -36,6 +36,8 @@ class Project {
   // problems that did not exist the last time. See AssetPipeline::Refresh.
   // With a PlayMode, use its function of the same name.
   StatusOr<RefreshReport> RefreshAssets();
+  // Of the last refresh.
+  const std::vector<AssetProblem>& problems() const { return known_problems_; }
 
   // The text of a prefab that was imported. See PrefabLibrary::Reader.
   StatusOr<std::string> ReadPrefab(const AssetRef& asset) const;

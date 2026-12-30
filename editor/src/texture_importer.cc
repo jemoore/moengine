@@ -23,6 +23,10 @@ TextureImporter::TextureImporter() {
       .Doc("Smaller versions for distant surfaces. Not needed for UI.");
 }
 
+const StructInfo* TextureImporter::settings_type() const {
+  return types_.Find<TextureSettings>();
+}
+
 StatusOr<ImportResult> TextureImporter::Import(ImportContext& context) const {
   TextureSettings settings;
   MO_RETURN_IF_ERROR(

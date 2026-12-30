@@ -18,6 +18,10 @@ EnvironmentImporter::EnvironmentImporter() {
       .Unit("pixels");
 }
 
+const StructInfo* EnvironmentImporter::settings_type() const {
+  return types_.Find<EnvironmentSettings>();
+}
+
 StatusOr<ImportResult> EnvironmentImporter::Import(
     ImportContext& context) const {
   EnvironmentSettings settings;

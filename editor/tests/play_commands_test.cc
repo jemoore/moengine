@@ -82,7 +82,7 @@ class PlayCommandsTest : public testing::Test {
     RegisterSceneCommands(registry_);
     RegisterPlayCommands(registry_, *play_, *log_);
     RegisterViewCommands(registry_, *play_);
-    RegisterScriptCommands(registry_, *project_, *play_);
+    RegisterScriptCommands(registry_, *project_);
   }
 
   StatusOr<Json> Try(std::string_view command, const Json& parameters) {

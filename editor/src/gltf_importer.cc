@@ -729,6 +729,10 @@ GltfImporter::GltfImporter() {
   RegisterRendererComponents(components_);
 }
 
+const StructInfo* GltfImporter::settings_type() const {
+  return types_.Find<GltfSettings>();
+}
+
 StatusOr<ImportResult> GltfImporter::Import(ImportContext& context) const {
   GltfSettings settings;
   MO_RETURN_IF_ERROR(

@@ -36,7 +36,9 @@ StatusOr<Json> CommandRegistry::Run(EditorSession& session,
     session.Rollback();
     return result;
   }
-  MO_CHECK(command->kind == CommandKind::kEdit || !session.editor().has_edits(),
+  MO_CHECK(command->kind == CommandKind::kEdit ||
+               command->kind == CommandKind::kEditWithFiles ||
+               !session.editor().has_edits(),
            "only edits may change the scene");
   session.Commit(name, author);
   return result;

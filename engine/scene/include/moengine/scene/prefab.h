@@ -29,6 +29,12 @@ struct Prefab {
   std::vector<std::string> warnings;
 };
 
+// Whether `root` or something below it is an instance of this prefab, or of one
+// that uses it.
+bool UsesPrefab(const Scene& scene, Entity root, const AssetId& prefab);
+// The same for a whole scene.
+bool UsesPrefab(const Scene& scene, const AssetId& prefab);
+
 // Loads prefabs, including nested ones, and keeps them for the next use.
 class PrefabLibrary {
  public:

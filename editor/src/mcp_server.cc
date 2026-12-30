@@ -237,7 +237,8 @@ Json McpServer::ListTools(const Request& request) const {
          {"outputSchema", JsonSchema(*command.result)},
          {"annotations",
           {{"readOnlyHint", command.kind == CommandKind::kRead},
-           {"destructiveHint", command.kind == CommandKind::kAction},
+           {"destructiveHint", command.kind == CommandKind::kAction ||
+                                   command.kind == CommandKind::kEditWithFiles},
            {"openWorldHint", false}}}});
   }
   Json result = {{"tools", std::move(tools)}};

@@ -16,6 +16,7 @@
 #include "moengine/core/json.h"
 #include "moengine/core/status.h"
 #include "moengine/reflect/references.h"
+#include "moengine/reflect/type_info.h"
 
 namespace moengine {
 
@@ -92,6 +93,9 @@ class Importer {
   // Lower case with the dot, for example ".png" or ".material.json". If several
   // match a file, the longest one counts.
   virtual std::vector<std::string> extensions() const = 0;
+
+  // The struct of the settings, or null if there are none.
+  virtual const StructInfo* settings_type() const { return nullptr; }
 
   // The source may be damaged or malicious.
   virtual StatusOr<ImportResult> Import(ImportContext& context) const = 0;

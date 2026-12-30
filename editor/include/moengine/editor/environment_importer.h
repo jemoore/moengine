@@ -26,6 +26,7 @@ class EnvironmentImporter : public Importer {
   std::string_view name() const override { return "environment"; }
   uint32_t version() const override { return 1; }
   std::vector<std::string> extensions() const override { return {".hdr"}; }
+  const StructInfo* settings_type() const override;
   StatusOr<ImportResult> Import(ImportContext& context) const override;
 
  private:

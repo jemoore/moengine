@@ -19,7 +19,7 @@ registry.Add<ComponentRequest, EntityChanged>(
 ```
 
 - Parameters and results are reflected structures, so JSON Schemas are generated.
-- A command is a read, an edit or an action. Only edits may change the scene, and each is one undo step. If a command fails, everything it did is taken back. Actions, such as saving, cannot be undone and are not allowed in a batch.
+- A command is a read, an edit or an action. Only edits may change the scene, and each is one undo step. If a command fails, everything it did is taken back. Actions, such as saving, cannot be undone and are not allowed in a batch. Two commands for prefabs do both: they are an undo step for the scene, but the file that they write stays.
 - `SceneEditor` is the only way to change the edited scene. It records exactly what changed: components before and after, and for entities that were added, removed or moved, an `EntitySnapshot` with everything below them. A snapshot also keeps what no file could hold, such as links to prefabs that are missing.
 - The history refers to entities by ID and has 1,000 steps. It belongs to the open scene.
 - `edit.batch` runs several commands as one undo step. If any fails, all are rolled back. A command can use the results of earlier ones: `{"$result": 0, "field": "entity"}` stands for the entity that command 0 created.
@@ -57,8 +57,8 @@ The goal: "build me Tetris" works without human help. An agent has to be able to
 | Scenes | `scene.state`, `scene.create`, `scene.open`, `scene.save`, `scene.tree`, `scene.query` |
 | Entities | `entity.create`, `entity.get`, `entity.update`, `entity.duplicate`, `entity.delete`, `entity.reparent` |
 | Components | `component.add`, `component.set`, `component.remove` |
-| Prefabs | `prefab.create`, `prefab.instantiate`, `prefab.apply_overrides`, `prefab.revert_overrides` |
-| Assets | `asset.list`, `asset.import`, `asset.get`, `asset.set_import_settings`, `asset.move`, `asset.delete`, `material.create`, `environment.fetch_polyhaven` |
+| Prefabs | `prefab.create`, `prefab.instantiate`, `prefab.apply_overrides`, `prefab.revert_overrides`, `prefab.unpack` |
+| Assets | `asset.list`, `asset.import`, `asset.get`, `asset.set_import_settings`, `asset.move`, `asset.delete`, `asset.restore`, `material.create`, `material.set`, `environment.fetch_polyhaven` |
 | Scripts | `script.write`, `script.read`, `script.check` |
 | Play | `play.start`, `play.stop`, `play.step`, `play.state`, `play.query`, `play.entity`, `play.eval` |
 | Input | `input.press`, `input.release`, `input.set_axis`, `input.move_mouse`, `input.sequence` |
@@ -111,8 +111,9 @@ This sequence is an acceptance test (07, M7): an agent given only the tools and 
 
 ## 6. Limits on agents
 
-- File tools are confined to the open project and the export folder. An import may read an outside file only by explicit path, which the user can disable.
+- File tools are confined to the open project and the export folder. `asset.import` may read an outside file only by explicit path, which `--no-outside-files` forbids. A `.gltf` file brings only buffers and images from its own directory.
 - There is no tool for running shell commands.
 - The only network tool is `environment.fetch_polyhaven`. It connects only to Poly Haven and can be turned off.
-- Deleted assets go to `.moengine/trash`, so a mistake can be undone.
+- Deleted assets go to `.moengine/trash`, and `asset.restore` brings them back.
+- A command that changes files of assets imports them at once. If that breaks an asset that worked before, it puts the files back and returns the errors.
 - Text in project files, asset names and logs is returned as data in clearly marked fields. It is not presented as instructions.

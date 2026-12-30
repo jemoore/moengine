@@ -24,8 +24,10 @@ namespace moengine {
 class EditorSession;
 
 enum class CommandKind {
-  kRead,    // Changes nothing.
-  kEdit,    // Only makes changes that can be undone.
+  kRead,  // Changes nothing.
+  kEdit,  // Only makes changes that can be undone.
+  // Also changes files, which undo leaves as they are. Not allowed in a batch.
+  kEditWithFiles,
   kAction,  // Everything else, such as saving. Not allowed in a batch.
 };
 
