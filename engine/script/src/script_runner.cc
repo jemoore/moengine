@@ -22,6 +22,7 @@
 #include "moengine/scene/components.h"
 #include "moengine/script/math_functions.h"
 #include "moengine/script/script_component.h"
+#include "moengine/script/script_json.h"
 #include "moengine/script/script_property.h"
 #include "script_classes.h"
 #include "script_timers.h"
@@ -191,6 +192,48 @@ class ScriptRunner::Impl {
       if (first.ok()) first = status;
     }
     return first;
+  }
+
+  StatusOr<Json> Evaluate(std::string_view code) {
+    if (!context_.scene) {
+      return Status(StatusCode::kFailedPrecondition, "there is no scene");
+    }
+    constexpr std::string_view kName = "console";
+    StatusOr<ScriptFunction> function =
+        vm().Load("return " + std::string(code), kName);
+    if (!function.ok()) function = vm().Load(code, kName);
+    MO_RETURN_IF_ERROR(function.status());
+    MO_ASSIGN_OR_RETURN(const ScriptValue result,
+                        classes_->Evaluate(*function));
+    return DescribeScriptValue(result, *context_.scene);
+  }
+
+  std::vector<State> StatesOf(Entity entity) {
+    std::vector<State> states;
+    if (!context_.scene || !context_.scene->IsAlive(entity)) return states;
+    const auto* const component = context_.scene->TryGet<Script>(entity);
+    if (!component) return states;
+    for (size_t i = 0; i < component->scripts.size(); ++i) {
+      State state{.script = component->scripts[i].script,
+                  .has_failed = false,
+                  .fields = Json::object()};
+      const auto it = instances_.find({.entity = entity, .index = i});
+      // It does not exist before the first frame of the entity.
+      if (it != instances_.end() && it->second->script == state.script) {
+        const ScriptInstance& instance = *it->second;
+        state.has_failed = instance.failed || !instance.self;
+        if (instance.self) {
+          // Fails if there is too little memory, for example.
+          const StatusOr<ScriptValue> fields =
+              classes_->Describe(*instance.self);
+          state.fields = fields.ok()
+                             ? DescribeScriptValue(*fields, *context_.scene)
+                             : Json(fields.status().ToString());
+        }
+      }
+      states.push_back(std::move(state));
+    }
+    return states;
   }
 
  private:
@@ -675,6 +718,12 @@ Status ScriptRunner::Reload(const AssetRef& script) {
 
 Status ScriptRunner::ReloadAll() { return impl_->ReloadAll(); }
 
+StatusOr<Json> ScriptRunner::Evaluate(std::string_view code) {
+  return impl_->Evaluate(code);
+}
+std::vector<ScriptRunner::State> ScriptRunner::StatesOf(Entity entity) {
+  return impl_->StatesOf(entity);
+}
 ScriptVm& ScriptRunner::vm() { return impl_->vm(); }
 
 }  // namespace moengine

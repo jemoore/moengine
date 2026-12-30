@@ -74,6 +74,12 @@ class ScriptClasses {
   Status Call(const ScriptObject& instance, ScriptCallback callback,
               const ScriptValue& argument);
 
+  // A copy with only nil, booleans, numbers, strings, userdata, and lists and
+  // tables of them. Everything else becomes a text.
+  StatusOr<ScriptValue> Describe(const ScriptValue& value);
+  // Calls a function, and returns the same for its result.
+  StatusOr<ScriptValue> Evaluate(const ScriptFunction& chunk);
+
   const ScriptPropertyTypes& property_types() const { return types_; }
 
  private:

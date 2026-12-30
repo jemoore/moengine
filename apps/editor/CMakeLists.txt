@@ -3,6 +3,17 @@ set_target_properties(moengine_editor_app PROPERTIES OUTPUT_NAME moengine-editor
 target_link_libraries(moengine_editor_app PRIVATE moengine::editor
                                                   moengine_options)
 
+
+# macOS has no Vulkan of its own.
+if(APPLE)
+  add_custom_command(
+    TARGET moengine_editor_app
+    POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+            "${MOENGINE_MOLTENVK_LIBRARY}" "$<TARGET_FILE_DIR:moengine_editor_app>"
+    VERBATIM)
+endif()
+
 if(MOENGINE_BUILD_TESTS)
   add_executable(moengine_protocol_output_test
                  protocol_output.cc protocol_output.h protocol_output_test.cc)

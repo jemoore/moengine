@@ -873,5 +873,89 @@ TEST_F(ScriptRunnerTest, ReloadAllReturnsAnyError) {
   }
 }
 
+// ---- For the console and agents ---------------------------------------------
+
+TEST_F(ScriptRunnerTest, EvaluatesCode) {
+  EXPECT_EQ(runner_->Evaluate("1").status().code(),
+            StatusCode::kFailedPrecondition);
+  const Entity player = Add("player", {});
+  Start();
+  EXPECT_EQ(*runner_->Evaluate("1 + 2"), 3);
+  EXPECT_EQ(*runner_->Evaluate("local a = 2; return a * 2"), 4);
+  EXPECT_EQ(*runner_->Evaluate("Test.say('hello')"), nullptr);
+  EXPECT_THAT(Said(), ElementsAre("hello"));
+
+  const std::string id = scene_->Id(player).ToString();
+  EXPECT_EQ(*runner_->Evaluate("Scene.find('player')"),
+            Json({{"entity", id}, {"name", "player"}}));
+  EXPECT_EQ(*runner_->Evaluate("Vec3(1, 2, 3)"), Json({1, 2, 3}));
+  EXPECT_EQ(*runner_->Evaluate("Scene.find('player').Transform.scale"),
+            Json({1, 1, 1}));
+  EXPECT_EQ((*runner_->Evaluate("Scene.find('player').Transform"))["scale"],
+            Json({1, 1, 1}));
+  EXPECT_EQ(*runner_->Evaluate("{ 0/0, 1/0, -1/0, print }"),
+            Json({"nan", "inf", "-inf", "(function)"}));
+  // Changes the scene.
+  EXPECT_EQ(*runner_->Evaluate(
+                "local e = Scene.find('player'); e.name = 'x'; return e.name"),
+            "x");
+
+  EXPECT_THAT(runner_->Evaluate("1 +").status().message(),
+              HasSubstr("console:1:"));
+  EXPECT_THAT(runner_->Evaluate("error('oops')").status().message(),
+              HasSubstr("oops"));
+  EXPECT_FALSE(runner_->Evaluate("while true do end").ok());
+}
+
+TEST_F(ScriptRunnerTest, DescribesAnyTable) {
+  Start();
+  EXPECT_EQ(*runner_->Evaluate("{ [1] = 'a', [3] = 'b', c = { true } }"),
+            Json({{"1", "a"}, {"3", "b"}, {"c", {true}}}));
+  EXPECT_EQ(*runner_->Evaluate("local t = {}; t.t = t; return t"),
+            Json({{"t", "(the table around this)"}}));
+  EXPECT_EQ(*runner_->Evaluate("local t = {}; return { a = t, b = t }"),
+            Json({{"a", Json::object()}, {"b", Json::object()}}));
+  // Without calling anything of the table.
+  EXPECT_EQ(*runner_->Evaluate("setmetatable({ a = 1 }, "
+                               "{ __index = function() error('no') end })"),
+            Json({{"a", 1}}));
+  const Json large = *runner_->Evaluate(
+      "local t = {}; for i = 1, 100000 do t[i] = i end; return t");
+  EXPECT_EQ(large.size(), 2000u);
+  const Json deep = *runner_->Evaluate(
+      "local t = {}; for i = 1, 1000 do t = { t } end; return t");
+  EXPECT_THAT(deep.dump(), HasSubstr("(table)"));
+}
+
+TEST_F(ScriptRunnerTest, TellsTheStateOfScripts) {
+  const AssetRef counter = File("counter.lua", R"(
+    S.properties = { step = { type = 'int', default = 2 } }
+    function S:on_update() self.count = (self.count or 0) + self.step end)");
+  const AssetRef broken =
+      File("broken.lua", "function S:on_update() error('oops') end");
+  const Entity entity = Add("a", {counter, broken});
+  EXPECT_THAT(runner_->StatesOf(entity), IsEmpty());
+  Start();
+  // Asking creates nothing.
+  std::vector<ScriptRunner::State> states = runner_->StatesOf(entity);
+  ASSERT_EQ(states.size(), 2u);
+  EXPECT_EQ(states[0].fields, Json::object());
+  EXPECT_FALSE(states[0].has_failed);
+  EXPECT_EQ(loads_, 0);
+
+  Frame();
+  Frame();
+  states = runner_->StatesOf(entity);
+  ASSERT_EQ(states.size(), 2u);
+  EXPECT_EQ(states[0].script, counter);
+  EXPECT_EQ(states[0].fields["count"], 4);
+  EXPECT_EQ(states[0].fields["step"], 2);
+  EXPECT_EQ(states[0].fields["entity"]["name"], "a");
+  EXPECT_FALSE(states[0].has_failed);
+  EXPECT_TRUE(states[1].has_failed);
+  EXPECT_THAT(runner_->StatesOf(scene_->Create("b")), IsEmpty());
+  EXPECT_THAT(runner_->StatesOf(kNullEntity), IsEmpty());
+}
+
 }  // namespace
 }  // namespace moengine

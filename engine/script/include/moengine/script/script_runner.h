@@ -7,7 +7,10 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <string_view>
+#include <vector>
 
+#include "moengine/core/json.h"
 #include "moengine/core/log.h"
 #include "moengine/core/status.h"
 #include "moengine/physics/physics_world.h"
@@ -79,7 +82,21 @@ class ScriptRunner {
   // lose their data.
   Status ReloadAll();
 
-  // For tests, the console and agents.
+  // ---- For the console and agents -----------------------------------------
+
+  // Runs an expression, such as "Time.now()", or statements, which can use
+  // `return`. Returns the result as DescribeScriptValue does. Fails without a
+  // scene. The scene may change.
+  StatusOr<Json> Evaluate(std::string_view code);
+
+  struct State {
+    AssetRef script;
+    bool has_failed = false;  // Because of an error, it does not run any more.
+    Json fields;              // Of `self`, without functions.
+  };
+  // Of the scripts of an entity, in the order of the component.
+  std::vector<State> StatesOf(Entity entity);
+
   ScriptVm& vm();
 
  private:

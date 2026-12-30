@@ -32,3 +32,39 @@ How to build a game with the editor's commands.
 
 Every edit can be taken back with `edit.undo`. A command that fails has changed
 nothing.
+
+## Scripts
+
+`script.write` creates a Lua file and returns the asset for the component Script:
+
+```lua
+local Mover = {
+  properties = { speed = { type = "float", default = 2, doc = "In m/s." } },
+}
+
+function Mover:on_update(delta)
+  local x = Input.axis("move_x")
+  self.entity.Transform.position =
+      self.entity.Transform.position + Vec3(x * self.speed * delta, 0, 0)
+end
+
+return Mover
+```
+
+- Each entity has its own `self`. Values that belong to one object go there.
+- Global variables do not exist. A file that returns a table can be used by
+  others with `require`.
+- `docs.read` with "Lua: Callbacks" lists the functions that the engine calls, and
+  `docs.search` finds everything else.
+
+## Playing
+
+1. `play.start` runs a copy of the scene. Edits need not be saved.
+2. `input.sequence` presses buttons and runs the game, and `play.step` only runs
+   it. Both return what was logged, with errors of scripts.
+3. `play.entity` and `play.eval` tell whether the game did the right thing.
+   `view.screenshot` tells whether it looks right.
+4. `play.stop`. To see edits, start again. Changes of scripts show at once.
+
+The game stands still between commands, and the same input always gives the same
+result.

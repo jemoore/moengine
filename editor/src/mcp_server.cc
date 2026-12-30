@@ -265,10 +265,20 @@ Json McpServer::CallTool(const Request& request) {
     return request.Result(
         {{"content", Text(output.status().ToString())}, {"isError", true}});
   }
-  StatusOr<std::string> text = WriteJson(*output, JsonStyle::kCompact);
+  Json structured = *output;
+  Json image;
+  if (const auto png = structured.find("png");
+      png != structured.end() && png->is_string()) {
+    image = {{"type", "image"},
+             {"data", std::exchange(*png, nullptr)},
+             {"mimeType", "image/png"}};
+  }
+  StatusOr<std::string> text = WriteJson(structured, JsonStyle::kCompact);
   if (!text.ok()) return Error(kInternalError, text.status().message());
-  return request.Result({{"content", Text(*std::move(text))},
-                         {"structuredContent", *output},
+  Json content = Text(*std::move(text));
+  if (!image.is_null()) content.push_back(std::move(image));
+  return request.Result({{"content", std::move(content)},
+                         {"structuredContent", std::move(structured)},
                          {"isError", false}});
 }
 

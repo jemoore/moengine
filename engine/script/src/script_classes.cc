@@ -13,8 +13,8 @@ namespace {
 // put there.
 constexpr std::string_view kLua = R"lua(
 -- Scripts can replace the global ones.
-local error, ipairs, pairs, rawget, setmetatable, type =
-    error, ipairs, pairs, rawget, setmetatable, type
+local error, ipairs, next, pairs, rawget, rawlen, setmetatable, tostring, type =
+    error, ipairs, next, pairs, rawget, rawlen, setmetatable, tostring, type
 
 local metatables = {}
 local pending = {}
@@ -64,6 +64,45 @@ end
 
 function lua.call(self, name, argument)
   self[name](self, argument)
+end
+
+-- Makes a copy that can be converted, whatever is in it. Shortens what is too
+-- large or refers to itself.
+local function describe(value, depth, budget, parents)
+  if type(value) == "function" or type(value) == "thread" then
+    return "(" .. type(value) .. ")"
+  end
+  if type(value) ~= "table" then return value end
+  if parents[value] then return "(the table around this)" end
+  if depth == 0 then return "(table)" end
+  parents[value] = true
+  local count = 0
+  for _ in next, value do count = count + 1 end
+  local is_list = count > 0 and count == rawlen(value)
+  local result = {}
+  for key, element in next, value do
+    if budget.left == 0 then
+      if not is_list then result["..."] = "(more)" end
+      break
+    end
+    budget.left = budget.left - 1
+    if is_list then
+      result[#result + 1] = describe(value[#result + 1], depth - 1, budget,
+                                     parents)
+    elseif type(element) ~= "function" then
+      result[tostring(key)] = describe(element, depth - 1, budget, parents)
+    end
+  end
+  parents[value] = nil
+  return result
+end
+
+function lua.describe(value)
+  return describe(value, 8, { left = 2000 }, {})
+end
+
+function lua.evaluate(chunk)
+  return lua.describe((chunk()))
 end
 
 return lua
@@ -145,6 +184,14 @@ Status ScriptClasses::SetFields(const ScriptObject& instance,
 Status ScriptClasses::AddFields(const ScriptObject& instance,
                                 ScriptTable values) {
   return vm_.Call(lua_.at("add"), {instance, std::move(values)}).status();
+}
+
+StatusOr<ScriptValue> ScriptClasses::Describe(const ScriptValue& value) {
+  return vm_.Call(lua_.at("describe"), {value});
+}
+
+StatusOr<ScriptValue> ScriptClasses::Evaluate(const ScriptFunction& chunk) {
+  return vm_.Call(lua_.at("evaluate"), {chunk});
 }
 
 Status ScriptClasses::Call(const ScriptObject& instance,

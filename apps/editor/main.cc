@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <exception>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -11,15 +12,21 @@
 #include <utility>
 #include <vector>
 
+#include "moengine/core/job_system.h"
 #include "moengine/core/json.h"
 #include "moengine/core/log.h"
 #include "moengine/core/status.h"
 #include "moengine/editor/command_registry.h"
 #include "moengine/editor/editor_session.h"
 #include "moengine/editor/engine_commands.h"
+#include "moengine/editor/log_history.h"
 #include "moengine/editor/mcp_server.h"
+#include "moengine/editor/play_commands.h"
+#include "moengine/editor/play_mode.h"
 #include "moengine/editor/project.h"
 #include "moengine/editor/scene_commands.h"
+#include "moengine/platform/executable.h"
+#include "moengine/renderer/renderer.h"
 #include "moengine/runtime/game.h"
 #include "protocol_output.h"
 
@@ -102,8 +109,20 @@ Status RunCommand(const CommandRegistry& commands, EditorSession& session,
   return OkStatus();
 }
 
+// The Vulkan library that came with this program, or empty for the system's.
+std::string VulkanLibrary() {
+#ifdef __APPLE__
+  const StatusOr<std::filesystem::path> directory = ExecutableDirectory();
+  if (directory.ok()) return (*directory / "libMoltenVK.dylib").string();
+#endif
+  return "";
+}
+
 Status Run(const Arguments& arguments) {
+  constexpr size_t kLogEntries = 10'000;
+  const auto log = std::make_shared<LogHistory>(kLogEntries);
   Logger logger;
+  logger.AddSink(log);
   logger.AddSink(std::make_shared<ConsoleLogSink>());
   ComponentRegistry components;
   RegisterEngineComponents(components);
@@ -112,14 +131,26 @@ Status Run(const Arguments& arguments) {
   RegisterSceneCommands(commands);
   RegisterEditCommands(commands);
 
+  JobSystem jobs(JobSystem::DefaultWorkerCount());
   MO_ASSIGN_OR_RETURN(const std::unique_ptr<Project> project,
                       Project::Open(arguments.project, components, logger));
+  PlayMode play({.project = project.get(),
+                 .components = &components,
+                 .logger = &logger,
+                 .jobs = &jobs,
+                 .create_renderer = [](Renderer::Options options) {
+                   options.vulkan_library = VulkanLibrary();
+                   return Renderer::Create(std::move(options));
+                 }});
+  RegisterPlayCommands(commands, play, *log);
+  RegisterViewCommands(commands, play);
+  RegisterScriptCommands(commands, *project, play);
   EditorSession session(
       {.files = project->files(),
        .components = &components,
        .read_prefab =
            [&](const AssetRef& asset) { return project->ReadPrefab(asset); },
-       .refresh_assets = [&] { return project->RefreshAssets(); }});
+       .refresh_assets = [&] { return play.RefreshAssets(); }});
   if (!arguments.mcp) return RunCommand(commands, session, arguments);
 
   MO_ASSIGN_OR_RETURN(const std::unique_ptr<ProtocolOutput> output,

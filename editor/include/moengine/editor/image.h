@@ -4,6 +4,7 @@
 #define MOENGINE_EDITOR_IMAGE_H_
 
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -25,6 +26,11 @@ inline constexpr uint64_t kMaxImagePixels = uint64_t{8192} * 8192;
 // reduced to 8. Color profiles and rotation in the metadata are ignored, as
 // glTF requires.
 StatusOr<DecodedImage> DecodeImage(std::string_view file);
+
+// Returns a PNG file. `pixels` has four bytes for each pixel, as above, and
+// must have the right size.
+StatusOr<std::string> EncodePng(uint32_t width, uint32_t height,
+                                std::span<const uint8_t> pixels);
 
 }  // namespace moengine
 

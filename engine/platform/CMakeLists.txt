@@ -1,11 +1,13 @@
 moengine_add_module(
   platform
   SOURCES
+  src/executable.cc
   src/glfw_input.cc
   src/input.cc
   src/input_types.cc
   src/window.cc
   TESTS
+  tests/executable_test.cc
   tests/glfw_input_test.cc
   tests/input_test.cc
   DEPENDS

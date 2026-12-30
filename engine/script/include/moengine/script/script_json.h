@@ -5,6 +5,7 @@
 
 #include "moengine/core/json.h"
 #include "moengine/core/status.h"
+#include "moengine/scene/scene.h"
 #include "moengine/script/script_value.h"
 
 namespace moengine {
@@ -13,6 +14,11 @@ namespace moengine {
 // come back as they were. Fails for others.
 StatusOr<Json> JsonFromScript(const ScriptValue& value);
 ScriptValue ScriptFromJson(const Json& json);
+
+// For people and agents: also has a form for everything else. Vectors become
+// lists, entities {"entity": "<id>", "name": "..."}, components their fields,
+// and numbers that JSON does not have a text.
+Json DescribeScriptValue(const ScriptValue& value, const Scene& scene);
 
 }  // namespace moengine
 

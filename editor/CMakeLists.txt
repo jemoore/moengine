@@ -15,15 +15,21 @@ moengine_add_module(
   src/hdr_image.cc
   src/image.cc
   src/importer.cc
+  src/log_history.cc
   src/material_importer.cc
   src/mcp_server.cc
   src/mesh_builder.cc
   src/original_importers.cc
+  src/play_commands.cc
+  src/play_mode.cc
   src/project.cc
   src/scene_commands.cc
   src/scene_editor.cc
+  src/scene_queries.cc
+  src/script_commands.cc
   src/texture_builder.cc
   src/texture_importer.cc
+  src/view_commands.cc
   TESTS
   tests/asset_meta_test.cc
   tests/asset_pipeline_test.cc
@@ -43,6 +49,7 @@ moengine_add_module(
   tests/mcp_server_test.cc
   tests/mesh_builder_test.cc
   tests/original_importers_test.cc
+  tests/play_commands_test.cc
   tests/project_test.cc
   tests/texture_builder_test.cc
   tests/texture_importer_test.cc
