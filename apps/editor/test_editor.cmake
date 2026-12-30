@@ -67,7 +67,7 @@ if(NOT result EQUAL 0 OR NOT EXISTS "${DIRECTORY}_new/project.json")
   message(FATAL_ERROR "The project was not created: ${output}${errors}")
 endif()
 
-foreach(arguments IN ITEMS "" "--mcp" "run" "run;scene.stat" "--wrong"
+foreach(arguments IN ITEMS "--mcp" "--headless" "--frames;x" "run" "run;scene.stat" "--wrong"
                            "run;scene.state;--project;${DIRECTORY}/none"
                            "run;scene.state;--project;${DIRECTORY};--json;{")
   execute_process(

@@ -43,7 +43,8 @@ Status PlayMode::Begin(const Start& start) {
       },
       .settings = options_.project->settings(),
       .window = {.size = [this] { return start_.screen_size; },
-                 .set_cursor_locked = {},
+                 .set_cursor_locked =
+                     [this](bool locked) { wants_cursor_locked_ = locked; },
                  .set_title = {},
                  .set_fullscreen = {}},
       .draw =
@@ -51,7 +52,9 @@ Status PlayMode::Begin(const Start& start) {
             last_drawn_ = scene;
             return OkStatus();
           },
+      .open_audio_device = options_.open_audio_device,
       .seed = start.seed});
+  game->mixer().SetFrozen(true);
   MO_RETURN_IF_ERROR(game->LoadScene(start.scene_path));
   game_ = std::move(game);
   return OkStatus();
@@ -61,6 +64,33 @@ void PlayMode::End() {
   game_.reset();
   last_drawn_.reset();
   last_times_ = {};
+  is_real_time_ = false;
+  wants_cursor_locked_ = false;
+}
+
+Status PlayMode::SetRealTime(bool real_time) {
+  if (!game_) {
+    return Status(StatusCode::kFailedPrecondition,
+                  "the game does not run; use play.start first");
+  }
+  if (!options_.interactive) {
+    return Status(StatusCode::kFailedPrecondition,
+                  "the game only runs by itself in the editor's window; use "
+                  "play.step");
+  }
+  is_real_time_ = real_time;
+  game_->mixer().SetFrozen(!real_time);
+  return OkStatus();
+}
+
+void PlayMode::Update(std::chrono::nanoseconds real_delta) {
+  if (!game_ || !is_real_time_) return;
+  const Status status = game_->Tick(real_delta);
+  if (!status.ok()) options_.logger->Error("play", status.ToString());
+  if (!status.ok() || game_->has_quit()) {
+    is_real_time_ = false;
+    game_->mixer().SetFrozen(true);
+  }
 }
 
 StatusOr<PlayMode::StepTimes> PlayMode::Step(
@@ -88,13 +118,13 @@ RenderScene PlayMode::GamePicture() const {
                      : ExtractRenderScene(game_->engine().scene());
 }
 
-StatusOr<RenderedImage> PlayMode::Draw(const RenderScene& scene, uint32_t width,
-                                       uint32_t height) {
-  if (!renderer_) {
+StatusOr<Renderer*> PlayMode::GetRenderer() {
+  if (options_.renderer) return options_.renderer;
+  if (!own_renderer_) {
     if (!options_.create_renderer) {
       return Status(StatusCode::kUnavailable, "this editor cannot draw");
     }
-    MO_ASSIGN_OR_RETURN(renderer_,
+    MO_ASSIGN_OR_RETURN(own_renderer_,
                         options_.create_renderer(
                             {.logger = options_.logger,
                              .load_asset =
@@ -103,7 +133,13 @@ StatusOr<RenderedImage> PlayMode::Draw(const RenderScene& scene, uint32_t width,
                                  },
                              .jobs = options_.jobs}));
   }
-  return renderer_->RenderImage(scene, width, height);
+  return own_renderer_.get();
+}
+
+StatusOr<RenderedImage> PlayMode::Draw(const RenderScene& scene, uint32_t width,
+                                       uint32_t height) {
+  MO_ASSIGN_OR_RETURN(Renderer* const renderer, GetRenderer());
+  return renderer->RenderImage(scene, width, height);
 }
 
 Status PlayMode::RefreshAssets() {
@@ -111,7 +147,9 @@ Status PlayMode::RefreshAssets() {
                       options_.project->RefreshAssets());
   if (report.changed.empty()) return OkStatus();
   UpdateAssetList();
-  if (renderer_) renderer_->ReloadAssets(report.changed);
+  Renderer* const renderer =
+      options_.renderer ? options_.renderer : own_renderer_.get();
+  if (renderer) renderer->ReloadAssets(report.changed);
   for (const AssetId& id : report.changed) {
     if (!game_ || !options_.project->assets().Find(id)) continue;
     const Status status =

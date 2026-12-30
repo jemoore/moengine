@@ -1,7 +1,9 @@
-add_executable(moengine_editor_app main.cc protocol_output.cc protocol_output.h)
+add_executable(moengine_editor_app editor_window.cc editor_window.h main.cc
+                                   protocol_output.cc protocol_output.h)
 set_target_properties(moengine_editor_app PROPERTIES OUTPUT_NAME moengine-editor)
-target_link_libraries(moengine_editor_app PRIVATE moengine::editor
-                                                  moengine_options)
+target_link_libraries(
+  moengine_editor_app PRIVATE moengine::editor moengine::editor_ui
+                              moengine_options)
 
 
 # macOS has no Vulkan of its own.

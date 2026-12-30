@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "console_panel.h"
+#include "game_panel.h"
 #include "hierarchy_panel.h"
 #include "imgui_host.h"
 #include "inspector_panel.h"
@@ -24,6 +25,7 @@ struct EditorUi::Parts {
         host({.get = std::move(options.get_clipboard),
               .set = std::move(options.set_clipboard)}),
         console(*options.log),
+        game(std::move(options.send_input)),
         viewport(std::move(options.find_object)) {}
 
   static const Editor& CheckedEditor(const Options& options) {
@@ -33,6 +35,9 @@ struct EditorUi::Parts {
   }
 
   void DrawMenu(UiContext& context);
+  void DrawPlayButtons();
+  void StartOrStop();
+  void PauseOrResume();
   void HandleShortcuts(UiContext& context);
   void Undo() { commands.Post("edit.undo", Json::object()); }
   void Redo() { commands.Post("edit.redo", Json::object()); }
@@ -45,6 +50,7 @@ struct EditorUi::Parts {
   HierarchyPanel hierarchy;
   InspectorPanel inspector;
   ConsolePanel console;
+  GamePanel game;
   ViewportPanel viewport;
 };
 

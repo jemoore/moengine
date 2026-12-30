@@ -41,6 +41,8 @@ class EditorUi {
         const RenderScene& scene, uint32_t width, uint32_t height, uint32_t x,
         uint32_t y)>
         find_object;
+    // Editor::SendInput. Without it, nobody can play in the window.
+    std::function<void(const InputEvent&)> send_input;
     // Those of the window. May be missing.
     std::function<std::string()> get_clipboard;
     std::function<void(const std::string&)> set_clipboard;
@@ -64,6 +66,8 @@ class EditorUi {
 
   // What the pointer should look like, as of the last frame.
   CursorShape cursor() const;
+  // Whether the pointer should be hidden and held, because the game wants it.
+  bool locks_cursor() const;
 
   struct Parts;  // Internal. Keeps ImGui out of this header.
   Parts& parts() { return *parts_; }

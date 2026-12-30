@@ -69,6 +69,9 @@ class AudioMixer {
   void SetPaused(VoiceId voice, bool paused);
   void Change(VoiceId voice, const VoiceSettings& settings);
   void StopAll();
+  // Stops time for everything that is heard, such as while the whole game is
+  // paused by a tool. Changes nothing else, so IsPaused does not tell.
+  void SetFrozen(bool frozen);
 
   // Whether it has not ended yet. True while it is paused.
   bool IsActive(VoiceId voice) const;

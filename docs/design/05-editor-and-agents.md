@@ -48,6 +48,8 @@ The window is the module `editor_ui`, on top of `editor`, which knows nothing ab
 
 **Selection** renders entity IDs to a small offscreen target under the cursor, so alpha-tested materials are picked correctly.
 
+**Playing** in the window lets time pass by itself (`play.set_real_time`), with sound. A click on the picture gives the mouse and the keys to the game, until Shift+Escape or a click elsewhere. The window, the game and screenshots share one renderer, so that assets are in the memory of the GPU once.
+
 **Play mode** runs a *copy* of the scene. Stopping discards the copy and returns to the edited scene exactly. Commands state whether they apply to the edited scene or the running one.
 
 ## 4. Agent tools
@@ -64,7 +66,7 @@ The goal: "build me Tetris" works without human help. An agent has to be able to
 | Prefabs | `prefab.create`, `prefab.instantiate`, `prefab.apply_overrides`, `prefab.revert_overrides`, `prefab.unpack` |
 | Assets | `asset.list`, `asset.import`, `asset.get`, `asset.set_import_settings`, `asset.move`, `asset.delete`, `asset.restore`, `material.create`, `material.set`, `environment.fetch_polyhaven` |
 | Scripts | `script.write`, `script.read`, `script.check` |
-| Play | `play.start`, `play.stop`, `play.step`, `play.state`, `play.query`, `play.entity`, `play.eval` |
+| Play | `play.start`, `play.stop`, `play.set_real_time`, `play.step`, `play.state`, `play.query`, `play.entity`, `play.eval` |
 | Input | `input.press`, `input.release`, `input.set_axis`, `input.move_mouse`, `input.sequence` |
 | Observe | `view.screenshot`, `log.read`, `profile.read` |
 | Editing | `edit.undo`, `edit.redo`, `edit.history`, `edit.batch` |
@@ -101,6 +103,7 @@ This sequence is an acceptance test (07, M7): an agent given only the tools and 
 
 | Mode | Command | Use |
 |---|---|---|
+| Window | `moengine-editor` | People |
 | Headless | `moengine-editor --headless --mcp` | Agent starts the editor itself; MCP over stdin and stdout |
 | Attached | `moengine-editor --mcp-attach` | Small bridge joining an agent to an editor window that is already open, so a person can watch and work alongside |
 | One-off | `moengine-editor run <command> --json '{…}'` | Scripts and CI |
@@ -112,7 +115,7 @@ This sequence is an acceptance test (07, M7): an agent given only the tools and 
 - In headless MCP mode, stdout carries only protocol messages. Logs go to stderr, and so does anything that a library prints.
 - The attached mode uses a Unix domain socket, or a named pipe on Windows, limited to the current user. No network port is opened.
 - When a person and an agent edit together, commands are applied in order of arrival. `entity.update` and `component.set` accept an `expected_revision`, and fail if someone else changed the entity first. The history shows who made each edit.
-- The game that an agent plays has no window. `PlayMode` runs it, and creates a renderer when the first picture is asked for, so everything but pictures works without a GPU.
+- In the headless mode, `PlayMode` creates a renderer when the first picture is asked for, so everything but pictures works without a GPU.
 
 ## 6. Limits on agents
 

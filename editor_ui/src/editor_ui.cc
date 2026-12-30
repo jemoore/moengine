@@ -28,12 +28,46 @@ void DockPanels(ImGuiID space) {
                                                    nullptr, &middle);
   ImGui::DockBuilderDockWindow("Hierarchy", left);
   ImGui::DockBuilderDockWindow("Scene", middle);
+  ImGui::DockBuilderDockWindow("Game", middle);
   ImGui::DockBuilderDockWindow("Inspector", right);
   ImGui::DockBuilderDockWindow("Console", bottom);
   ImGui::DockBuilderFinish(space);
 }
 
 }  // namespace
+
+void EditorUi::Parts::StartOrStop() {
+  if (editor.play() && editor.play()->game()) {
+    commands.Post("play.stop", Json::object());
+    return;
+  }
+  commands.Post("play.start", {{"real_time", true}});
+}
+
+void EditorUi::Parts::PauseOrResume() {
+  const PlayMode* const play = editor.play();
+  if (!play || !play->game()) return;
+  commands.Post("play.set_real_time", {{"real_time", !play->is_real_time()}});
+}
+
+void EditorUi::Parts::DrawPlayButtons() {
+  const PlayMode* const play = editor.play();
+  const bool is_running = play && play->game();
+  const bool can_go_on = is_running && !play->game()->has_quit();
+  ImGui::Separator();
+  if (ImGui::MenuItem(is_running ? "Stop" : "Play", "Ctrl+P", false, play)) {
+    StartOrStop();
+  }
+  if (ImGui::MenuItem(can_go_on && !play->is_real_time() ? "Resume" : "Pause",
+                      nullptr, false, can_go_on)) {
+    PauseOrResume();
+  }
+  if (ImGui::MenuItem("Step", nullptr, false,
+                      can_go_on && !play->is_real_time())) {
+    commands.Post("play.step", {{"frames", 1}});
+  }
+  ImGui::Separator();
+}
 
 void EditorUi::Parts::DrawMenu(UiContext& context) {
   if (!ImGui::BeginMainMenuBar()) return;
@@ -64,6 +98,7 @@ void EditorUi::Parts::DrawMenu(UiContext& context) {
     }
     ImGui::EndMenu();
   }
+  DrawPlayButtons();
   if (session) {
     const std::string& path = session->scene_path();
     ImGui::TextDisabled("%s%s", path.empty() ? "New scene" : path.c_str(),
@@ -93,6 +128,7 @@ void EditorUi::Parts::HandleShortcuts(UiContext& context) {
     Redo();
   }
   if (pressed(ImGuiMod_Ctrl | ImGuiKey_S)) Save();
+  if (pressed(ImGuiMod_Ctrl | ImGuiKey_P)) StartOrStop();
   if (pressed(ImGuiMod_Ctrl | ImGuiKey_D)) DuplicateSelected(context);
   if (pressed(ImGuiKey_Delete) || pressed(ImGuiKey_Backspace)) {
     DeleteSelected(context);
@@ -103,7 +139,9 @@ EditorUi::EditorUi(Options options)
     : parts_(std::make_unique<Parts>(std::move(options))) {}
 EditorUi::~EditorUi() = default;
 
-void EditorUi::Handle(const InputEvent& event) { parts_->host.Handle(event); }
+void EditorUi::Handle(const InputEvent& event) {
+  if (parts_->game.Handle(event)) parts_->host.Handle(event);
+}
 
 Canvas EditorUi::Draw(const Frame& frame) {
   Parts& parts = *parts_;
@@ -122,6 +160,7 @@ Canvas EditorUi::Draw(const Frame& frame) {
   ImGui::DockSpaceOverViewport(space);
   parts.hierarchy.Draw(context);
   parts.viewport.Draw(context, parts.host);
+  parts.game.Draw(context, parts.host);
   parts.inspector.Draw(context);
   parts.console.Draw();
   parts.HandleShortcuts(context);
@@ -133,6 +172,8 @@ Canvas EditorUi::Draw(const Frame& frame) {
   if (!is_editing) parts.commands.EndLive();
   return canvas;
 }
+
+bool EditorUi::locks_cursor() const { return parts_->game.locks_cursor(); }
 
 CursorShape EditorUi::cursor() const { return parts_->host.cursor(); }
 

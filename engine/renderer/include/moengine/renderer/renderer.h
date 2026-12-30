@@ -64,6 +64,9 @@ class Renderer {
 
   // kUnavailable if the machine has no suitable GPU or driver.
   static StatusOr<std::unique_ptr<Renderer>> Create(Options options);
+  // What Window::Options::vulkan_get_instance_proc_addr has to be for a window
+  // to use the library that Options::vulkan_library names.
+  static StatusOr<void*> LoadVulkan(const std::string& library);
   ~Renderer();
   Renderer(const Renderer&) = delete;
   Renderer& operator=(const Renderer&) = delete;
