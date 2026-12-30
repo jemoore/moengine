@@ -58,11 +58,12 @@ void SetDoc(StructInfo& info, std::string_view doc);
 void SetRange(StructInfo& info, double min, double max);
 void SetUnit(StructInfo& info, std::string_view unit);
 void SetAssetType(StructInfo& info, std::string_view type);
+void SetRequired(StructInfo& info);
 
 }  // namespace internal
 
-// Describes a struct. Doc, Range, Unit and Asset apply to the field before
-// them; Doc before any field applies to the struct.
+// Describes a struct. Doc, Range, Unit, Asset and Required apply to the field
+// before them; Doc before any field applies to the struct.
 template <typename T>
 class StructBuilder {
  public:
@@ -87,6 +88,11 @@ class StructBuilder {
   }
   StructBuilder& Asset(std::string_view type) {
     internal::SetAssetType(info_, type);
+    return *this;
+  }
+  // See FieldInfo::required.
+  StructBuilder& Required() {
+    internal::SetRequired(info_);
     return *this;
   }
   // How to upgrade data from the next version that has no migration yet,

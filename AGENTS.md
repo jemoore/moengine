@@ -4,15 +4,15 @@ A 3D game engine in C++20 for Windows, Linux and macOS (Apple Silicon): a static
 library, an editor that AI agents can control fully, and a player for exported
 games. Requirements: `requirements.md`. Design: `docs/design/README.md`.
 
-**Status:** M0 to M5 are done; next is milestone M6 (editor). `core`, `reflect`,
+**Status:** milestone M6 (editor); M0 to M5 are done. `core`, `reflect`,
 `scene`, cooked files in `assets`, the main loop and `Game`, which puts
-everything together, in `runtime`, a window and
-input in `platform`, the GPU device in `renderer`, rigid bodies and characters
-in `physics`, sandboxed Lua scripts in `script`, sounds in `audio`, text
-and images in front of the scene in `ui`, and the
-import cache and importers in `editor/` exist. `Renderer` draws lit scenes with
-soft shadows and ambient occlusion, and loads assets in the background.
-The plan and the exit criteria are in `docs/design/07-implementation-plan.md`.
+everything together, in `runtime`, a window and input in `platform`, the GPU
+device in `renderer`, rigid bodies and characters in `physics`, sandboxed Lua
+scripts in `script`, sounds in `audio`, text and images in front of the scene in
+`ui`, and the import cache, importers and the commands that edit scenes in
+`editor/` exist. `Renderer` draws lit scenes with soft shadows and ambient
+occlusion, and loads assets in the background. The plan and the exit criteria
+are in `docs/design/07-implementation-plan.md`.
 
 ## Commands
 

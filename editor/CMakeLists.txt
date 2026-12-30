@@ -4,6 +4,9 @@ moengine_add_module(
   src/asset_meta.cc
   src/asset_pipeline.cc
   src/asset_watcher.cc
+  src/command_registry.cc
+  src/edit_commands.cc
+  src/editor_session.cc
   src/engine_importers.cc
   src/environment_builder.cc
   src/environment_importer.cc
@@ -14,12 +17,15 @@ moengine_add_module(
   src/material_importer.cc
   src/mesh_builder.cc
   src/original_importers.cc
+  src/scene_commands.cc
+  src/scene_editor.cc
   src/texture_builder.cc
   src/texture_importer.cc
   TESTS
   tests/asset_meta_test.cc
   tests/asset_pipeline_test.cc
   tests/asset_watcher_test.cc
+  tests/commands_test.cc
   tests/environment_test.cc
   tests/feature_showcase_test.cc
   tests/gltf_importer_test.cc

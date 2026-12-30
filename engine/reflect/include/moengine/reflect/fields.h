@@ -3,7 +3,8 @@
 //   bool, integers, floats   true, 3, 0.5
 //   strings, enums           "text", "dynamic"
 //   Vec2, Vec3, Vec4         [x, y, ...]
-//   Quat                     [x, y, z, w], of length 1
+//   Quat                     [x, y, z, w], of length 1. Reading also accepts
+//                            degrees: [pitch, yaw, roll]
 //   Color                    [r, g, b, a], linear; alpha may be left out
 //   EntityId                 "<id>" or null
 //   AssetRef                 {"id": "<id>", "path": "..."} or null
@@ -35,6 +36,11 @@ namespace moengine {
 Status SetFields(const StructInfo& info, const Json& values, void* object);
 Status SetField(const StructInfo& info, std::string_view field,
                 const Json& value, void* object);
+
+// Fills `object`, which has its default values, from a complete description,
+// such as the parameters of a command. Unlike SetFields, fails if a required
+// field is missing or null. If it fails, `object` may be partly changed.
+Status ReadStruct(const StructInfo& info, const Json& values, void* object);
 
 StatusOr<Json> GetField(const StructInfo& info, std::string_view field,
                         const void* object);

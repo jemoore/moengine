@@ -1,0 +1,45 @@
+#include "moengine/editor/command_registry.h"
+
+#include <vector>
+
+#include "moengine/editor/editor_session.h"
+#include "moengine/reflect/suggest.h"
+
+namespace moengine {
+
+void CommandRegistry::Add(Command command) {
+  MO_CHECK(!command.doc.empty(), "commands need a description");
+  const std::string name = command.name;
+  MO_CHECK(commands_.emplace(name, std::move(command)).second,
+           "command registered twice");
+}
+
+StatusOr<const Command*> CommandRegistry::Find(std::string_view name) const {
+  if (const auto it = commands_.find(name); it != commands_.end()) {
+    return &it->second;
+  }
+  std::vector<std::string_view> names;
+  names.reserve(commands_.size());
+  for (const auto& [other, command] : commands_) names.push_back(other);
+  return Status(StatusCode::kNotFound, "unknown command \"" +
+                                           std::string(name) + "\"" +
+                                           DidYouMean(name, names));
+}
+
+StatusOr<Json> CommandRegistry::Run(EditorSession& session,
+                                    std::string_view name,
+                                    const Json& parameters,
+                                    std::string_view author) const {
+  MO_ASSIGN_OR_RETURN(const Command* const command, Find(name));
+  StatusOr<Json> result = command->run(session, parameters);
+  if (!result.ok()) {
+    session.Rollback();
+    return result;
+  }
+  MO_CHECK(command->kind == CommandKind::kEdit || !session.editor().has_edits(),
+           "only edits may change the scene");
+  session.Commit(name, author);
+  return result;
+}
+
+}  // namespace moengine

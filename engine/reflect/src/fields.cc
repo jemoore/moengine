@@ -203,6 +203,23 @@ Status ReadFloats(const FieldInfo& field, const Json& json,
 
 Status ReadQuat(const FieldInfo& field, const Json& json,
                 const std::string& path, Quat* out) {
+  if (json.is_array() && json.size() == 3) {
+    std::array<float, 3> degrees;
+    MO_RETURN_IF_ERROR(ReadFloats(field, json, path, degrees));
+    // Far more than a turn is a mistake, and too much for sine and cosine.
+    for (size_t i = 0; i < degrees.size(); ++i) {
+      if (std::abs(degrees[i]) > 3600.0f) {
+        return Invalid(At(path, i), "must be from -3600 to 3600 degrees");
+      }
+    }
+    *out = QuatFromEulerDegrees({degrees[0], degrees[1], degrees[2]});
+    return OkStatus();
+  }
+  if (!json.is_array() || json.size() != 4) {
+    return Invalid(path,
+                   "expected angles in degrees [pitch, yaw, roll] or a "
+                   "quaternion [x, y, z, w]");
+  }
   std::array<float, 4> v;
   MO_RETURN_IF_ERROR(ReadFloats(field, json, path, v));
   const Quat rotation(v[3], v[0], v[1], v[2]);
@@ -260,8 +277,10 @@ Status ReadAsset(const Json& json, const std::string& path, AssetRef* out) {
   return OkStatus();
 }
 
-Status ReadStruct(const StructInfo& info, const Json& json,
+Status ReadFields(const StructInfo& info, const Json& json,
                   const std::string& path, void* object);
+Status CheckRequired(const StructInfo& info, const Json& json,
+                     const std::string& path);
 
 // May leave `out` partly changed if it fails.
 Status ReadValue(const FieldInfo& field, const TypeInfo& type, const Json& json,
@@ -352,7 +371,8 @@ Status ReadValue(const FieldInfo& field, const TypeInfo& type, const Json& json,
     case TypeKind::kStruct: {
       // Fields that are not given get their default, not their old value.
       const StructInfo::Object fresh = type.structure->make();
-      MO_RETURN_IF_ERROR(ReadStruct(*type.structure, json, path, fresh.get()));
+      MO_RETURN_IF_ERROR(ReadFields(*type.structure, json, path, fresh.get()));
+      MO_RETURN_IF_ERROR(CheckRequired(*type.structure, json, path));
       type.structure->move_assign(out, fresh.get());
       return OkStatus();
     }
@@ -369,7 +389,7 @@ Status UnknownField(const StructInfo& info, std::string_view name,
                            DidYouMean(name, names));
 }
 
-Status ReadStruct(const StructInfo& info, const Json& json,
+Status ReadFields(const StructInfo& info, const Json& json,
                   const std::string& path, void* object) {
   if (!json.is_object()) return Invalid(path, "expected an object with fields");
   for (const auto& [name, value] : json.items()) {
@@ -377,6 +397,18 @@ Status ReadStruct(const StructInfo& info, const Json& json,
     if (!field) return UnknownField(info, name, path);
     MO_RETURN_IF_ERROR(ReadValue(*field, *field->type, value,
                                  Member(path, name), field->address(object)));
+  }
+  return OkStatus();
+}
+
+Status CheckRequired(const StructInfo& info, const Json& json,
+                     const std::string& path) {
+  for (const FieldInfo& field : info.fields) {
+    if (!field.required) continue;
+    const auto it = json.find(field.name);
+    if (it == json.end() || it->is_null()) {
+      return Invalid(path, "\"" + field.name + "\" is missing");
+    }
   }
   return OkStatus();
 }
@@ -459,9 +491,14 @@ void VisitEntityRefs(const StructInfo& info, void* object,
 Status SetFields(const StructInfo& info, const Json& values, void* object) {
   // Changes a copy, so that an error leaves the object as it was.
   const StructInfo::Object copy = info.clone(object);
-  MO_RETURN_IF_ERROR(ReadStruct(info, values, info.name, copy.get()));
+  MO_RETURN_IF_ERROR(ReadFields(info, values, info.name, copy.get()));
   info.move_assign(object, copy.get());
   return OkStatus();
+}
+
+Status ReadStruct(const StructInfo& info, const Json& values, void* object) {
+  MO_RETURN_IF_ERROR(ReadFields(info, values, info.name, object));
+  return CheckRequired(info, values, info.name);
 }
 
 Status SetField(const StructInfo& info, std::string_view field,

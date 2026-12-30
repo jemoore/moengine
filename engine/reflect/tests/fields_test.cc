@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "moengine/core/math.h"
 #include "moengine/reflect/type_registry.h"
 
 namespace moengine {
@@ -220,6 +221,12 @@ TEST_F(FieldsTest, RejectsBadValues) {
        ".rotation: expected a quaternion [x, y, z, w] of length 1"},
       {"rotation", "[0,3e38,3e38,3e38]",
        ".rotation: expected a quaternion [x, y, z, w] of length 1"},
+      {"rotation", "[1,2]",
+       ".rotation: expected angles in degrees [pitch, yaw, roll] or a "
+       "quaternion [x, y, z, w]"},
+      {"rotation", "[0,1e6,0]",
+       ".rotation[1]: must be from -3600 to 3600 degrees"},
+      {"rotation", "[0,\"90\",0]", ".rotation[1]: expected a number"},
       {"color", "[1,1]", ".color: expected a color [r, g, b] or [r, g, b, a]"},
       {"color", "[1,-1,1]", ".color[1]: must not be negative"},
       {"color", "[1,1,1,2]", ".color[3]: alpha must be from 0 to 1"},
@@ -303,6 +310,15 @@ TEST_F(FieldsTest, KeepsEveryFloatExactly) {
     const auto value = std::bit_cast<float>(static_cast<uint32_t>(random()));
     if (std::isfinite(value)) check(value);
   }
+}
+
+TEST_F(FieldsTest, ReadsRotationsFromAngles) {
+  EXPECT_EQ(Set("rotation", "[-90, 0, 0]"), "");
+  // Turned down, forward (-Z) becomes down (-Y).
+  const Vec3 down = object_.rotation * Vec3(0, 0, -1);
+  EXPECT_NEAR(glm::distance(down, Vec3(0, -1, 0)), 0, 1e-6f);
+  EXPECT_EQ(Set("rotation", "[10, 20, 30]"), "");
+  EXPECT_EQ(object_.rotation, QuatFromEulerDegrees({10, 20, 30}));
 }
 
 TEST_F(FieldsTest, NormalizesQuaternionsOnlyIfNeeded) {

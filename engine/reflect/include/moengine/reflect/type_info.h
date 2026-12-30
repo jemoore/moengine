@@ -90,6 +90,9 @@ struct FieldInfo {
 
   std::optional<NumberRange> range;  // For each number in the field.
 
+  // ReadStruct fails without it. For parameters, not for components.
+  bool required = false;
+
   // The value in a default-constructed struct.
   Json default_value;
 

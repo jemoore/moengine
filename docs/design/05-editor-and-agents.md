@@ -13,14 +13,18 @@
 ## 2. Commands
 
 ```cpp
-registry.Add<SetFieldParams>("component.set")
-    .Doc("Sets fields on a component. Fields not listed are unchanged.")
-    .Handler(&SetField);
+registry.Add<ComponentRequest, EntityChanged>(
+    "component.set", CommandKind::kEdit,
+    "Sets fields of a component. Fields not listed are unchanged.", SetComponent);
 ```
 
 - Parameters and results are reflected structures, so JSON Schemas are generated.
-- Commands that edit a project are undoable. A command records the previous values of exactly what it changed.
-- `edit.batch` runs several commands as one undo step. If any fails, all are rolled back.
+- A command is a read, an edit or an action. Only edits may change the scene, and each is one undo step. If a command fails, everything it did is taken back. Actions, such as saving, cannot be undone and are not allowed in a batch.
+- `SceneEditor` is the only way to change the edited scene. It records exactly what changed: components before and after, and for entities that were added, removed or moved, an `EntitySnapshot` with everything below them. A snapshot also keeps what no file could hold, such as links to prefabs that are missing.
+- The history refers to entities by ID and has 1,000 steps. It belongs to the open scene.
+- `edit.batch` runs several commands as one undo step. If any fails, all are rolled back. A command can use the results of earlier ones: `{"$result": 0, "field": "entity"}` stands for the entity that command 0 created.
+- Rotations can be given as angles in degrees, `[pitch, yaw, roll]`, instead of quaternions.
+- `scene.save` refuses to overwrite a file that another program has changed since it was opened, unless told to.
 - Errors carry a code, a message, the path of the bad value and, where possible, a suggestion: `unknown field "colour" on PointLight; did you mean "color"?`
 - Commands run on the main thread between frames, so they never see a half-updated scene.
 
@@ -50,7 +54,7 @@ The goal: "build me Tetris" works without human help. An agent has to be able to
 |---|---|
 | Learn | `engine.describe` (components, fields, Lua API, tools), `docs.search` |
 | Project | `project.create`, `project.open`, `project.save`, `project.settings.get`, `project.settings.set`, `project.validate` |
-| Scenes | `scene.create`, `scene.open`, `scene.tree`, `scene.query` |
+| Scenes | `scene.state`, `scene.create`, `scene.open`, `scene.save`, `scene.tree`, `scene.query` |
 | Entities | `entity.create`, `entity.get`, `entity.update`, `entity.duplicate`, `entity.delete`, `entity.reparent` |
 | Components | `component.add`, `component.set`, `component.remove` |
 | Prefabs | `prefab.create`, `prefab.instantiate`, `prefab.apply_overrides`, `prefab.revert_overrides` |
@@ -59,7 +63,7 @@ The goal: "build me Tetris" works without human help. An agent has to be able to
 | Play | `play.start`, `play.stop`, `play.step`, `play.state`, `play.eval` |
 | Input | `input.press`, `input.release`, `input.sequence` |
 | Observe | `view.screenshot`, `view.set_camera`, `log.read`, `profile.read` |
-| Editing | `edit.undo`, `edit.redo`, `edit.batch` |
+| Editing | `edit.undo`, `edit.redo`, `edit.history`, `edit.batch` |
 | Test | `test.run` |
 | Ship | `export.run`, `export.smoke_test` |
 
