@@ -43,7 +43,7 @@ source file + .meta  ──import──▶  cooked file in cache  ──load─�
 | Environment | `.hdr` | Outputs in 02 §6 |
 | Material | `.material.json` or glTF | Parameters and texture IDs |
 | Prefab, scene | JSON | Same schema in a compact binary encoding |
-| Script | `.lua` | Lua source, syntax checked |
+| Script | `.lua` | Original bytes, syntax checked |
 | Audio | WAV, FLAC, MP3, OGG | Original bytes, validated |
 | Font | TTF, OTF | Original bytes, validated |
 

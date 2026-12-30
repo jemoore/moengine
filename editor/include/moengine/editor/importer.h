@@ -89,7 +89,8 @@ class Importer {
   virtual std::string_view name() const = 0;
   // Must grow whenever the output for the same input changes.
   virtual uint32_t version() const = 0;
-  // Lower case with the dot, for example ".png".
+  // Lower case with the dot, for example ".png" or ".material.json". If several
+  // match a file, the longest one counts.
   virtual std::vector<std::string> extensions() const = 0;
 
   // The source may be damaged or malicious.

@@ -10,7 +10,9 @@ moengine_add_module(
   src/hdr_image.cc
   src/image.cc
   src/importer.cc
+  src/material_importer.cc
   src/mesh_builder.cc
+  src/original_importers.cc
   src/texture_builder.cc
   src/texture_importer.cc
   TESTS
@@ -25,15 +27,20 @@ moengine_add_module(
   tests/image_files.cc
   tests/image_test.cc
   tests/importer_test.cc
+  tests/material_importer_test.cc
   tests/mesh_builder_test.cc
+  tests/original_importers_test.cc
   tests/texture_builder_test.cc
   tests/texture_importer_test.cc
   DEPENDS
   moengine::assets
+  moengine::audio
   moengine::core
   moengine::reflect
   moengine::renderer
   moengine::scene
+  moengine::script
+  moengine::ui
   PRIVATE_DEPENDS
   fastgltf::fastgltf
   mikktspace
@@ -49,6 +56,8 @@ if(MOENGINE_BUILD_TESTS)
     moengine_editor_tests
     PRIVATE
       MOENGINE_GLTF_SAMPLES_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/tests/gltf_samples"
+      MOENGINE_CLIPS_DIRECTORY="${PROJECT_SOURCE_DIR}/engine/audio/tests/clips"
+      MOENGINE_FONTS_DIRECTORY="${roboto_SOURCE_DIR}"
   )
 endif()
 

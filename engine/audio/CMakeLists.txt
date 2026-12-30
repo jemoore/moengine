@@ -11,6 +11,7 @@ moengine_add_module(
   tests/audio_mixer_test.cc
   tests/audio_world_test.cc
   DEPENDS
+  moengine::assets
   moengine::core
   moengine::reflect
   moengine::scene

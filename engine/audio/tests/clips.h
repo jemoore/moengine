@@ -9,6 +9,8 @@
 #include <numbers>
 #include <string>
 
+#include "moengine/assets/original_file.h"
+
 namespace moengine {
 
 inline void AppendNumber(std::string& file, uint32_t value, int bytes) {
@@ -44,6 +46,12 @@ inline std::string MakeWav(double seconds,
     }
   }
   return file;
+}
+
+// The same as an asset.
+inline std::string CookWav(double seconds,
+                           const std::function<double(double)>& sample) {
+  return EncodeOriginalFile(AssetType::kAudio, MakeWav(seconds, sample));
 }
 
 inline double Tone(double time) {

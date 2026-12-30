@@ -9,6 +9,7 @@
 #include "embedded/DefaultFont.h"
 #include "font.h"
 #include "glyph_atlas.h"
+#include "moengine/assets/original_file.h"
 #include "moengine/core/check.h"
 #include "moengine/ui/components.h"
 #include "text_layout.h"
@@ -197,8 +198,10 @@ class Ui::Impl {
   }
 
   StatusOr<std::unique_ptr<const Font>> Load(const AssetId& id) const {
-    MO_ASSIGN_OR_RETURN(std::string file, options_.load_asset(id));
-    return Font::Open(std::move(file));
+    MO_ASSIGN_OR_RETURN(const std::string file, options_.load_asset(id));
+    MO_ASSIGN_OR_RETURN(std::string source,
+                        DecodeOriginalFile(file, AssetType::kFont));
+    return Font::Open(std::move(source));
   }
 
   const Options options_;
