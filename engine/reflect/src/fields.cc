@@ -260,8 +260,10 @@ Status ReadAsset(const Json& json, const std::string& path, AssetRef* out) {
   return OkStatus();
 }
 
-Status ReadStruct(const StructInfo& info, const Json& json,
+Status ReadFields(const StructInfo& info, const Json& json,
                   const std::string& path, void* object);
+Status CheckRequired(const StructInfo& info, const Json& json,
+                     const std::string& path);
 
 // May leave `out` partly changed if it fails.
 Status ReadValue(const FieldInfo& field, const TypeInfo& type, const Json& json,
@@ -352,7 +354,8 @@ Status ReadValue(const FieldInfo& field, const TypeInfo& type, const Json& json,
     case TypeKind::kStruct: {
       // Fields that are not given get their default, not their old value.
       const StructInfo::Object fresh = type.structure->make();
-      MO_RETURN_IF_ERROR(ReadStruct(*type.structure, json, path, fresh.get()));
+      MO_RETURN_IF_ERROR(ReadFields(*type.structure, json, path, fresh.get()));
+      MO_RETURN_IF_ERROR(CheckRequired(*type.structure, json, path));
       type.structure->move_assign(out, fresh.get());
       return OkStatus();
     }
@@ -369,7 +372,7 @@ Status UnknownField(const StructInfo& info, std::string_view name,
                            DidYouMean(name, names));
 }
 
-Status ReadStruct(const StructInfo& info, const Json& json,
+Status ReadFields(const StructInfo& info, const Json& json,
                   const std::string& path, void* object) {
   if (!json.is_object()) return Invalid(path, "expected an object with fields");
   for (const auto& [name, value] : json.items()) {
@@ -377,6 +380,18 @@ Status ReadStruct(const StructInfo& info, const Json& json,
     if (!field) return UnknownField(info, name, path);
     MO_RETURN_IF_ERROR(ReadValue(*field, *field->type, value,
                                  Member(path, name), field->address(object)));
+  }
+  return OkStatus();
+}
+
+Status CheckRequired(const StructInfo& info, const Json& json,
+                     const std::string& path) {
+  for (const FieldInfo& field : info.fields) {
+    if (!field.required) continue;
+    const auto it = json.find(field.name);
+    if (it == json.end() || it->is_null()) {
+      return Invalid(path, "\"" + field.name + "\" is missing");
+    }
   }
   return OkStatus();
 }
@@ -459,9 +474,14 @@ void VisitEntityRefs(const StructInfo& info, void* object,
 Status SetFields(const StructInfo& info, const Json& values, void* object) {
   // Changes a copy, so that an error leaves the object as it was.
   const StructInfo::Object copy = info.clone(object);
-  MO_RETURN_IF_ERROR(ReadStruct(info, values, info.name, copy.get()));
+  MO_RETURN_IF_ERROR(ReadFields(info, values, info.name, copy.get()));
   info.move_assign(object, copy.get());
   return OkStatus();
+}
+
+Status ReadStruct(const StructInfo& info, const Json& values, void* object) {
+  MO_RETURN_IF_ERROR(ReadFields(info, values, info.name, object));
+  return CheckRequired(info, values, info.name);
 }
 
 Status SetField(const StructInfo& info, std::string_view field,

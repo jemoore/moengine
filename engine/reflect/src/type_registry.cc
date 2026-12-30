@@ -102,6 +102,8 @@ void SetAssetType(StructInfo& info, std::string_view type) {
   field.asset_type = type;
 }
 
+void SetRequired(StructInfo& info) { LastField(info).required = true; }
+
 }  // namespace internal
 
 TypeInfo& TypeRegistry::AddType(std::type_index type, std::string_view name) {
