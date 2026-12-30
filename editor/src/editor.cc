@@ -52,7 +52,8 @@ Editor::Editor(Options options) : options_(std::move(options)) {
   RegisterViewCommands(commands_, play_);
   RegisterScriptCommands(commands_, project_);
   RegisterAssetCommands(commands_, project_,
-                        {.allow_outside_files = options_.allow_outside_files});
+                        {.allow_outside_files = options_.allow_outside_files,
+                         .download = options_.download});
   RegisterPrefabCommands(commands_, project_);
   RegisterSettingsCommands(commands_, project_);
   RegisterTestCommands(commands_, project_, *options_.log,

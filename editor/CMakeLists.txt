@@ -16,16 +16,19 @@ moengine_add_module(
   src/environment_importer.cc
   src/gltf_importer.cc
   src/hdr_image.cc
+  src/http.cc
   src/image.cc
   src/importer.cc
   src/log_history.cc
   src/material_importer.cc
   src/mcp_server.cc
+  src/md5.cc
   src/mesh_builder.cc
   src/original_importers.cc
   src/play_commands.cc
   src/play_mode.cc
   src/play_support.cc
+  src/poly_haven.cc
   src/prefab_commands.cc
   src/project.cc
   src/project_commands.cc
@@ -60,6 +63,7 @@ moengine_add_module(
   tests/mesh_builder_test.cc
   tests/original_importers_test.cc
   tests/play_commands_test.cc
+  tests/poly_haven_test.cc
   tests/project_test.cc
   tests/test_commands_test.cc
   tests/texture_builder_test.cc

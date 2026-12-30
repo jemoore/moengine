@@ -101,7 +101,7 @@ Supports glTF 2.0 `.gltf` and `.glb`.
 
 `.hdr` files (Radiance) are decoded by our own code, because stb_image fills in black where a file was cut off. They must be twice as wide as high. The result is described in [02 §6](02-renderer.md).
 
-From M6, the editor can fetch HDRIs by Poly Haven name through their public API at a chosen resolution (default 2K), verify the published checksum, and save the file to the project with its source URL and license. This happens only on request. Tests use a small HDRI stored in the repository, never the network.
+From M6, the editor can fetch HDRIs by Poly Haven name through their public API at a chosen resolution (default 2K), verify the published checksum, and save the file to the project with its source URL and license. This happens only on request. Their API is free for any purpose, but wants a `User-Agent` with the name of the program, and a "Powered by Poly Haven" credit where it is used. The download runs the `curl` of the operating system, without a shell and with fixed arguments: only https, no redirections, limits for size and time. So the engine needs no library for TLS. Tests use a small HDRI stored in the repository, never the network.
 
 ## 5. Scene and prefab files
 

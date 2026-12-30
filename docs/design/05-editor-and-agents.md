@@ -114,7 +114,7 @@ This sequence is an acceptance test (07, M7): an agent given only the tools and 
 
 - File tools are confined to the open project and the export folder. `asset.import` may read an outside file only by explicit path, which `--no-outside-files` forbids, as well as opening other projects. A `.gltf` file brings only buffers and images from its own directory.
 - There is no tool for running shell commands.
-- The only network tool is `environment.fetch_polyhaven`. It connects only to Poly Haven and can be turned off.
+- The only network tool is `environment.fetch_polyhaven`. It connects only to Poly Haven, and `--no-network` turns it off.
 - Deleted assets go to `.moengine/trash`, and `asset.restore` brings them back.
 - A command that changes files of assets imports them at once. If that breaks an asset that worked before, it puts the files back and returns the errors.
 - Text in project files, asset names and logs is returned as data in clearly marked fields. It is not presented as instructions.
