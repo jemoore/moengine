@@ -23,7 +23,7 @@ class Selection {
   bool Contains(const EntityId& id) const;
 
   void Clear() { ids_.clear(); }
-  void Set(const EntityId& id) { ids_ = {id}; }
+  void Set(const EntityId& id) { ids_.assign(1, id); }
   void SetAll(std::vector<EntityId> ids) { ids_ = std::move(ids); }
   // Adds it, or removes it if it is there.
   void Toggle(const EntityId& id);

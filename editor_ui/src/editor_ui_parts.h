@@ -13,6 +13,7 @@
 #include "moengine/editor_ui/editor_ui.h"
 #include "ui_commands.h"
 #include "ui_context.h"
+#include "viewport_panel.h"
 
 namespace moengine {
 
@@ -22,7 +23,8 @@ struct EditorUi::Parts {
         commands(editor, std::move(options.run)),
         host({.get = std::move(options.get_clipboard),
               .set = std::move(options.set_clipboard)}),
-        console(*options.log) {}
+        console(*options.log),
+        viewport(std::move(options.find_object)) {}
 
   static const Editor& CheckedEditor(const Options& options) {
     MO_CHECK(options.editor && options.log && options.run,
@@ -43,6 +45,7 @@ struct EditorUi::Parts {
   HierarchyPanel hierarchy;
   InspectorPanel inspector;
   ConsolePanel console;
+  ViewportPanel viewport;
 };
 
 }  // namespace moengine

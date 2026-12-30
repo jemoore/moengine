@@ -3,18 +3,23 @@ moengine_add_module(
   SOURCES
   src/console_panel.cc
   src/editor_ui.cc
+  src/helper_lines.cc
   src/hierarchy_panel.cc
   src/imgui_host.cc
   src/inspector_panel.cc
   src/ui_commands.cc
   src/ui_context.cc
   src/value_editor.cc
+  src/viewport_camera.cc
+  src/viewport_panel.cc
   TESTS
   tests/editor_ui_test.cc
   tests/imgui_host_test.cc
+  tests/viewport_test.cc
   DEPENDS
   moengine::core
   moengine::editor
+  moengine::physics
   moengine::platform
   moengine::reflect
   moengine::renderer
@@ -31,4 +36,9 @@ if(MOENGINE_BUILD_TESTS)
   # For temp_dir.h.
   target_include_directories(moengine_editor_ui_tests
                              PRIVATE "${PROJECT_SOURCE_DIR}/engine/core/tests")
+  target_compile_definitions(
+    moengine_editor_ui_tests
+    PRIVATE
+      MOENGINE_SHOWCASE_DIRECTORY="${PROJECT_SOURCE_DIR}/tests/projects/feature_showcase"
+  )
 endif()
