@@ -1,0 +1,170 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Camera": {
+          "fov": 1
+        },
+        "Transform": {
+          "position": [
+            0,
+            4,
+            10
+          ],
+          "rotation": [
+            -0.156434,
+            0,
+            0,
+            0.987688
+          ]
+        }
+      },
+      "id": "042c886e-5c5e-5a51-8eee-f0c7c348c735",
+      "name": "camera",
+      "parent": null
+    },
+    {
+      "components": {
+        "DirectionalLight": {
+          "intensity": 2
+        },
+        "Transform": {
+          "rotation": [
+            -0.403058,
+            0.272532,
+            0.127084,
+            0.864361
+          ]
+        }
+      },
+      "id": "d88ef03d-c62c-57be-9de5-214cf1d83544",
+      "name": "sun",
+      "parent": null
+    },
+    {
+      "components": {
+        "Environment": {
+          "hdri": {
+            "id": "4e61a1b9-0c6e-44cc-8ab0-2ce11bc99626",
+            "path": "environments/sky.hdr"
+          }
+        }
+      },
+      "id": "b997f27c-ae54-5b8c-bcc8-3472f4623d65",
+      "name": "sky",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "offset": [
+            24,
+            24
+          ],
+          "size": 30
+        }
+      },
+      "id": "6528ce8c-aa0d-59f2-ad14-6e09cddc3812",
+      "name": "status",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.3,
+                0.6,
+                0.9,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        },
+        "Script": {
+          "scripts": [
+            {
+              "properties": {
+                "speed": 45
+              },
+              "script": {
+                "id": "b4869f54-334c-4ad7-b90e-1f37f1603861",
+                "path": "scripts/spinner.lua"
+              }
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            0,
+            1.5,
+            0
+          ],
+          "scale": [
+            2,
+            2,
+            2
+          ]
+        }
+      },
+      "id": "ee4030d2-e07c-55d4-b3c0-aec00ca9044a",
+      "name": "spinner",
+      "parent": null,
+      "tags": [
+        "decoration"
+      ]
+    },
+    {
+      "components": {
+        "Script": {
+          "scripts": [
+            {
+              "properties": {},
+              "script": {
+                "id": "9249c549-688e-4c71-811e-01318342958a",
+                "path": "scripts/math_checks.lua"
+              }
+            },
+            {
+              "properties": {},
+              "script": {
+                "id": "d3bdcc21-9be4-4af0-b8dc-0c05226a886d",
+                "path": "scripts/entity_checks.lua"
+              }
+            },
+            {
+              "properties": {},
+              "script": {
+                "id": "57caa493-f477-4f0a-9eb4-e03bf73c76cc",
+                "path": "scripts/program_checks.lua"
+              }
+            }
+          ]
+        }
+      },
+      "id": "0149863d-2218-5e67-a499-b4eef6af5535",
+      "name": "checks",
+      "parent": null
+    }
+  ],
+  "format": "moengine.scene",
+  "version": 1
+}

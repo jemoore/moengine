@@ -1,0 +1,267 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Camera": {
+          "ortho_size": 4,
+          "projection": "orthographic"
+        },
+        "Transform": {
+          "position": [
+            0,
+            0,
+            10
+          ]
+        }
+      },
+      "id": "b8ffe9a0-bfd8-5c11-9e41-1cd6dcfc2156",
+      "name": "camera",
+      "parent": null
+    },
+    {
+      "components": {
+        "Environment": {
+          "occlusion": false,
+          "sky_visible": false
+        }
+      },
+      "id": "457b754a-ccd1-56ee-867f-433c5e92adf0",
+      "name": "sky",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "offset": [
+            24,
+            24
+          ],
+          "size": 30
+        }
+      },
+      "id": "0617b071-2635-5e4e-8ec6-a2c0ea60349a",
+      "name": "status",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "anchor": "top",
+          "offset": [
+            0,
+            24
+          ],
+          "size": 40,
+          "text": "top"
+        }
+      },
+      "id": "afd38439-92d1-5c2b-9ae0-0acd0a178fb3",
+      "name": "top",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "anchor": "top_right",
+          "offset": [
+            -24,
+            24
+          ],
+          "size": 40,
+          "text": "top right"
+        }
+      },
+      "id": "74ee3bee-9c81-5491-a1c9-f0f2cff5cb98",
+      "name": "top_right",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "anchor": "left",
+          "offset": [
+            24,
+            0
+          ],
+          "size": 40,
+          "text": "left"
+        }
+      },
+      "id": "f35f4f15-5469-57b0-956b-8ca510fc56af",
+      "name": "left",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "anchor": "right",
+          "offset": [
+            -24,
+            0
+          ],
+          "size": 40,
+          "text": "right"
+        }
+      },
+      "id": "862eb150-414c-5a97-8839-f8ae6ca5e9e7",
+      "name": "right",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "anchor": "bottom_left",
+          "offset": [
+            24,
+            -24
+          ],
+          "size": 40,
+          "text": "bottom left"
+        }
+      },
+      "id": "308e66ef-45b0-5f63-9d4e-0339eba61461",
+      "name": "bottom_left",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "anchor": "bottom",
+          "offset": [
+            0,
+            -24
+          ],
+          "size": 40,
+          "text": "bottom"
+        }
+      },
+      "id": "9db10263-6636-53f0-8aee-b76c3b580f22",
+      "name": "bottom",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "anchor": "bottom_right",
+          "offset": [
+            -24,
+            -24
+          ],
+          "size": 40,
+          "text": "bottom right"
+        }
+      },
+      "id": "63deb99a-e3ce-5ce2-b364-4d9744ad4f24",
+      "name": "corner",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "color": [
+            0.6,
+            0.85,
+            1,
+            1
+          ],
+          "font": {
+            "id": "3fae2e0d-4795-45f1-91ab-eaa47eccce89",
+            "path": "fonts/RobotoCondensed-Bold.ttf"
+          },
+          "offset": [
+            0,
+            -250
+          ],
+          "size": 56,
+          "text": "Several lines,\nin the middle.\nÄÖÜ é ñ Ж Ω"
+        }
+      },
+      "id": "3a01e1ee-aa61-5b5a-8a49-5d32bb797ed3",
+      "name": "lines",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiImage": {
+          "anchor": "center",
+          "color": [
+            0.9,
+            0.4,
+            0.1,
+            1
+          ],
+          "offset": [
+            0,
+            60
+          ],
+          "size": [
+            320,
+            110
+          ]
+        }
+      },
+      "id": "ac29bd79-46ca-5a22-aa6d-151e8170aebe",
+      "name": "button",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "anchor": "center",
+          "offset": [
+            0,
+            60
+          ],
+          "text": "Click me"
+        }
+      },
+      "id": "17e00d64-c831-5c54-baca-1de5828345af",
+      "name": "button text",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiImage": {
+          "anchor": "center",
+          "offset": [
+            0,
+            250
+          ],
+          "size": [
+            140,
+            140
+          ],
+          "texture": {
+            "id": "8237987e-3aad-4b0b-85f1-7f1e171be6f9",
+            "path": "textures/logo.png"
+          }
+        }
+      },
+      "id": "5a4d7716-baea-5d25-b4dc-343b1c7f51ac",
+      "name": "logo",
+      "parent": null
+    },
+    {
+      "components": {
+        "Script": {
+          "scripts": [
+            {
+              "properties": {},
+              "script": {
+                "id": "f6c0d9e9-a20a-4ec5-84ef-82b46421da67",
+                "path": "scripts/ui_checks.lua"
+              }
+            }
+          ]
+        }
+      },
+      "id": "1f5ec876-980d-5027-94eb-4ba42a43a008",
+      "name": "checks",
+      "parent": null
+    }
+  ],
+  "format": "moengine.scene",
+  "version": 1
+}

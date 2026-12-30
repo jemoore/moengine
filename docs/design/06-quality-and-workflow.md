@@ -38,23 +38,22 @@ scenes/
   hub.scene.json        links to all areas
   rendering.scene.json  material grid, every light type, shadows, SSAO, HDRI, transparency
   physics.scene.json    each body type and collider, layers, triggers, character, queries
-  audio.scene.json      spatial, streaming, buses
+  audio.scene.json      spatial sounds, each file format, buses
   scripting.scene.json  calls every Lua function
   prefabs.scene.json    nesting, overrides, spawn and destroy
   ui.scene.json         text, images, anchors, clicks
 ```
 
-Each area has Lua checks that report pass or fail on screen and to the test runner. The same scenes serve for viewing by eye and for automation.
+Each area has Lua checks that report pass or fail on screen and to the test. The same scenes serve for viewing by eye and for automation: `moengine_play` runs them in a window, and `FeatureShowcasePlayTest` plays the whole game, from area to area, at several frame rates. Where an area asks the player for a key or a click, the test does it. Golden images show the menu, the rendering area and the UI.
 
-**Completeness is enforced.** The registries know every component, field, Lua function and callback. While the showcase runs, each use is recorded. The test fails and lists anything that was not used:
+**Completeness is enforced.** The registries know every component, field, Lua function and callback. The test fails and lists every field that no scene or prefab sets, and every function, property, constant and callback without a check that passed under its name:
 
 ```
-Not exercised by feature_showcase:
-  component field  SpotLight.inner_angle
-  lua function     Physics.sphere_cast
+Actual: { "Physics.sphere_cast" }
+Add checks to the feature showcase.
 ```
 
-Using something is not the same as checking it, so each Lua function also needs an assertion registered under its name.
+What scripts cannot see, such as the title of the window, is checked by the test itself.
 
 ## 4. Continuous integration
 

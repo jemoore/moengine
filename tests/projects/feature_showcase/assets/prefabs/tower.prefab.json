@@ -1,0 +1,69 @@
+{
+  "entities": [
+    {
+      "components": {},
+      "id": "6c7a34e7-cf3f-5c73-9761-6fbd21c87e84",
+      "name": "tower",
+      "parent": null,
+      "tags": [
+        "building"
+      ]
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0.5,
+            0
+          ]
+        }
+      },
+      "id": "697698b8-0936-5dd3-a534-f154c86235f0",
+      "name": "crate 1",
+      "parent": "6c7a34e7-cf3f-5c73-9761-6fbd21c87e84",
+      "prefab": {
+        "id": "8d2f421c-c4a7-4a7c-a23b-b94c73b8859e",
+        "path": "prefabs/crate.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            1.5,
+            0
+          ]
+        }
+      },
+      "id": "894e0867-db27-5aea-bad5-f4a70c1857eb",
+      "name": "crate 2",
+      "parent": "6c7a34e7-cf3f-5c73-9761-6fbd21c87e84",
+      "prefab": {
+        "id": "8d2f421c-c4a7-4a7c-a23b-b94c73b8859e",
+        "path": "prefabs/crate.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            2.5,
+            0
+          ]
+        }
+      },
+      "id": "bcf58dfa-13bf-57ae-9e6c-7164bb98aabc",
+      "name": "crate 3",
+      "parent": "6c7a34e7-cf3f-5c73-9761-6fbd21c87e84",
+      "prefab": {
+        "id": "8d2f421c-c4a7-4a7c-a23b-b94c73b8859e",
+        "path": "prefabs/crate.prefab.json"
+      }
+    }
+  ],
+  "format": "moengine.prefab",
+  "version": 1
+}

@@ -11,6 +11,7 @@ moengine_add_module(
   src/script_component.cc
   src/script_json.cc
   src/script_property.cc
+  src/script_reference.cc
   src/script_runner.cc
   src/script_timers.cc
   src/script_value.cc

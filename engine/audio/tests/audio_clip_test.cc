@@ -1,11 +1,13 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <string>
 
 #include "clips.h"
 #include "moengine/audio/audio_info.h"
 #include "moengine/core/file_system.h"
+#include "moengine/core/job_system.h"
 
 namespace moengine {
 namespace {
@@ -27,6 +29,20 @@ TEST(CheckAudioFileTest, ReadsAllFormats) {
     EXPECT_EQ(info->sample_rate, 44'100) << name;
     // Lossy formats can only have blocks of a certain size.
     EXPECT_NEAR(info->seconds, 0.5, 0.06) << name;
+  }
+}
+
+// The thread sanitizer finds decoders that share data.
+TEST(CheckAudioFileTest, ReadsSeveralFilesAtTheSameTime) {
+  JobSystem jobs(4);
+  for (const std::string name :
+       {"tone.wav", "tone.flac", "tone.mp3", "tone.ogg"}) {
+    const std::string file = ReadClip(name);
+    jobs.ParallelFor(32, 1, [&](size_t begin, size_t end) {
+      for (size_t i = begin; i < end; ++i) {
+        EXPECT_EQ(CheckAudioFile(file).status(), OkStatus()) << name;
+      }
+    });
   }
 }
 

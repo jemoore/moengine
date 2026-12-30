@@ -179,12 +179,69 @@ FetchContent_MakeAvailable(roboto)
 # it finds stb_vorbis.
 moengine_declare_dependency(miniaudio SOURCE_SUBDIR none)
 FetchContent_MakeAvailable(miniaudio)
+# stb_vorbis fills a table for checksums whenever a file is opened, which is a race
+# between threads. Compile a copy without the table. Checksums are only needed for
+# seeking, so it does not matter that this takes a little longer.
+file(READ "${stb_SOURCE_DIR}/stb_vorbis.c" source)
+string(REPLACE "   crc32_init(); // always" "   // always" fixed "${source}")
+string(
+  REPLACE
+    "   return (crc << 8) ^ crc_table[byte ^ (crc >> 24)];"
+    "   int i;
+   crc ^= (uint32) byte << 24;
+   for (i=0; i < 8; ++i)
+      crc = (crc << 1) ^ (crc >= (1U<<31) ? CRC32_POLY : 0);
+   return crc;"
+    fixed
+    "${fixed}")
+string(
+  REGEX
+  REPLACE "static uint32 crc_table.*static __forceinline uint32 crc32_update"
+          "static __forceinline uint32 crc32_update" fixed "${fixed}")
+if(fixed MATCHES "crc_table|crc32_init" OR NOT fixed MATCHES "crc \\^= ")
+  message(FATAL_ERROR "stb_vorbis has changed. Is this fix still needed?")
+endif()
+file(
+  CONFIGURE
+  OUTPUT "${PROJECT_BINARY_DIR}/audio_fixed/stb_vorbis_fixed.c"
+  CONTENT "/* Changed by moengine: see cmake/Dependencies.cmake. */\n@fixed@"
+  @ONLY)
+# Its FLAC decoder looks up what the processor can do whenever a file is opened,
+# with the same problem. Compile a copy that does it once, behind a lock, and that
+# does not hide this code from the thread sanitizer.
+file(READ "${miniaudio_SOURCE_DIR}/miniaudio.h" source)
+string(
+  REPLACE
+    "    ma_dr_flac__init_cpu_caps();"
+    "    {
+        static ma_spinlock lock = 0;
+        static ma_bool32 isDone = MA_FALSE;
+        ma_spinlock_lock(&lock);
+        if (!isDone) {
+            ma_dr_flac__init_cpu_caps();
+            isDone = MA_TRUE;
+        }
+        ma_spinlock_unlock(&lock);
+    }"
+    fixed
+    "${source}")
+string(REPLACE "MA_DR_FLAC_NO_THREAD_SANITIZE __attribute__((no_sanitize(\"thread\")))"
+               "MA_DR_FLAC_NO_THREAD_SANITIZE" checked "${fixed}")
+if(fixed STREQUAL source OR checked STREQUAL fixed)
+  message(FATAL_ERROR "miniaudio has changed. Is this fix still needed?")
+endif()
+file(
+  CONFIGURE
+  OUTPUT "${PROJECT_BINARY_DIR}/audio_fixed/miniaudio_fixed.h"
+  CONTENT "/* Changed by moengine: see cmake/Dependencies.cmake. */\n@checked@"
+  @ONLY)
 add_library(miniaudio STATIC EXCLUDE_FROM_ALL
             "${CMAKE_CURRENT_LIST_DIR}/miniaudio.c")
 target_include_directories(miniaudio SYSTEM PUBLIC "${miniaudio_SOURCE_DIR}")
 target_compile_definitions(miniaudio PUBLIC MA_NO_ENCODING MA_NO_GENERATION
                                             MA_NO_RESOURCE_MANAGER)
-target_link_libraries(miniaudio PRIVATE stb)
+target_include_directories(miniaudio
+                           PRIVATE "${PROJECT_BINARY_DIR}/audio_fixed")
 # Damaged files make the decoders exceed the range of signed numbers in many
 # places. This makes that wrap around instead of being undefined. MSVC always does.
 if(NOT MSVC)

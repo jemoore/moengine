@@ -1,0 +1,66 @@
+{
+  "entities": [
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.9,
+                0.25,
+                0.15,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        },
+        "RigidBody": {},
+        "Script": {
+          "scripts": [
+            {
+              "properties": {
+                "label": "ball"
+              },
+              "script": {
+                "id": "0a1e07d5-8835-44c6-848b-16538285eba8",
+                "path": "scripts/probe.lua"
+              }
+            }
+          ]
+        },
+        "SphereCollider": {
+          "restitution": 0.4
+        },
+        "Transform": {
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        }
+      },
+      "id": "0c368194-6937-5b3b-aac2-a37019e70009",
+      "name": "ball",
+      "parent": null
+    }
+  ],
+  "format": "moengine.prefab",
+  "version": 1
+}

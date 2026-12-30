@@ -4,6 +4,7 @@ moengine_add_module(
   src/asset_meta.cc
   src/asset_pipeline.cc
   src/asset_watcher.cc
+  src/engine_importers.cc
   src/environment_builder.cc
   src/environment_importer.cc
   src/gltf_importer.cc
@@ -20,6 +21,7 @@ moengine_add_module(
   tests/asset_pipeline_test.cc
   tests/asset_watcher_test.cc
   tests/environment_test.cc
+  tests/feature_showcase_test.cc
   tests/gltf_importer_test.cc
   tests/gltf_samples_picture_test.cc
   tests/gltf_samples_test.cc
@@ -47,8 +49,14 @@ moengine_add_module(
   stb)
 
 if(MOENGINE_BUILD_TESTS)
+  add_executable(moengine_play tests/play_main.cc)
+  target_link_libraries(
+    moengine_play PRIVATE moengine::editor moengine::runtime
+                          moengine_renderer_test_support moengine_options)
+
   target_link_libraries(moengine_editor_tests
-                        PRIVATE stb moengine_renderer_test_support)
+                        PRIVATE moengine::runtime stb
+                                moengine_renderer_test_support)
   # For temp_dir.h.
   target_include_directories(moengine_editor_tests
                              PRIVATE "${PROJECT_SOURCE_DIR}/engine/core/tests")
@@ -56,6 +64,7 @@ if(MOENGINE_BUILD_TESTS)
     moengine_editor_tests
     PRIVATE
       MOENGINE_GLTF_SAMPLES_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/tests/gltf_samples"
+      MOENGINE_SHOWCASE_DIRECTORY="${PROJECT_SOURCE_DIR}/tests/projects/feature_showcase"
       MOENGINE_CLIPS_DIRECTORY="${PROJECT_SOURCE_DIR}/engine/audio/tests/clips"
       MOENGINE_FONTS_DIRECTORY="${roboto_SOURCE_DIR}"
   )

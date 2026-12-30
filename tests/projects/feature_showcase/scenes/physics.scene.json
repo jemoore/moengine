@@ -1,0 +1,756 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Camera": {
+          "fov": 1
+        },
+        "Transform": {
+          "position": [
+            3,
+            7,
+            16
+          ],
+          "rotation": [
+            -0.190809,
+            0,
+            0,
+            0.981627
+          ]
+        }
+      },
+      "id": "3a43fd4c-360f-5d58-9e05-c8315827bd40",
+      "name": "camera",
+      "parent": null
+    },
+    {
+      "components": {
+        "DirectionalLight": {
+          "intensity": 2
+        },
+        "Transform": {
+          "rotation": [
+            -0.403058,
+            0.272532,
+            0.127084,
+            0.864361
+          ]
+        }
+      },
+      "id": "e49c5683-2dee-5870-807f-e0413790e34f",
+      "name": "sun",
+      "parent": null
+    },
+    {
+      "components": {
+        "Environment": {
+          "hdri": {
+            "id": "4e61a1b9-0c6e-44cc-8ab0-2ce11bc99626",
+            "path": "environments/sky.hdr"
+          }
+        }
+      },
+      "id": "26f6e3cf-56c7-57ef-ae32-39e7991fd358",
+      "name": "sky",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "offset": [
+            24,
+            24
+          ],
+          "size": 30
+        }
+      },
+      "id": "b17b801a-165d-5d4e-96d2-c359bb6ac036",
+      "name": "status",
+      "parent": null
+    },
+    {
+      "components": {
+        "BoxCollider": {
+          "friction": 0.6
+        },
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "956f56fe-9dee-4b39-9177-a87c8535fc01",
+              "path": "materials/floor.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            0,
+            -0.5,
+            0
+          ],
+          "scale": [
+            30,
+            1,
+            20
+          ]
+        }
+      },
+      "id": "b88a7a60-032b-5c86-bb39-dbd1c9f95379",
+      "name": "ground",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.9,
+                0.25,
+                0.15,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        },
+        "RigidBody": {
+          "angular_damping": 0,
+          "continuous": true,
+          "gravity_scale": 1.5,
+          "linear_damping": 0,
+          "mass": 3
+        },
+        "Script": {
+          "scripts": [
+            {
+              "properties": {
+                "label": "ball"
+              },
+              "script": {
+                "id": "0a1e07d5-8835-44c6-848b-16538285eba8",
+                "path": "scripts/probe.lua"
+              }
+            }
+          ]
+        },
+        "SphereCollider": {
+          "friction": 0.4
+        },
+        "Transform": {
+          "position": [
+            0,
+            3,
+            0
+          ]
+        }
+      },
+      "id": "c91952c0-a58e-5fc2-ae99-a96ae0da8e0e",
+      "name": "ball",
+      "parent": null
+    },
+    {
+      "components": {
+        "BoxCollider": {
+          "is_trigger": true,
+          "size": [
+            2,
+            1.5,
+            2
+          ]
+        },
+        "Transform": {
+          "position": [
+            0,
+            0.75,
+            0
+          ]
+        }
+      },
+      "id": "0627a9e5-679a-595b-8666-c18a76c35f58",
+      "name": "zone",
+      "parent": null
+    },
+    {
+      "components": {
+        "BoxCollider": {},
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.2,
+                0.5,
+                0.9,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        },
+        "RigidBody": {
+          "angular_damping": 0,
+          "gravity_scale": 0,
+          "linear_damping": 0,
+          "mass": 2
+        },
+        "Transform": {
+          "position": [
+            -4,
+            3,
+            0
+          ]
+        }
+      },
+      "id": "dfeb99f0-ffbd-5817-8d36-a50afdd2609a",
+      "name": "floating",
+      "parent": null
+    },
+    {
+      "components": {
+        "BoxCollider": {
+          "size": [
+            2,
+            0.2,
+            2
+          ]
+        },
+        "RigidBody": {
+          "type": "kinematic"
+        },
+        "Transform": {
+          "position": [
+            8,
+            0.3,
+            0
+          ]
+        }
+      },
+      "id": "88f8f360-688b-55a2-85ba-ff2c376249e7",
+      "name": "lift",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.5,
+                0.8,
+                0.3,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        },
+        "Transform": {
+          "scale": [
+            2,
+            0.2,
+            2
+          ]
+        }
+      },
+      "id": "1aebeb08-52f7-59a9-b5c3-c00513fb939a",
+      "name": "lift plate",
+      "parent": "88f8f360-688b-55a2-85ba-ff2c376249e7"
+    },
+    {
+      "components": {
+        "BoxCollider": {
+          "layer": "ghost"
+        },
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.8,
+                0.8,
+                0.9,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        },
+        "RigidBody": {
+          "lock_position": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "lock_rotation": {
+            "x": true,
+            "y": true,
+            "z": true
+          }
+        },
+        "Transform": {
+          "position": [
+            4,
+            3,
+            0
+          ]
+        }
+      },
+      "id": "212aa9d5-43d7-550b-bfc1-8e22f84d9ca6",
+      "name": "ghost",
+      "parent": null
+    },
+    {
+      "components": {
+        "CapsuleCollider": {},
+        "RigidBody": {
+          "lock_position": {
+            "x": false,
+            "y": true,
+            "z": false
+          }
+        },
+        "Transform": {
+          "position": [
+            -7,
+            0.6,
+            2
+          ]
+        }
+      },
+      "id": "8e9f4d69-32e4-56ba-a229-9fda2e641f37",
+      "name": "on a rail",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshCollider": {
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          }
+        },
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.4,
+                0.4,
+                0.4,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        },
+        "RigidBody": {
+          "type": "static"
+        },
+        "Transform": {
+          "position": [
+            -10,
+            1,
+            -3
+          ]
+        }
+      },
+      "id": "6d8b4c0a-fc3b-5c13-81e9-5452effaadf9",
+      "name": "static wall",
+      "parent": null
+    },
+    {
+      "components": {
+        "CharacterController": {
+          "height": 1.6,
+          "layer": "gallery",
+          "max_slope": 0.7,
+          "offset": [
+            0,
+            0.1,
+            0
+          ],
+          "push_force": 300,
+          "radius": 0.35,
+          "step_height": 0.4
+        },
+        "Transform": {
+          "position": [
+            12,
+            3,
+            0
+          ]
+        }
+      },
+      "id": "ca045800-c43d-5a72-a6ce-a56e78738f64",
+      "name": "hero",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.9,
+                0.8,
+                0.2,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            0,
+            0.1,
+            0
+          ],
+          "scale": [
+            0.7,
+            1.6,
+            0.7
+          ]
+        }
+      },
+      "id": "a137f64e-9d5f-57c5-8322-c39d924f1e33",
+      "name": "hero body",
+      "parent": "ca045800-c43d-5a72-a6ce-a56e78738f64"
+    },
+    {
+      "components": {
+        "BoxCollider": {},
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.5,
+                0.5,
+                0.6,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            12,
+            0.1,
+            2.5
+          ],
+          "scale": [
+            3,
+            0.2,
+            3
+          ]
+        }
+      },
+      "id": "299de050-1931-5975-ab8f-63ec2798b946",
+      "name": "step",
+      "parent": null
+    },
+    {
+      "components": {
+        "BoxCollider": {
+          "size": [
+            10,
+            2,
+            10
+          ]
+        },
+        "Transform": {
+          "position": [
+            -20,
+            0,
+            0
+          ]
+        }
+      },
+      "id": "98e38702-4430-527b-a94f-2d569289d099",
+      "name": "query floor",
+      "parent": null
+    },
+    {
+      "components": {
+        "SphereCollider": {
+          "radius": 1
+        },
+        "Transform": {
+          "position": [
+            -20,
+            5,
+            0
+          ]
+        }
+      },
+      "id": "84b46781-ef76-5088-beed-ce1c6118ccce",
+      "name": "query sphere",
+      "parent": null
+    },
+    {
+      "components": {
+        "SphereCollider": {
+          "is_trigger": true,
+          "radius": 1
+        },
+        "Transform": {
+          "position": [
+            -20,
+            8,
+            0
+          ]
+        }
+      },
+      "id": "df2d0d58-9575-5730-bd2e-16561109b5a3",
+      "name": "query trigger",
+      "parent": null
+    },
+    {
+      "components": {
+        "BoxCollider": {
+          "friction": 0.9,
+          "is_trigger": true,
+          "layer": "gallery",
+          "offset": [
+            0,
+            0.1,
+            0
+          ],
+          "restitution": 0.2,
+          "size": [
+            1,
+            2,
+            1
+          ]
+        },
+        "Transform": {
+          "position": [
+            20,
+            0,
+            0
+          ]
+        }
+      },
+      "id": "cc4f7907-753b-5c07-9412-df83b830d889",
+      "name": "gallery box",
+      "parent": null
+    },
+    {
+      "components": {
+        "SphereCollider": {
+          "friction": 0.9,
+          "is_trigger": true,
+          "layer": "gallery",
+          "offset": [
+            0,
+            0.1,
+            0
+          ],
+          "radius": 0.7,
+          "restitution": 0.2
+        },
+        "Transform": {
+          "position": [
+            24,
+            0,
+            0
+          ]
+        }
+      },
+      "id": "e15cd0b7-3d06-5d6a-9a02-75c006c4f86f",
+      "name": "gallery sphere",
+      "parent": null
+    },
+    {
+      "components": {
+        "CapsuleCollider": {
+          "friction": 0.9,
+          "height": 2.5,
+          "is_trigger": true,
+          "layer": "gallery",
+          "offset": [
+            0,
+            0.1,
+            0
+          ],
+          "radius": 0.4,
+          "restitution": 0.2
+        },
+        "Transform": {
+          "position": [
+            28,
+            0,
+            0
+          ]
+        }
+      },
+      "id": "1e283cf3-b5ea-5b71-9481-119741301913",
+      "name": "gallery capsule",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshCollider": {
+          "convex": true,
+          "friction": 0.9,
+          "is_trigger": true,
+          "layer": "gallery",
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          },
+          "offset": [
+            0,
+            0.1,
+            0
+          ],
+          "restitution": 0.2
+        },
+        "Transform": {
+          "position": [
+            32,
+            0,
+            0
+          ]
+        }
+      },
+      "id": "23b3dd20-41c2-5e81-8ccc-21c5d45116ae",
+      "name": "gallery mesh",
+      "parent": null
+    },
+    {
+      "components": {
+        "Script": {
+          "scripts": [
+            {
+              "properties": {},
+              "script": {
+                "id": "e7caf43e-d20a-4e51-83fd-3b8bb20dd6ea",
+                "path": "scripts/physics_checks.lua"
+              }
+            }
+          ]
+        }
+      },
+      "id": "cb8821da-0d10-5f23-b438-b5043e65f6cd",
+      "name": "checks",
+      "parent": null
+    }
+  ],
+  "format": "moengine.scene",
+  "version": 1
+}

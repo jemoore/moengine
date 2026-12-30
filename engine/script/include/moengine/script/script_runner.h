@@ -51,6 +51,8 @@ class ScriptRunner {
   // To add functions for scripts, before the first call of anything below. Has
   // those for math, scenes and timers from the start.
   FunctionRegistry& functions();
+  // At any time.
+  const FunctionRegistry& functions() const;
 
   // Ends all scripts, while the scene before still exists, and continues with
   // another one. The modules of the scripts keep their data.

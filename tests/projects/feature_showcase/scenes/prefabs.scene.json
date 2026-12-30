@@ -1,0 +1,159 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Camera": {
+          "fov": 1
+        },
+        "Transform": {
+          "position": [
+            0,
+            4,
+            10
+          ],
+          "rotation": [
+            -0.156434,
+            0,
+            0,
+            0.987688
+          ]
+        }
+      },
+      "id": "6b4fd218-987a-57b9-be45-cd688a5861d8",
+      "name": "camera",
+      "parent": null
+    },
+    {
+      "components": {
+        "DirectionalLight": {
+          "intensity": 2
+        },
+        "Transform": {
+          "rotation": [
+            -0.403058,
+            0.272532,
+            0.127084,
+            0.864361
+          ]
+        }
+      },
+      "id": "0690409b-ac5d-55f4-b434-350d8ff5ef1f",
+      "name": "sun",
+      "parent": null
+    },
+    {
+      "components": {
+        "Environment": {
+          "hdri": {
+            "id": "4e61a1b9-0c6e-44cc-8ab0-2ce11bc99626",
+            "path": "environments/sky.hdr"
+          }
+        }
+      },
+      "id": "5bf69def-4238-5019-ae87-abb6bbdbdb37",
+      "name": "sky",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "offset": [
+            24,
+            24
+          ],
+          "size": 30
+        }
+      },
+      "id": "42c4fe4c-0b97-5d43-b254-3d21abc4b5fd",
+      "name": "status",
+      "parent": null
+    },
+    {
+      "components": {
+        "BoxCollider": {},
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "956f56fe-9dee-4b39-9177-a87c8535fc01",
+              "path": "materials/floor.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            0,
+            -0.5,
+            0
+          ],
+          "scale": [
+            20,
+            1,
+            20
+          ]
+        }
+      },
+      "id": "05a404e3-329a-5e08-99e2-44af0ff3a667",
+      "name": "ground",
+      "parent": null
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            -4,
+            0,
+            0
+          ]
+        }
+      },
+      "id": "1955a56e-1e79-587a-986d-58fb4926c924",
+      "name": "tower",
+      "overrides": {
+        "bcf58dfa-13bf-57ae-9e6c-7164bb98aabc": {
+          "components": {
+            "Transform": {
+              "rotation": [
+                0,
+                0.258819,
+                0,
+                0.965926
+              ]
+            }
+          }
+        }
+      },
+      "parent": null,
+      "prefab": {
+        "id": "63839d9e-4f20-4eae-b569-118bc8220527",
+        "path": "prefabs/tower.prefab.json"
+      },
+      "removed": [
+        "894e0867-db27-5aea-bad5-f4a70c1857eb"
+      ]
+    },
+    {
+      "components": {
+        "Script": {
+          "scripts": [
+            {
+              "properties": {},
+              "script": {
+                "id": "dc648b69-82d2-4aab-a808-8f6860de79ce",
+                "path": "scripts/prefab_checks.lua"
+              }
+            }
+          ]
+        }
+      },
+      "id": "2798426a-cfba-5c49-9c34-75dee79600ab",
+      "name": "checks",
+      "parent": null
+    }
+  ],
+  "format": "moengine.scene",
+  "version": 1
+}

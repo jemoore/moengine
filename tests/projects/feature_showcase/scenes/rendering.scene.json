@@ -1,0 +1,979 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Camera": {
+          "exposure": 0.3,
+          "fov": 0.9,
+          "near": 0.05,
+          "priority": 5,
+          "tonemapper": "aces"
+        },
+        "Transform": {
+          "position": [
+            0,
+            4.2,
+            9
+          ],
+          "rotation": [
+            -0.173648,
+            0,
+            0,
+            0.984808
+          ]
+        }
+      },
+      "id": "2d7f2ba0-39ab-5661-b3d2-b44f4703d703",
+      "name": "camera",
+      "parent": null
+    },
+    {
+      "components": {
+        "DirectionalLight": {
+          "angular_size": 0.03,
+          "color": [
+            1,
+            0.92,
+            0.8
+          ],
+          "intensity": 2.2,
+          "shadow_bias": 1.5,
+          "shadow_distance": 40
+        },
+        "Transform": {
+          "rotation": [
+            -0.369644,
+            -0.239118,
+            -0.099046,
+            0.892399
+          ]
+        }
+      },
+      "id": "6b717bbd-7e1a-5f84-aeb2-5e199904869f",
+      "name": "sun",
+      "parent": null
+    },
+    {
+      "components": {
+        "DirectionalLight": {
+          "cast_shadows": false,
+          "color": [
+            0.6,
+            0.7,
+            1
+          ],
+          "intensity": 0.3
+        },
+        "Transform": {
+          "rotation": [
+            -0.059391,
+            0.925417,
+            0.163176,
+            0.336824
+          ]
+        }
+      },
+      "id": "3d5e3d06-4d39-5d9d-af86-3c3d97efd196",
+      "name": "second sun, without shadows",
+      "parent": null
+    },
+    {
+      "components": {
+        "Environment": {
+          "hdri": {
+            "id": "4e61a1b9-0c6e-44cc-8ab0-2ce11bc99626",
+            "path": "environments/sky.hdr"
+          },
+          "intensity": 0.8,
+          "occlusion_full_resolution": true,
+          "occlusion_radius": 0.8,
+          "occlusion_strength": 0.9,
+          "rotation": 0.6
+        }
+      },
+      "id": "0517fb35-a65e-5cfd-8cff-2ea7b5ba81ad",
+      "name": "sky",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "cast_shadows": false,
+          "materials": [
+            {
+              "id": "956f56fe-9dee-4b39-9177-a87c8535fc01",
+              "path": "materials/floor.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "0a005168-5895-810d-8971-5cc1850c0073",
+            "path": "models/shapes.gltf#mesh/Plane"
+          }
+        },
+        "Transform": {
+          "scale": [
+            16,
+            1,
+            16
+          ]
+        }
+      },
+      "id": "fb4d7b33-aaca-547c-982e-28964653335e",
+      "name": "floor",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.2,
+                0.45,
+                0.8,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": 0,
+              "normal_strength": 0.5,
+              "occlusion_strength": 0.5,
+              "roughness": 0.05
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            -3,
+            0.5,
+            -2
+          ]
+        }
+      },
+      "id": "2cd23fbb-e826-50f5-bc4e-373a16d44bae",
+      "name": "sphere 1.1",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.2,
+                0.45,
+                0.8,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": 0,
+              "normal_strength": 0.5,
+              "occlusion_strength": 0.5,
+              "roughness": 0.23
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            -1.8,
+            0.5,
+            -2
+          ]
+        }
+      },
+      "id": "940a7731-815c-5e95-bd49-77376970d956",
+      "name": "sphere 1.2",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.2,
+                0.45,
+                0.8,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": 0,
+              "normal_strength": 0.5,
+              "occlusion_strength": 0.5,
+              "roughness": 0.41
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            -0.6,
+            0.5,
+            -2
+          ]
+        }
+      },
+      "id": "68999fca-cc14-502d-8767-d8f7485d12a1",
+      "name": "sphere 1.3",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.2,
+                0.45,
+                0.8,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": 0,
+              "normal_strength": 0.5,
+              "occlusion_strength": 0.5,
+              "roughness": 0.59
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            0.6,
+            0.5,
+            -2
+          ]
+        }
+      },
+      "id": "82af9a19-b669-5ce8-8ee0-05d3f2348da8",
+      "name": "sphere 1.4",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.2,
+                0.45,
+                0.8,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": 0,
+              "normal_strength": 0.5,
+              "occlusion_strength": 0.5,
+              "roughness": 0.77
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            1.8,
+            0.5,
+            -2
+          ]
+        }
+      },
+      "id": "5d58ad13-2e85-57be-a95a-792b6fcb3164",
+      "name": "sphere 1.5",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.2,
+                0.45,
+                0.8,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": 0,
+              "normal_strength": 0.5,
+              "occlusion_strength": 0.5,
+              "roughness": 0.95
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            3,
+            0.5,
+            -2
+          ]
+        }
+      },
+      "id": "f355bbfe-797f-5c41-904a-757b42655a3f",
+      "name": "sphere 1.6",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.9,
+                0.65,
+                0.3,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": 1,
+              "normal_strength": 0.5,
+              "occlusion_strength": 0.5,
+              "roughness": 0.05
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            -3,
+            1.6,
+            -2.4
+          ]
+        }
+      },
+      "id": "55090c25-1d51-5d50-a834-d7d57360aeb6",
+      "name": "sphere 2.1",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.9,
+                0.65,
+                0.3,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": 1,
+              "normal_strength": 0.5,
+              "occlusion_strength": 0.5,
+              "roughness": 0.23
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            -1.8,
+            1.6,
+            -2.4
+          ]
+        }
+      },
+      "id": "613721e1-6ff4-5f8d-a3d3-e2c7a6dfdecd",
+      "name": "sphere 2.2",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.9,
+                0.65,
+                0.3,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": 1,
+              "normal_strength": 0.5,
+              "occlusion_strength": 0.5,
+              "roughness": 0.41
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            -0.6,
+            1.6,
+            -2.4
+          ]
+        }
+      },
+      "id": "00162c32-180a-58b1-aa04-e0f838a38302",
+      "name": "sphere 2.3",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.9,
+                0.65,
+                0.3,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": 1,
+              "normal_strength": 0.5,
+              "occlusion_strength": 0.5,
+              "roughness": 0.59
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            0.6,
+            1.6,
+            -2.4
+          ]
+        }
+      },
+      "id": "ba0f3ccf-b352-5b02-9470-9a356556588e",
+      "name": "sphere 2.4",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.9,
+                0.65,
+                0.3,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": 1,
+              "normal_strength": 0.5,
+              "occlusion_strength": 0.5,
+              "roughness": 0.77
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            1.8,
+            1.6,
+            -2.4
+          ]
+        }
+      },
+      "id": "cadebd61-b9f5-5a28-9710-6a950dad3356",
+      "name": "sphere 2.5",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.9,
+                0.65,
+                0.3,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": 1,
+              "normal_strength": 0.5,
+              "occlusion_strength": 0.5,
+              "roughness": 0.95
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            3,
+            1.6,
+            -2.4
+          ]
+        }
+      },
+      "id": "98c963c3-2737-53de-b6bb-54fae50e699a",
+      "name": "sphere 2.6",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "17b4c8b6-7014-4d33-872e-3ca6c4de997f",
+              "path": "materials/glass.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            -2.6,
+            0.75,
+            1.2
+          ],
+          "rotation": [
+            0,
+            0.21644,
+            0,
+            0.976296
+          ],
+          "scale": [
+            1.4,
+            1.4,
+            1.4
+          ]
+        }
+      },
+      "id": "0eba215a-ebc4-5d5a-a79d-fe67a2a4492f",
+      "name": "glass",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "307e09ed-88c9-8253-ae85-1894ac894714",
+            "path": "models/shapes.gltf#mesh/Sphere"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.9,
+                0.1,
+                0.1,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            -2.6,
+            0.4,
+            0.2
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            0.7
+          ]
+        }
+      },
+      "id": "96a24304-4b1d-5539-ab33-8bf3a6606618",
+      "name": "behind the glass",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "e6fc7aaa-4ab4-47b4-a24d-bb277ad2424e",
+              "path": "materials/star.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "0a005168-5895-810d-8971-5cc1850c0073",
+            "path": "models/shapes.gltf#mesh/Plane"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": 0.6,
+              "base_color": null,
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            0,
+            0.9,
+            1
+          ],
+          "rotation": [
+            0.573576,
+            0,
+            0,
+            0.819152
+          ],
+          "scale": [
+            1.6,
+            1.6,
+            1.6
+          ]
+        }
+      },
+      "id": "eb70095c-049f-5c32-a897-baadc761133f",
+      "name": "cutout",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "emissive": [
+                1,
+                0.35,
+                0.05
+              ],
+              "emissive_strength": 6,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            2.4,
+            0.4,
+            1.6
+          ],
+          "rotation": [
+            0,
+            0.173648,
+            0,
+            0.984808
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            0.7
+          ]
+        }
+      },
+      "id": "3b0ad2fd-8ead-5a9e-a7e8-f6068f728f91",
+      "name": "glowing",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          },
+          "receive_shadows": false
+        },
+        "Transform": {
+          "position": [
+            3.9,
+            0.5,
+            0.2
+          ]
+        }
+      },
+      "id": "fe4362cc-de9b-57eb-8eb4-968126cd7987",
+      "name": "without shadows on it",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          },
+          "visible": false
+        },
+        "Transform": {
+          "position": [
+            0,
+            2,
+            3
+          ],
+          "scale": [
+            3,
+            3,
+            3
+          ]
+        }
+      },
+      "id": "a0fb50aa-bc56-5005-9d78-1f4c18e82349",
+      "name": "invisible",
+      "parent": null
+    },
+    {
+      "components": {
+        "PointLight": {
+          "cast_shadows": true,
+          "color": [
+            1,
+            0.3,
+            0.2
+          ],
+          "intensity": 8,
+          "range": 6,
+          "shadow_bias": 3
+        },
+        "Transform": {
+          "position": [
+            2.6,
+            1.6,
+            0.2
+          ]
+        }
+      },
+      "id": "8959e53f-f93b-5812-8ded-f0b2a11aa56d",
+      "name": "lamp",
+      "parent": null
+    },
+    {
+      "components": {
+        "SpotLight": {
+          "cast_shadows": true,
+          "color": [
+            0.4,
+            1,
+            0.5
+          ],
+          "inner_angle": 0.25,
+          "intensity": 60,
+          "outer_angle": 0.4,
+          "range": 9,
+          "shadow_bias": 3
+        },
+        "Transform": {
+          "position": [
+            -4.5,
+            4,
+            2.5
+          ],
+          "rotation": [
+            -0.469846,
+            -0.296198,
+            -0.17101,
+            0.813798
+          ]
+        }
+      },
+      "id": "8f398699-856c-5973-95fa-c512e1677ec3",
+      "name": "spot",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "offset": [
+            24,
+            24
+          ],
+          "size": 30
+        }
+      },
+      "id": "9e8cb0eb-ea57-50e4-ad03-7e0a22d855f6",
+      "name": "status",
+      "parent": null
+    },
+    {
+      "components": {
+        "Script": {
+          "scripts": [
+            {
+              "properties": {},
+              "script": {
+                "id": "351228fd-e54d-46e3-8c6c-ecdff3bab2e0",
+                "path": "scripts/rendering_checks.lua"
+              }
+            }
+          ]
+        }
+      },
+      "id": "fc7de2b8-ba03-5a67-909f-5f04297c53fd",
+      "name": "checks",
+      "parent": null
+    }
+  ],
+  "format": "moengine.scene",
+  "version": 1
+}
