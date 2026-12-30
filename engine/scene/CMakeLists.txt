@@ -2,10 +2,12 @@ moengine_add_module(
   scene
   SOURCES
   src/component_registry.cc
+  src/entity_snapshot.cc
   src/prefab.cc
   src/scene.cc
   src/scene_file.cc
   TESTS
+  tests/entity_snapshot_test.cc
   tests/prefab_test.cc
   tests/scene_file_fuzz_test.cc
   tests/scene_file_test.cc

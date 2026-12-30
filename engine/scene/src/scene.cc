@@ -89,7 +89,7 @@ std::vector<Entity> Scene::InOrder() const {
   return result;
 }
 
-Status Scene::SetParent(Entity entity, Entity parent, Keep keep) {
+Status Scene::SetParent(Entity entity, Entity parent, Keep keep, size_t index) {
   CheckAlive(entity);
   for (Entity above = parent; above != kNullEntity; above = Parent(above)) {
     if (above == entity) {
@@ -122,6 +122,7 @@ Status Scene::SetParent(Entity entity, Entity parent, Keep keep) {
   std::erase(ChildList(node.parent), entity);
   ChildList(parent).push_back(entity);
   node.parent = parent;
+  MoveToIndex(entity, index);
   storage_.remove<MissingParent>(entity);
   ++version_;
   ++hierarchy_version_;

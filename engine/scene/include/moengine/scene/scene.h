@@ -6,6 +6,7 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <memory>
 #include <span>
@@ -35,7 +36,8 @@ struct UnknownComponent {
   Json data;
 };
 
-struct Prefab;  // See prefab.h.
+class EntitySnapshot;  // See entity_snapshot.h.
+struct Prefab;         // See prefab.h.
 
 // Marks the root of a copy of a prefab.
 struct PrefabInstance {
@@ -126,14 +128,33 @@ class Scene {
     kWorld,  // The entity stays in place, so the Transform changes.
   };
 
-  // Makes `entity` the last child of `parent`, or the last root if it is
-  // kNullEntity. Fails if it would become its own ancestor, or if no Transform
-  // can keep it in place, which happens with uneven scale above it. Also fails
-  // for parts of a prefab instance other than its root.
-  Status SetParent(Entity entity, Entity parent, Keep keep = Keep::kLocal);
+  static constexpr size_t kLast = std::numeric_limits<size_t>::max();
+
+  // Makes `entity` a child of `parent`, or a root if it is kNullEntity. It gets
+  // the position `index` among its siblings, or the last one. Fails if it would
+  // become its own ancestor, or if no Transform can keep it in place, which
+  // happens with uneven scale above it. Also fails for parts of a prefab
+  // instance other than its root.
+  Status SetParent(Entity entity, Entity parent, Keep keep = Keep::kLocal,
+                   size_t index = kLast);
+
+  // The position among the children of its parent, or among the roots.
+  size_t SiblingIndex(Entity entity) const;
 
   // Transforms from the entity's space to world space.
   const Mat4& WorldMatrix(Entity entity) const;
+
+  // ---- Copies ------------------------------------------------------------
+  // Defined in entity_snapshot.cc.
+
+  // An exact copy of an entity and everything below it.
+  EntitySnapshot Capture(Entity entity) const;
+
+  // Adds the entities of a snapshot, with their IDs. The first gets the
+  // position `index` among the children of `parent`. Fails, without adding
+  // anything, if an ID is in use or there would be too many entities.
+  StatusOr<Entity> Restore(const EntitySnapshot& snapshot, Entity parent,
+                           size_t index = kLast);
 
   // ---- Prefabs ----------------------------------------------------------
 
@@ -234,6 +255,11 @@ class Scene {
   // Null if the entity has none.
   const void* TryGetRaw(Entity entity, const StructInfo& type) const;
 
+  // Copies a component from `value`, which must be of this type, whether or not
+  // the entity has one. Removes it if `value` is null. For undo: the value is
+  // not checked, so it must come from a component.
+  void PutComponent(Entity entity, const StructInfo& type, const void* value);
+
   // By name of the type.
   using UnknownComponents = std::map<std::string, UnknownComponent>;
   const UnknownComponents& Unknown(Entity entity) const;
@@ -304,6 +330,7 @@ class Scene {
     if constexpr (std::same_as<T, Transform>) MarkWorldOutdated(entity);
   }
   void MarkWorldOutdated(Entity entity);
+  void MoveToIndex(Entity entity, size_t index);
 
   const ComponentRegistry& components_;
   internal::EntityStorage storage_;
