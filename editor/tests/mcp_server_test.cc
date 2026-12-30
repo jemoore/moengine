@@ -208,7 +208,7 @@ TEST_F(McpServerTest, ClientsNeedNoName) {
 TEST_F(McpServerTest, SpeaksOlderRevisions) {
   for (const std::string_view version : {"2025-06-18", "2025-11-25"}) {
     const Json hello = Initialize(version);
-    EXPECT_EQ(hello["protocolVersion"], version);
+    EXPECT_EQ(hello["protocolVersion"], Json(version));
     EXPECT_EQ(hello["serverInfo"]["name"], "moengine");
     EXPECT_TRUE(hello["capabilities"].contains("tools"));
     EXPECT_FALSE(hello.contains("resultType"));
