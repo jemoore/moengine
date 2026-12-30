@@ -1,0 +1,11 @@
+{
+  "alpha_mode": "blend",
+  "base_color": [
+    0.3,
+    0.6,
+    1,
+    0.35
+  ],
+  "metallic": 0,
+  "roughness": 0.05
+}

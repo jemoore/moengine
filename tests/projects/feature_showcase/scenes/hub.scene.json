@@ -1,0 +1,117 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Camera": {
+          "fov": 1
+        },
+        "Transform": {
+          "position": [
+            0,
+            0,
+            10
+          ]
+        }
+      },
+      "id": "47ee6691-51eb-58e6-910f-962594165ca7",
+      "name": "camera",
+      "parent": null
+    },
+    {
+      "components": {
+        "DirectionalLight": {
+          "intensity": 2
+        },
+        "Transform": {
+          "rotation": [
+            -0.403058,
+            0.272532,
+            0.127084,
+            0.864361
+          ]
+        }
+      },
+      "id": "cb84bfdb-78ec-5d7a-b42e-2363d5a4c7fb",
+      "name": "sun",
+      "parent": null
+    },
+    {
+      "components": {
+        "Environment": {
+          "hdri": {
+            "id": "4e61a1b9-0c6e-44cc-8ab0-2ce11bc99626",
+            "path": "environments/sky.hdr"
+          }
+        }
+      },
+      "id": "c84d9036-bbaf-592f-88bc-c7e961411b6a",
+      "name": "sky",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "top",
+          "color": [
+            1,
+            0.45,
+            0.1,
+            1
+          ],
+          "font": {
+            "id": "3fae2e0d-4795-45f1-91ab-eaa47eccce89",
+            "path": "fonts/RobotoCondensed-Bold.ttf"
+          },
+          "offset": [
+            0,
+            60
+          ],
+          "size": 120,
+          "text": "moengine"
+        }
+      },
+      "id": "9d63fbe4-065c-5301-8482-37cd7801c750",
+      "name": "title",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "anchor": "bottom",
+          "offset": [
+            0,
+            -40
+          ],
+          "size": 32,
+          "text": "Press a number or click. Q ends the game."
+        }
+      },
+      "id": "924015fa-0b88-5283-8435-8205f626674e",
+      "name": "help",
+      "parent": null
+    },
+    {
+      "components": {
+        "Script": {
+          "scripts": [
+            {
+              "properties": {
+                "scenes": "rendering physics audio scripting prefabs ui"
+              },
+              "script": {
+                "id": "5bdd02a3-64e0-48da-8002-67576e71afe9",
+                "path": "scripts/hub.lua"
+              }
+            }
+          ]
+        }
+      },
+      "id": "6ab05016-b960-5ae9-9608-6b835127a96c",
+      "name": "menu",
+      "parent": null
+    }
+  ],
+  "format": "moengine.scene",
+  "version": 1
+}

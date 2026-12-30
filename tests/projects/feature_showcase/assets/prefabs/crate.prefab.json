@@ -1,0 +1,43 @@
+{
+  "entities": [
+    {
+      "components": {
+        "BoxCollider": {},
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.6,
+                0.4,
+                0.2,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        }
+      },
+      "id": "66b1d8d2-c453-5a62-81ca-eca424f83158",
+      "name": "crate",
+      "parent": null
+    }
+  ],
+  "format": "moengine.prefab",
+  "version": 1
+}

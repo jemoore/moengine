@@ -1,0 +1,10 @@
+{
+  "base_color_texture": {
+    "texture": {
+      "id": "54d1059d-d9d4-40d9-b203-04f2ef01dc17",
+      "path": "textures/checker.png"
+    }
+  },
+  "metallic": 0,
+  "roughness": 0.8
+}

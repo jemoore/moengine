@@ -1,0 +1,204 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Camera": {
+          "fov": 1
+        },
+        "Transform": {
+          "position": [
+            0,
+            4,
+            10
+          ],
+          "rotation": [
+            -0.156434,
+            0,
+            0,
+            0.987688
+          ]
+        }
+      },
+      "id": "40204acc-9376-56f6-bde9-6ff86d6b07b7",
+      "name": "camera",
+      "parent": null
+    },
+    {
+      "components": {
+        "DirectionalLight": {
+          "intensity": 2
+        },
+        "Transform": {
+          "rotation": [
+            -0.403058,
+            0.272532,
+            0.127084,
+            0.864361
+          ]
+        }
+      },
+      "id": "d00512e3-3e89-5069-8459-7214469c2fd1",
+      "name": "sun",
+      "parent": null
+    },
+    {
+      "components": {
+        "Environment": {
+          "hdri": {
+            "id": "4e61a1b9-0c6e-44cc-8ab0-2ce11bc99626",
+            "path": "environments/sky.hdr"
+          }
+        }
+      },
+      "id": "7ab4a112-3030-5f82-a721-6e0af23af6a7",
+      "name": "sky",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "offset": [
+            24,
+            24
+          ],
+          "size": 30
+        }
+      },
+      "id": "1caceda8-071c-5113-a86a-12ac84defc3a",
+      "name": "status",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "956f56fe-9dee-4b39-9177-a87c8535fc01",
+              "path": "materials/floor.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "0a005168-5895-810d-8971-5cc1850c0073",
+            "path": "models/shapes.gltf#mesh/Plane"
+          }
+        },
+        "Transform": {
+          "scale": [
+            12,
+            1,
+            12
+          ]
+        }
+      },
+      "id": "fd0f349d-3df6-537c-85ae-9c7a405d6eab",
+      "name": "floor",
+      "parent": null
+    },
+    {
+      "components": {
+        "AudioListener": {},
+        "Transform": {
+          "position": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "id": "83cb1fe2-a82c-5f93-8987-1a9214c63c36",
+      "name": "ears",
+      "parent": null
+    },
+    {
+      "components": {
+        "AudioSource": {
+          "clip": {
+            "id": "a7f2d4b2-dabc-4464-8164-6b936985c1d3",
+            "path": "audio/tone.wav"
+          },
+          "loop": true,
+          "max_distance": 20,
+          "min_distance": 2,
+          "pitch": 1.5,
+          "play_on_start": false,
+          "volume": 0.6
+        },
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "5b581f03-4be3-477e-828c-f6e9fd13529a",
+              "path": "materials/paint.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6ffde4e8-8f20-8bf4-aa81-d38e1e94e959",
+            "path": "models/shapes.gltf#mesh/Cube"
+          },
+          "overrides": [
+            {
+              "alpha_cutoff": null,
+              "base_color": [
+                0.7,
+                0.3,
+                0.7,
+                1
+              ],
+              "emissive": null,
+              "emissive_strength": null,
+              "metallic": null,
+              "normal_strength": null,
+              "occlusion_strength": null,
+              "roughness": null
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            2,
+            0.5,
+            0
+          ]
+        }
+      },
+      "id": "2430a830-a94b-5194-bccd-614aafbd6172",
+      "name": "radio",
+      "parent": null
+    },
+    {
+      "components": {
+        "AudioSource": {
+          "bus": "music",
+          "clip": {
+            "id": "f165dedc-f051-4ce6-98c6-43dea13e4228",
+            "path": "audio/tone.ogg"
+          },
+          "spatial": false,
+          "volume": 0.2
+        }
+      },
+      "id": "9bcc75ba-725d-50c4-8f67-8b4c0a192c35",
+      "name": "music",
+      "parent": null
+    },
+    {
+      "components": {
+        "Script": {
+          "scripts": [
+            {
+              "properties": {},
+              "script": {
+                "id": "b7aa9941-c8a6-447e-9c40-7e3b560424d6",
+                "path": "scripts/audio_checks.lua"
+              }
+            }
+          ]
+        }
+      },
+      "id": "0866b26a-bd79-58c5-8716-b5f9f4efddb4",
+      "name": "checks",
+      "parent": null
+    }
+  ],
+  "format": "moengine.scene",
+  "version": 1
+}

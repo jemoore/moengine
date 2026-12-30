@@ -1,0 +1,27 @@
+{
+  "format": "moengine.project",
+  "name": "Feature showcase",
+  "version": "1.2.3",
+  "start_scene": "scenes/hub.scene.json",
+  "input": {
+    "actions": {
+      "jump": ["Space", "GamepadA"],
+      "back": ["Escape", "GamepadB"],
+      "quit": ["Q"],
+      "area1": ["1"],
+      "area2": ["2"],
+      "area3": ["3"],
+      "area4": ["4"],
+      "area5": ["5"],
+      "area6": ["6"]
+    },
+    "axes": {
+      "strafe": { "negative": ["A"], "positive": ["D"], "analog": ["GamepadLeftX"] }
+    }
+  },
+  "physics": {
+    "gravity": [0, -10, 0],
+    "layers": ["ghost", "gallery"],
+    "no_collision": [["default", "ghost"]]
+  }
+}
