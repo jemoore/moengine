@@ -203,8 +203,37 @@ if(fixed MATCHES "crc_table|crc32_init" OR NOT fixed MATCHES "crc \\^= ")
 endif()
 file(
   CONFIGURE
-  OUTPUT "${PROJECT_BINARY_DIR}/stb_vorbis_fixed/stb_vorbis_fixed.c"
+  OUTPUT "${PROJECT_BINARY_DIR}/audio_fixed/stb_vorbis_fixed.c"
   CONTENT "/* Changed by moengine: see cmake/Dependencies.cmake. */\n@fixed@"
+  @ONLY)
+# Its FLAC decoder looks up what the processor can do whenever a file is opened,
+# with the same problem. Compile a copy that does it once, behind a lock, and that
+# does not hide this code from the thread sanitizer.
+file(READ "${miniaudio_SOURCE_DIR}/miniaudio.h" source)
+string(
+  REPLACE
+    "    ma_dr_flac__init_cpu_caps();"
+    "    {
+        static ma_spinlock lock = 0;
+        static ma_bool32 isDone = MA_FALSE;
+        ma_spinlock_lock(&lock);
+        if (!isDone) {
+            ma_dr_flac__init_cpu_caps();
+            isDone = MA_TRUE;
+        }
+        ma_spinlock_unlock(&lock);
+    }"
+    fixed
+    "${source}")
+string(REPLACE "MA_DR_FLAC_NO_THREAD_SANITIZE __attribute__((no_sanitize(\"thread\")))"
+               "MA_DR_FLAC_NO_THREAD_SANITIZE" checked "${fixed}")
+if(fixed STREQUAL source OR checked STREQUAL fixed)
+  message(FATAL_ERROR "miniaudio has changed. Is this fix still needed?")
+endif()
+file(
+  CONFIGURE
+  OUTPUT "${PROJECT_BINARY_DIR}/audio_fixed/miniaudio_fixed.h"
+  CONTENT "/* Changed by moengine: see cmake/Dependencies.cmake. */\n@checked@"
   @ONLY)
 add_library(miniaudio STATIC EXCLUDE_FROM_ALL
             "${CMAKE_CURRENT_LIST_DIR}/miniaudio.c")
@@ -212,7 +241,7 @@ target_include_directories(miniaudio SYSTEM PUBLIC "${miniaudio_SOURCE_DIR}")
 target_compile_definitions(miniaudio PUBLIC MA_NO_ENCODING MA_NO_GENERATION
                                             MA_NO_RESOURCE_MANAGER)
 target_include_directories(miniaudio
-                           PRIVATE "${PROJECT_BINARY_DIR}/stb_vorbis_fixed")
+                           PRIVATE "${PROJECT_BINARY_DIR}/audio_fixed")
 # Damaged files make the decoders exceed the range of signed numbers in many
 # places. This makes that wrap around instead of being undefined. MSVC always does.
 if(NOT MSVC)

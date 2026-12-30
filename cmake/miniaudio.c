@@ -4,7 +4,7 @@
 #include "stb_vorbis_fixed.c"
 
 #define MINIAUDIO_IMPLEMENTATION
-#include "miniaudio.h"
+#include "miniaudio_fixed.h"
 
 #undef STB_VORBIS_HEADER_ONLY
 #include "stb_vorbis_fixed.c"
