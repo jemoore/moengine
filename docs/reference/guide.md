@@ -93,3 +93,43 @@ return Mover
 
 The game stands still between commands, and the same input always gives the same
 result.
+
+## Testing
+
+Tests show later that a change broke nothing. Write them with `script.write` to
+files whose names end with `_test.lua`, and run them with `test.run`:
+
+```lua
+local Tests = {}
+
+function Tests.jumping_reaches_the_ledge(t)
+  local player = Scene.find("player")
+  t:step(30)
+  t:tap("jump")
+  t:step(60)
+  t:near(player.Transform.position.y, 2, 0.1)
+end
+
+function Tests.coins_give_points(t)
+  t:load("scenes/level2")
+  t:axis("move_x", 1)
+  t:step(120)
+  t:equal(Scene.find("player"):script("player").score, 1, "the score")
+end
+
+return Tests
+```
+
+- Each test has its own game. It begins in the start scene, as it was saved, and
+  only moves on when the test says so.
+- `t:step(frames)` runs the game, for one frame by default. `t:load(scene)`
+  changes the scene.
+- `t:tap(name, frames)` holds an action or button, for one frame by default, and
+  runs one more after releasing it. `t:press(name)` and `t:release(name)` run
+  none. `t:axis(name, value)` moves an axis.
+- `t:check(condition, message)`, `t:equal(actual, expected, message)`, which also
+  compares what is in tables, and `t:near(actual, expected, tolerance, message)`
+  for numbers and vectors. `message` is optional, and the tolerance is 0.001 by
+  default.
+- `t:has_quit()` tells whether a script has ended the game.
+- A test also fails if the game logs an error.

@@ -11,6 +11,7 @@ ctest --preset debug -R FeatureShowcase                            # as a test
 
 The test plays it at several frame rates and does what the areas ask for. It
 fails if a function, callback or component field is not used here.
+`assets/tests/` has tests for the editor's command `test.run`.
 
 After writing a scene, prefab or material by hand, run the test with
 `MOENGINE_UPDATE_GOLDENS=1`. It stores the file as the editor would, and finds

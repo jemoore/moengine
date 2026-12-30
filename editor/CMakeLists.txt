@@ -25,6 +25,7 @@ moengine_add_module(
   src/original_importers.cc
   src/play_commands.cc
   src/play_mode.cc
+  src/play_support.cc
   src/prefab_commands.cc
   src/project.cc
   src/project_commands.cc
@@ -33,6 +34,7 @@ moengine_add_module(
   src/scene_edits.cc
   src/scene_queries.cc
   src/script_commands.cc
+  src/test_commands.cc
   src/texture_builder.cc
   src/texture_importer.cc
   src/view_commands.cc
@@ -59,6 +61,7 @@ moengine_add_module(
   tests/original_importers_test.cc
   tests/play_commands_test.cc
   tests/project_test.cc
+  tests/test_commands_test.cc
   tests/texture_builder_test.cc
   tests/texture_importer_test.cc
   DEPENDS

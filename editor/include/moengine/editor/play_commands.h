@@ -3,6 +3,8 @@
 #ifndef MOENGINE_EDITOR_PLAY_COMMANDS_H_
 #define MOENGINE_EDITOR_PLAY_COMMANDS_H_
 
+#include <chrono>
+#include <functional>
 #include <memory>
 
 #include "moengine/editor/command_registry.h"
@@ -28,6 +30,14 @@ void RegisterViewCommands(CommandRegistry& registry,
 // script.*
 void RegisterScriptCommands(CommandRegistry& registry,
                             const std::unique_ptr<Project>& project);
+
+// test.*. `create_play_mode` returns a new one for the project, for the games
+// of the tests. They must log to `log`. Tests that do not end within
+// `time_limit` are reported as such.
+void RegisterTestCommands(
+    CommandRegistry& registry, const std::unique_ptr<Project>& project,
+    const LogHistory& log, std::chrono::milliseconds time_limit,
+    std::function<std::unique_ptr<PlayMode>()> create_play_mode);
 
 }  // namespace moengine
 
