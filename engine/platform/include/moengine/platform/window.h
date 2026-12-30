@@ -3,7 +3,9 @@
 #ifndef MOENGINE_PLATFORM_WINDOW_H_
 #define MOENGINE_PLATFORM_WINDOW_H_
 
+#include <array>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -13,6 +15,7 @@
 #include "moengine/core/status.h"
 #include "moengine/platform/input_types.h"
 
+struct GLFWcursor;
 struct GLFWwindow;
 
 namespace moengine {
@@ -23,6 +26,18 @@ struct WindowSize {
   int width = 0;
   int height = 0;
   friend bool operator==(const WindowSize&, const WindowSize&) = default;
+};
+
+enum class CursorShape : uint8_t {
+  kArrow,
+  kText,
+  kHand,
+  kResizeAll,
+  kResizeHorizontal,
+  kResizeVertical,
+  kResizeDiagonalDown,  // From the top left to the bottom right.
+  kResizeDiagonalUp,
+  kNotAllowed,
 };
 
 // All methods must be called on the main thread.
@@ -52,6 +67,17 @@ class Window {
   // Hides the mouse pointer and lets it move without limit, for looking around.
   void SetCursorLocked(bool locked);
 
+  // Some shapes do not exist everywhere, and leave the arrow.
+  void SetCursorShape(CursorShape shape);
+
+  // Text is UTF-8. Empty if the clipboard has none.
+  std::string ClipboardText() const;
+  void SetClipboardText(const std::string& text);
+
+  // Files and directories that the user dropped on the window since the last
+  // call.
+  std::vector<std::filesystem::path> TakeDroppedFiles();
+
   void SetTitle(const std::string& title);
 
   bool ShouldClose() const;
@@ -59,6 +85,9 @@ class Window {
   // Size in pixels. Zero while minimized on some platforms.
   WindowSize FramebufferSize() const;
   bool IsMinimized() const;
+  // How many pixels something should have that has one pixel on an ordinary
+  // display, such as 2 on a Retina display.
+  float ContentScale() const;
 
   // Size in screen coordinates, which differ from pixels on scaled displays.
   void Resize(WindowSize size);
@@ -80,6 +109,10 @@ class Window {
 
   GLFWwindow* const window_;
   std::vector<InputEvent> events_;
+  std::vector<std::filesystem::path> dropped_files_;
+  CursorShape cursor_shape_ = CursorShape::kArrow;
+  // By shape, created when first needed.
+  std::array<GLFWcursor*, 9> cursors_ = {};
   const std::unique_ptr<GamepadReader> gamepads_;
   // In screen coordinates. Nothing if the next position is not comparable.
   std::optional<Vec2> last_cursor_;

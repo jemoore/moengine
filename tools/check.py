@@ -19,7 +19,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCE_DIRECTORIES = ["engine", "editor", "apps", "tests"]
+SOURCE_DIRECTORIES = ["engine", "editor", "editor_ui", "apps", "tests"]
 PRESET = "debug"
 
 

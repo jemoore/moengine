@@ -47,6 +47,7 @@ without a Vulkan 1.3 driver; set `MOENGINE_REQUIRE_GPU=1` to make that a failure
 |---|---|
 | `engine/<module>/` | `include/moengine/<module>/`, `src/`, `tests/` |
 | `editor/` | The same, for code that must not be in exported games, such as importers |
+| `editor_ui/` | The same, for the editor's window. The only place for Dear ImGui |
 | `apps/editor/` | The program `moengine-editor` |
 | `shaders/`, `engine/*/tests/shaders/` | Slang sources, embedded by `moengine_target_shaders` |
 | `tests/projects/feature_showcase/` | A game that uses and checks every feature |

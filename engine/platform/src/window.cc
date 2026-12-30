@@ -4,8 +4,14 @@
 // GLFW declares its Vulkan functions only if Vulkan comes first.
 #include <GLFW/glfw3.h>
 
+#include <algorithm>
+#include <array>
 #include <bit>
+#include <cstddef>
 #include <format>
+#include <span>
+#include <string_view>
+#include <tuple>
 #include <utility>
 
 #include "glfw_input.h"
@@ -73,6 +79,21 @@ struct Window::Callbacks {
         .delta = Vec2(static_cast<float>(x), static_cast<float>(y))});
   }
 
+  static void Text(GLFWwindow* window, unsigned int character) {
+    Of(window).events_.emplace_back(
+        TextEvent{.character = static_cast<char32_t>(character)});
+  }
+
+  static void Drop(GLFWwindow* window, int count, const char** paths) {
+    for (const char* const path :
+         std::span(paths, static_cast<size_t>(std::max(count, 0)))) {
+      // GLFW gives UTF-8 on every system.
+      const std::string_view text(path);
+      Of(window).dropped_files_.emplace_back(
+          std::u8string(text.begin(), text.end()));
+    }
+  }
+
   static void Focus(GLFWwindow* window, int focused) {
     Window& self = Of(window);
     self.last_cursor_.reset();
@@ -90,6 +111,8 @@ Window::Window(GLFWwindow* window)
   glfwSetCursorPosCallback(window_, &Callbacks::Cursor);
   glfwSetScrollCallback(window_, &Callbacks::Scroll);
   glfwSetWindowFocusCallback(window_, &Callbacks::Focus);
+  glfwSetCharCallback(window_, &Callbacks::Text);
+  glfwSetDropCallback(window_, &Callbacks::Drop);
 }
 
 StatusOr<std::unique_ptr<Window>> Window::Create(const Options& options) {
@@ -121,6 +144,9 @@ StatusOr<std::unique_ptr<Window>> Window::Create(const Options& options) {
 }
 
 Window::~Window() {
+  for (GLFWcursor* const cursor : cursors_) {
+    if (cursor) glfwDestroyCursor(cursor);
+  }
   glfwDestroyWindow(window_);
   --g_window_count;
   ReleaseGlfw();
@@ -152,6 +178,36 @@ void Window::SetCursorLocked(bool locked) {
   last_cursor_.reset();
 }
 
+void Window::SetCursorShape(CursorShape shape) {
+  if (shape == cursor_shape_) return;
+  cursor_shape_ = shape;
+  constexpr std::array kShapes = {
+      GLFW_ARROW_CURSOR,         GLFW_IBEAM_CURSOR,
+      GLFW_POINTING_HAND_CURSOR, GLFW_RESIZE_ALL_CURSOR,
+      GLFW_RESIZE_EW_CURSOR,     GLFW_RESIZE_NS_CURSOR,
+      GLFW_RESIZE_NWSE_CURSOR,   GLFW_RESIZE_NESW_CURSOR,
+      GLFW_NOT_ALLOWED_CURSOR};
+  static_assert(kShapes.size() == std::tuple_size_v<decltype(cursors_)>);
+  const auto index = static_cast<size_t>(shape);
+  if (!cursors_[index]) {
+    cursors_[index] = glfwCreateStandardCursor(kShapes[index]);
+  }
+  glfwSetCursor(window_, cursors_[index]);  // The arrow if it is null.
+}
+
+std::string Window::ClipboardText() const {
+  const char* const text = glfwGetClipboardString(window_);
+  return text ? text : "";
+}
+
+void Window::SetClipboardText(const std::string& text) {
+  glfwSetClipboardString(window_, text.c_str());
+}
+
+std::vector<std::filesystem::path> Window::TakeDroppedFiles() {
+  return std::exchange(dropped_files_, {});
+}
+
 void Window::SetTitle(const std::string& title) {
   glfwSetWindowTitle(window_, title.c_str());
 }
@@ -166,6 +222,13 @@ WindowSize Window::FramebufferSize() const {
 
 bool Window::IsMinimized() const {
   return glfwGetWindowAttrib(window_, GLFW_ICONIFIED) == GLFW_TRUE;
+}
+
+float Window::ContentScale() const {
+  float x = 1;
+  float y = 1;
+  glfwGetWindowContentScale(window_, &x, &y);
+  return std::max(x, y);
 }
 
 void Window::Resize(WindowSize size) {

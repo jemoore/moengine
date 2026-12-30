@@ -22,6 +22,7 @@ LAYERS = [
     ["script"],
     ["runtime"],
     ["editor"],
+    ["editor_ui"],
 ]
 LEVEL = {module: i for i, layer in enumerate(LAYERS) for module in layer}
 # Errors of Lua skip the destructors of C++ objects. Only these files, which
@@ -54,8 +55,9 @@ def uses_lua_wrongly(path: str, text: str) -> bool:
 def module_directories() -> dict[str, pathlib.Path]:
     engine = ROOT / "engine"
     result = {p.name: p for p in engine.iterdir() if p.is_dir()}
-    if (ROOT / "editor").is_dir():
-        result["editor"] = ROOT / "editor"
+    for name in ("editor", "editor_ui"):
+        if (ROOT / name).is_dir():
+            result[name] = ROOT / name
     return result
 
 
