@@ -21,6 +21,7 @@ moengine_add_module(
   tests/game_test.cc
   tests/project_settings_test.cc
   tests/save_data_test.cc
+  tests/script_reference_test.cc
   tests/systems_test.cc
   tests/ui_system_test.cc
   DEPENDS
@@ -42,4 +43,7 @@ if(MOENGINE_BUILD_TESTS)
   target_include_directories(
     moengine_runtime_tests PRIVATE "${PROJECT_SOURCE_DIR}/engine/core/tests"
                                    "${PROJECT_SOURCE_DIR}/engine/physics/tests")
+  target_compile_definitions(
+    moengine_runtime_tests
+    PRIVATE MOENGINE_REFERENCE_DIRECTORY="${PROJECT_SOURCE_DIR}/docs/reference")
 endif()

@@ -98,6 +98,7 @@ class ScriptRunner::Impl {
   Impl& operator=(const Impl&) = delete;
   ~Impl() = default;
 
+  const FunctionRegistry& functions() const { return functions_; }
   FunctionRegistry& functions() {
     MO_CHECK(!vm_, "add functions before scripts run");
     return functions_;
@@ -650,6 +651,9 @@ ScriptRunner::ScriptRunner(Options options)
 ScriptRunner::~ScriptRunner() = default;
 
 FunctionRegistry& ScriptRunner::functions() { return impl_->functions(); }
+const FunctionRegistry& ScriptRunner::functions() const {
+  return std::as_const(*impl_).functions();
+}
 
 void ScriptRunner::SetScene(Scene& scene) { impl_->SetScene(scene); }
 

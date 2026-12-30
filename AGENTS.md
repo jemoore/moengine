@@ -5,7 +5,8 @@ library, an editor that AI agents can control fully, and a player for exported
 games. Requirements: `requirements.md`. Design: `docs/design/README.md`.
 
 **Status:** milestone M5 (gameplay); M0 to M4 are done. `core`, `reflect`,
-`scene`, cooked files in `assets`, the main loop in `runtime`, a window and
+`scene`, cooked files in `assets`, the main loop and `Game`, which puts
+everything together, in `runtime`, a window and
 input in `platform`, the GPU device in `renderer`, rigid bodies and characters
 in `physics`, sandboxed Lua scripts in `script`, sounds in `audio`, text
 and images in front of the scene in `ui`, and the
@@ -48,6 +49,7 @@ without a Vulkan 1.3 driver; set `MOENGINE_REQUIRE_GPU=1` to make that a failure
 | `cmake/dependencies.json` | Every third-party library, pinned by hash |
 | `tools/` | Checks |
 | `docs/design/` | Design. Update it in the same change when a decision changes |
+| `docs/reference/lua.md` | Everything scripts can use. Generated; `ctest -R ScriptReference` with `MOENGINE_UPDATE_GOLDENS=1` updates it |
 | `.agents/skills/` | Step-by-step guides for common tasks |
 
 Modules include only from layers below them. `tools/check_layers.py` defines the
