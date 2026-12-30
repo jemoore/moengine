@@ -18,9 +18,6 @@
 
 namespace moengine {
 
-// Of the text in cooked prefabs, which is that of a prefab file.
-inline constexpr uint32_t kCookedPrefabVersion = 1;
-
 struct GltfSettings {
   float scale = 1;     // Of the whole prefab.
   bool lights = true;  // Whether to import lights.

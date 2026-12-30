@@ -316,4 +316,8 @@ bool Input::IsButtonDown(Button button) const {
   return buttons_.at(static_cast<size_t>(button)).IsDown(phase_);
 }
 
+bool Input::IsButtonPressed(Button button) const {
+  return buttons_.at(static_cast<size_t>(button)).IsPressed(phase_);
+}
+
 }  // namespace moengine

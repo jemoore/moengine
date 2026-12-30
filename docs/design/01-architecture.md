@@ -85,14 +85,14 @@ Every dependency must have a license that allows commercial closed-source distri
 
 ## 4. Main loop
 
-`Engine` owns the scene and a list of `System`s, such as physics and rendering. There are no singletons; dependencies are passed to constructors, so tests can create several engines in one process. Project loading is added with the assets.
+`Engine` owns the scene and a list of `System`s, such as physics and rendering. There are no singletons; dependencies are passed to constructors, so tests can create several engines in one process. `Game` puts all parts together: input, scripts, physics, audio, UI, save data and assets. The player and the editor run the same `Game`; for tests and agents it needs neither a window, a GPU nor an audio device.
 
 ```cpp
 class System {
  public:
   virtual void SceneChanged(Scene& scene);                          // At first, and with each new scene.
   virtual Status FixedUpdate(Scene& scene);                         // Each 1/60 s.
-  virtual Status Update(Scene& scene, float delta);                 // Each frame.
+  virtual Status Update(Scene& scene, const FrameTime& time);       // Each frame.
   virtual Status Present(const Scene& scene, float interpolation);  // Draws it.
 };
 
@@ -125,7 +125,9 @@ Rules:
 - `PhysicsSystem` has one `PhysicsWorld` per scene. `RenderSystem` gets a function to draw with, so tests need no GPU.
 - A button press reaches exactly one fixed step, even when a tick has none or several.
 - Time is kept as a whole number of 1/60 ns, so steps never drift, however long a game runs.
-- `Step(n)` runs n frames of one fixed step each and uses no wall-clock time. Same build, same inputs and same seed give the same state, which tests rely on. Bit-identical results *across platforms* are not promised.
+- `Time.scale` makes the game slower or faster, from 0 to 10. A fixed step always stays 1/60 s; only the number of steps per frame changes. The limit of steps per tick grows with it. Systems also get the unscaled time, which audio uses, so sounds end while a game is paused.
+- `Scene.load` reads the new scene when it is called, so mistakes are reported at that line. The scenes are swapped after the frame.
+- `Step(n)` runs n frames of one fixed step each and uses no wall-clock time. It waits for assets that load in the background, so that they are ready in the same frame each time. Random numbers in scripts come from our own generator, which is the same on all platforms. Same build, same inputs and same seed give the same state, which tests rely on. Bit-identical results *across platforms* are not promised.
 
 ## 5. Scene and entities
 

@@ -21,6 +21,7 @@
 
 #include "moengine/assets/material.h"
 #include "moengine/assets/mesh.h"
+#include "moengine/assets/original_file.h"
 #include "moengine/assets/texture.h"
 #include "moengine/editor/asset_pipeline.h"
 #include "moengine/editor/gltf_importer.h"
@@ -69,8 +70,7 @@ class GltfSamplesTest : public testing::TestWithParam<GltfSample> {
   }
 
   std::string DescribePrefab(std::string_view file) const {
-    const auto text =
-        DecodeCookedFile(file, AssetType::kPrefab, kCookedPrefabVersion);
+    const auto text = DecodeOriginalFile(file, AssetType::kPrefab);
     EXPECT_EQ(text.status(), OkStatus());
     const auto json = ParseJson(*text);
     EXPECT_EQ(json.status(), OkStatus());

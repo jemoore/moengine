@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "moengine/editor/importer.h"
+#include "moengine/scene/component_registry.h"
 
 namespace moengine {
 
@@ -40,6 +41,25 @@ class FontImporter : public Importer {
     return {".ttf", ".otf"};
   }
   StatusOr<ImportResult> Import(ImportContext& context) const override;
+};
+
+// Refuses prefabs with mistakes. Other prefabs inside it are not read, since
+// they can change later.
+class PrefabImporter : public Importer {
+ public:
+  // `components` must outlive it.
+  explicit PrefabImporter(const ComponentRegistry& components)
+      : components_(components) {}
+
+  std::string_view name() const override { return "prefab"; }
+  uint32_t version() const override { return 1; }
+  std::vector<std::string> extensions() const override {
+    return {".prefab.json"};
+  }
+  StatusOr<ImportResult> Import(ImportContext& context) const override;
+
+ private:
+  const ComponentRegistry& components_;
 };
 
 }  // namespace moengine

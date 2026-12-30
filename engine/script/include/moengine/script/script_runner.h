@@ -63,9 +63,14 @@ class ScriptRunner {
   // Once per frame. Also runs the timers.
   void Update(float delta);
 
+  // For functions that call back later. Calling the result runs `function` in
+  // the next Update, unless the script that runs now has ended by then. The
+  // result must not outlive the runner.
+  std::function<void()> CallLater(const ScriptFunction& function);
+
   // Reads a script again after its file has changed. Its instances keep their
   // data and get the new functions. If the new version has an error, returns
-  // it, and the old version stays.
+  // it, and the old version stays. For a module, does the same as ReloadAll.
   Status Reload(const AssetRef& script);
 
   // Reads all scripts and modules again, after a module has changed. Modules

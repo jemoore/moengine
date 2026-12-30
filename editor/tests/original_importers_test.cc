@@ -9,6 +9,10 @@
 #include "moengine/assets/original_file.h"
 #include "moengine/core/file_system.h"
 #include "moengine/editor/asset_pipeline.h"
+#include "moengine/scene/component_registry.h"
+#include "moengine/scene/prefab.h"
+#include "moengine/scene/scene.h"
+#include "moengine/scene/scene_file.h"
 #include "temp_dir.h"
 
 namespace moengine {
@@ -79,6 +83,29 @@ TEST_F(OriginalImportersTest, ReportMistakes) {
   EXPECT_THAT(Import(AudioImporter(), sound_, settings).message(),
               HasSubstr("settings"));
   EXPECT_THAT(Import(FontImporter(), font_, settings).message(),
+              HasSubstr("settings"));
+}
+
+TEST_F(OriginalImportersTest, ImportsPrefabs) {
+  const ComponentRegistry components;
+  const PrefabImporter importer(components);
+  Scene scene(components);
+  scene.Create("tree");
+  const std::string prefab = WritePrefab(scene).value();
+  const Json settings = Json::object();
+  ImportContext context(files_, AssetId::Random(), "tree.prefab.json", prefab,
+                        settings);
+  const auto result = importer.Import(context);
+  ASSERT_EQ(result.status(), OkStatus());
+  ASSERT_THAT(result->assets, SizeIs(1));
+  EXPECT_EQ(result->assets[0].type, AssetType::kPrefab);
+  EXPECT_EQ(*DecodeOriginalFile(result->assets[0].file, AssetType::kPrefab),
+            prefab);
+
+  EXPECT_FALSE(Import(importer, "{").ok());
+  scene.Create("second root");
+  EXPECT_FALSE(Import(importer, WriteScene(scene).value()).ok());
+  EXPECT_THAT(Import(importer, prefab, {{"scale", 1}}).message(),
               HasSubstr("settings"));
 }
 

@@ -9,6 +9,7 @@ moengine_add_module(
   src/scene_functions.cc
   src/script_classes.cc
   src/script_component.cc
+  src/script_json.cc
   src/script_property.cc
   src/script_runner.cc
   src/script_timers.cc

@@ -86,6 +86,8 @@ class Input {
   // ---- Devices ------------------------------------------------------------
 
   bool IsButtonDown(Button button) const;
+  // Whether it was pressed since the last step or frame.
+  bool IsButtonPressed(Button button) const;
   const Vec2& mouse_position() const { return mouse_position_; }
   // Since the last step or frame.
   const Vec2& mouse_delta() const { return current_[phase_].mouse_delta; }

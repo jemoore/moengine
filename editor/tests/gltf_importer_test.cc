@@ -17,6 +17,7 @@
 #include "moengine/assets/binary.h"
 #include "moengine/assets/material.h"
 #include "moengine/assets/mesh.h"
+#include "moengine/assets/original_file.h"
 #include "moengine/assets/texture.h"
 #include "moengine/editor/asset_pipeline.h"
 #include "moengine/renderer/components.h"
@@ -150,8 +151,7 @@ class GltfImporterTest : public testing::Test {
 
   std::unique_ptr<Scene> PrefabOf(
       const std::map<std::string, std::string>& files) {
-    const auto text = DecodeCookedFile(files.at(""), AssetType::kPrefab,
-                                       kCookedPrefabVersion);
+    const auto text = DecodeOriginalFile(files.at(""), AssetType::kPrefab);
     EXPECT_EQ(text.status(), OkStatus());
     auto loaded = ParseScene(
         components_,

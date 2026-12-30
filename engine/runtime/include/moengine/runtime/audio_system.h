@@ -23,7 +23,7 @@ class AudioSystem : public System {
   std::string_view name() const override { return "audio"; }
   // Stops the sounds of components. Others play on, such as music.
   void SceneChanged(Scene& scene) override;
-  Status Update(Scene& scene, float delta) override;
+  Status Update(Scene& scene, const FrameTime& time) override;
 
   // That of the current scene. Only after the system was added to an engine.
   // Another scene has another world.

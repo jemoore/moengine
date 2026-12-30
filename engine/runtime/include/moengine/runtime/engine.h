@@ -16,6 +16,21 @@
 
 namespace moengine {
 
+// How long a frame is, in seconds.
+struct FrameTime {
+  float delta = 0;       // For the game, which can be slowed down or paused.
+  float real_delta = 0;  // For everything else, such as sounds.
+};
+
+// The clock of the game, which begins with 0.
+struct GameTime {
+  double now = 0;   // Seconds. In a fixed step, when that step ends.
+  float delta = 0;  // Of the current frame or fixed step.
+  uint64_t frame = 0;
+};
+
+inline constexpr double kMaxTimeScale = 10;
+
 // A part of the engine that takes part in the main loop, such as physics.
 //
 // Return an error only for what makes it impossible to continue, such as a lost
@@ -36,9 +51,8 @@ class System {
   // Called for each step of kFixedDelta seconds.
   virtual Status FixedUpdate(Scene& /*scene*/) { return OkStatus(); }
 
-  // Called once per frame, after its fixed steps, with the seconds since the
-  // last frame.
-  virtual Status Update(Scene& /*scene*/, float /*delta*/) {
+  // Called once per frame, after its fixed steps.
+  virtual Status Update(Scene& /*scene*/, const FrameTime& /*time*/) {
     return OkStatus();
   }
 
@@ -66,21 +80,29 @@ class Engine {
   void SetScene(std::unique_ptr<Scene> scene);
 
   // Advances by the time that has really passed, and draws a frame. Runs from
-  // zero to kMaxStepsPerTick fixed steps.
+  // zero to kMaxStepsPerTick fixed steps, or more if the time scale is above 1.
   Status Tick(Duration real_delta);
 
-  // Runs `count` frames of exactly one fixed step each, as fast as possible and
-  // regardless of the real time. Each draws how things are after its step. The
-  // same start and the same calls give the
-  // same result, which tests and agents rely on.
+  // Runs `count` frames as if each took exactly as long as a fixed step,
+  // regardless of the real time. So with a time scale of 1, each has one fixed
+  // step. Each draws how things are after its steps. The same start and the
+  // same calls give the same result, which tests and agents rely on.
   Status Step(int count);
+
+  const GameTime& time() const { return time_; }
+  // How fast the game goes: 0 pauses it, but there still are frames. Limited
+  // from 0 to kMaxTimeScale, and unchanged if it is NaN. Works from the next
+  // frame on.
+  void SetTimeScale(double scale);
+  double time_scale() const { return time_scale_; }
 
   // Since the engine was created.
   uint64_t fixed_steps() const { return fixed_steps_; }
   uint64_t frames() const { return frames_; }
 
  private:
-  Status RunFrame(int fixed_steps, float delta, float interpolation);
+  Status RunFrame(const FixedClock::Advance& advance, float real_delta,
+                  float interpolation);
 
   // Calls `function` for each system, and then destroys what they queued.
   template <typename Function>
@@ -93,6 +115,8 @@ class Engine {
   std::unique_ptr<Scene> scene_;
   std::vector<std::unique_ptr<System>> systems_;
   FixedClock clock_;
+  GameTime time_;
+  double time_scale_ = 1;
   uint64_t fixed_steps_ = 0;
   uint64_t frames_ = 0;
   bool running_ = false;

@@ -64,6 +64,19 @@ TEST(FixedClockTest, DropsWhatIsTooMuch) {
   EXPECT_GT(advance.dropped, minutes(59));
 }
 
+TEST(FixedClockTest, CanGoFasterAndSlower) {
+  FixedClock clock;
+  EXPECT_EQ(clock.AddStep(0.5).steps, 0);
+  const FixedClock::Advance second = clock.AddStep(0.5);
+  EXPECT_EQ(second.steps, 1);
+  EXPECT_EQ(second.interpolation, 0);
+  EXPECT_EQ(clock.AddStep(0).steps, 0);
+  EXPECT_EQ(clock.Add(std::chrono::seconds(100), 0).steps, 0);
+  EXPECT_EQ(clock.AddStep(10).steps, 10);  // More than kMaxStepsPerTick.
+  EXPECT_EQ(clock.Add(std::chrono::milliseconds(50), 2).steps, 6);
+  EXPECT_EQ(clock.Add(std::chrono::seconds(1), 2).steps, 2 * kMaxStepsPerTick);
+}
+
 TEST(FixedClockTest, IgnoresNegativeTime) {
   FixedClock clock;
   clock.Add(milliseconds(16));

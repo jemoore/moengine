@@ -160,7 +160,7 @@ The reference in `docs/reference/lua.md` and type stubs for editor autocompletio
 | `Input` | `is_down(action)`, `is_pressed(action)`, `is_released(action)`, `axis(name)`, `is_key_down(key)`, `mouse_position()`, `mouse_delta()`, `scroll()`, `set_cursor_locked(locked)` |
 | `Audio` | `play(clip, options?)`, `set_bus_volume(bus, volume)`, `stop_all()` |
 | `AudioSource` | `play()`, `stop()`, `pause()`, `is_playing()` |
-| `Camera` | `screen_to_ray(point)`, `world_to_screen(point)` |
+| `Camera` component | `screen_to_ray(point)`, `world_to_screen(point)` |
 | `Ui` | `is_hovered(entity)`, `is_clicked(entity)`, `screen_size()` |
 | `Time` | `now()`, `delta()`, `fixed_delta()`, `scale`, `frame()` |
 | `Timer` | `after(seconds, fn)`, `every(seconds, fn)`, `cancel(id)`; cancelled when the owning entity is destroyed |
@@ -170,5 +170,7 @@ The reference in `docs/reference/lua.md` and type stubs for editor autocompletio
 | `Assets` | `exists(path)`, `preload(paths, on_done)` |
 | `App` | `quit()`, `version()`, `platform()`, `set_window_title(text)`, `set_fullscreen(on)` |
 | Math types | `Vec2`, `Vec3`, `Vec4`, `Quat`, `Color`, with operators and the usual functions |
+
+Options of the physics functions: `layers`, a list of names, `triggers` and `ignore`. A hit has `entity`, `collider`, `point`, `normal` and `distance`. Options of `Audio.play`: `volume`, `pitch`, `loop`, `bus`, `position`, `min_distance` and `max_distance`. Unknown options are errors.
 
 `Scene.spawn` options: `position`, `rotation`, `scale`, `parent`, `name`, and `properties` for script values.

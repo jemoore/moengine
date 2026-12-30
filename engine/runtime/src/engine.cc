@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <string>
 #include <utility>
 
@@ -32,19 +33,23 @@ void Engine::SetScene(std::unique_ptr<Scene> scene) {
   }
 }
 
+void Engine::SetTimeScale(double scale) {
+  if (!std::isnan(scale)) time_scale_ = std::clamp(scale, 0.0, kMaxTimeScale);
+}
+
 Status Engine::Tick(Duration real_delta) {
-  const FixedClock::Advance advance = clock_.Add(real_delta);
+  const FixedClock::Advance advance = clock_.Add(real_delta, time_scale_);
   ReportDropped(advance.dropped);
   // Limited like the fixed steps, so that both see about the same time.
   constexpr float kMaxDelta = kMaxStepsPerTick * kFixedDelta;
   const float delta = std::clamp(
       std::chrono::duration<float>(real_delta).count(), 0.0f, kMaxDelta);
-  return RunFrame(advance.steps, delta, advance.interpolation);
+  return RunFrame(advance, delta, advance.interpolation);
 }
 
 Status Engine::Step(int count) {
   for (int i = 0; i < count; ++i) {
-    MO_RETURN_IF_ERROR(RunFrame(/*fixed_steps=*/1, kFixedDelta,
+    MO_RETURN_IF_ERROR(RunFrame(clock_.AddStep(time_scale_), kFixedDelta,
                                 /*interpolation=*/1));
   }
   return OkStatus();
@@ -66,15 +71,25 @@ Status Engine::RunSystems(Function&& function) {
   return status;
 }
 
-Status Engine::RunFrame(int fixed_steps, float delta, float interpolation) {
+Status Engine::RunFrame(const FixedClock::Advance& advance, float real_delta,
+                        float interpolation) {
   MO_CHECK(!running_, "not allowed while a system runs");
-  for (int i = 0; i < fixed_steps; ++i) {
+  const FrameTime frame{.delta = real_delta * static_cast<float>(time_scale_),
+                        .real_delta = real_delta};
+  const auto seconds = [this](double steps) {
+    return (static_cast<double>(fixed_steps_) + steps) / kFixedStepsPerSecond;
+  };
+  for (int i = 0; i < advance.steps; ++i) {
+    time_ = {.now = seconds(1), .delta = kFixedDelta, .frame = frames_};
     MO_RETURN_IF_ERROR(RunSystems(
         [&](System& system) { return system.FixedUpdate(*scene_); }));
     ++fixed_steps_;
   }
+  time_ = {.now = seconds(static_cast<double>(advance.interpolation)),
+           .delta = frame.delta,
+           .frame = frames_};
   MO_RETURN_IF_ERROR(RunSystems(
-      [&](System& system) { return system.Update(*scene_, delta); }));
+      [&](System& system) { return system.Update(*scene_, frame); }));
   MO_RETURN_IF_ERROR(RunSystems(
       [&](System& system) { return system.Present(*scene_, interpolation); }));
   ++frames_;

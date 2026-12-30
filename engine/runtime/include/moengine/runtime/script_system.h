@@ -27,8 +27,8 @@ class ScriptSystem : public System {
     runner_.FixedUpdate(kFixedDelta);
     return OkStatus();
   }
-  Status Update(Scene& /*scene*/, float delta) override {
-    runner_.Update(delta);
+  Status Update(Scene& /*scene*/, const FrameTime& time) override {
+    runner_.Update(time.delta);
     return OkStatus();
   }
 
