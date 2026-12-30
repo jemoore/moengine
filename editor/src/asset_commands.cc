@@ -1,6 +1,7 @@
 #include "moengine/editor/asset_commands.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -23,6 +24,7 @@
 #include "moengine/reflect/fields.h"
 #include "moengine/reflect/json_schema.h"
 #include "moengine/scene/scene_file.h"
+#include "poly_haven.h"
 
 namespace moengine {
 namespace {
@@ -65,10 +67,19 @@ struct AssetDetails {
   std::vector<std::string> used_by;
   std::vector<AssetIssue> problems;
 };
+enum class Resolution { k1k, k2k, k4k, k8k };
+constexpr std::array kResolutionNames = {"1k", "2k", "4k", "8k"};
+
 struct AssetImportRequest {
   std::string from;
   std::string path;
   Json settings = Json::object();
+  bool overwrite = false;
+};
+struct FetchRequest {
+  std::string name;
+  Resolution resolution = Resolution::k2k;
+  std::string path;
   bool overwrite = false;
 };
 struct AssetFileResult {
@@ -562,6 +573,40 @@ StatusOr<AssetFileResult> SetMaterial(const Project& project,
   return ResultOf(project, path);
 }
 
+// "path" gets the environment, and a text file next to it tells where it is
+// from.
+StatusOr<AssetFileResult> FetchEnvironment(const Project& project,
+                                           const HttpGet& download,
+                                           EditorSession& session,
+                                           const FetchRequest& request) {
+  const std::string resolution =
+      kResolutionNames.at(static_cast<size_t>(request.resolution));
+  const std::string wanted =
+      request.path.empty()
+          ? "environments/" + request.name + "_" + resolution + ".hdr"
+          : request.path;
+  MO_ASSIGN_OR_RETURN(const std::string path, AssetFilePath(wanted));
+  if (!path.ends_with(".hdr")) {
+    return Invalid("\"" + path + "\" must end with .hdr");
+  }
+  // Before the download, which can take long.
+  MO_ASSIGN_OR_RETURN(const bool exists, project.files().Exists(path));
+  if (exists && !request.overwrite) {
+    return Status(StatusCode::kAlreadyExists,
+                  "\"" + path + "\" already exists; set overwrite");
+  }
+  MO_ASSIGN_OR_RETURN(
+      const DownloadedEnvironment environment,
+      DownloadFromPolyHaven(download, request.name, resolution));
+  const Status status = ChangeAssetFiles(
+      session, project, [&](AssetFileChange& change) -> Status {
+        MO_RETURN_IF_ERROR(change.Write(path, environment.content));
+        return change.Write(path + ".license.txt", environment.notice);
+      });
+  MO_RETURN_IF_ERROR(status);
+  return ResultOf(project, path);
+}
+
 // ---- Registration ----------------------------------------------------------
 
 constexpr const char* kAssetDoc =
@@ -774,6 +819,39 @@ void RegisterAssetCommands(CommandRegistry& registry,
                         "outside the project");
         }
         return ImportAsset(*project, session, request);
+      });
+
+  registry.types()
+      .Enum<Resolution>("Resolution")
+      .Value(kResolutionNames[0], Resolution::k1k)
+      .Value(kResolutionNames[1], Resolution::k2k)
+      .Value(kResolutionNames[2], Resolution::k4k)
+      .Value(kResolutionNames[3], Resolution::k8k);
+  registry.types()
+      .Struct<FetchRequest>("FetchRequest")
+      .Field("name", &FetchRequest::name)
+      .Doc(
+          "The last part of the address of its page on "
+          "https://polyhaven.com/hdris, such as \"kloofendal_43d_clear\".")
+      .Required()
+      .Field("resolution", &FetchRequest::resolution)
+      .Doc("Sharper ones need more memory.")
+      .Field("path", &FetchRequest::path)
+      .Doc("Where to put it. By default environments/<name>_<resolution>.hdr.")
+      .Field("overwrite", &FetchRequest::overwrite);
+  registry.Add<FetchRequest, AssetFileResult>(
+      "environment.fetch_polyhaven", CommandKind::kAction,
+      "Downloads an environment (sky and light) from Poly Haven for the "
+      "component Environment. They are free for any use (CC0). Powered by Poly "
+      "Haven.",
+      [&project, options](EditorSession& session, const FetchRequest& request)
+          -> StatusOr<AssetFileResult> {
+        if (!options.download) {
+          return Status(
+              StatusCode::kPermissionDenied,
+              "this editor was started without access to the network");
+        }
+        return FetchEnvironment(*project, options.download, session, request);
       });
 }
 

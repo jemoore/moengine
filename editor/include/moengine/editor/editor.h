@@ -16,6 +16,7 @@
 #include "moengine/core/status.h"
 #include "moengine/editor/command_registry.h"
 #include "moengine/editor/editor_session.h"
+#include "moengine/editor/http.h"
 #include "moengine/editor/log_history.h"
 #include "moengine/editor/play_mode.h"
 #include "moengine/editor/project.h"
@@ -36,6 +37,9 @@ class Editor {
     decltype(PlayMode::Options::create_renderer) create_renderer;
     // Whether commands may open other projects and import files from elsewhere.
     bool allow_outside_files = true;
+    // For environment.fetch_polyhaven, such as HttpsGet. Nothing else uses the
+    // network. Without it, nothing does.
+    HttpGet download;
     // When test.run stops. Agents often give up on a command after a minute.
     std::chrono::milliseconds test_time_limit = std::chrono::seconds(45);
   };

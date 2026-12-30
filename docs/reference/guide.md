@@ -46,6 +46,8 @@ nothing.
 - `material.create` makes a material for the component MeshRenderer.
 - `asset.import` copies a model, texture, sound, font or environment into the
   project.
+- `environment.fetch_polyhaven` downloads a sky with its light from Poly Haven,
+  for the component Environment.
 - Changes to files are not part of the undo history. `asset.restore` brings back
   what `asset.delete` has deleted.
 

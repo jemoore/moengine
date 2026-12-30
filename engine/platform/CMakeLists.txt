@@ -5,11 +5,13 @@ moengine_add_module(
   src/glfw_input.cc
   src/input.cc
   src/input_types.cc
+  src/program.cc
   src/window.cc
   TESTS
   tests/executable_test.cc
   tests/glfw_input_test.cc
   tests/input_test.cc
+  tests/program_test.cc
   DEPENDS
   moengine::core
   PRIVATE_DEPENDS
@@ -22,5 +24,8 @@ target_compile_definitions(moengine_platform PRIVATE GLFW_INCLUDE_NONE)
 if(MOENGINE_BUILD_TESTS)
   # For its constants.
   target_link_libraries(moengine_platform_tests PRIVATE glfw)
-  target_compile_definitions(moengine_platform_tests PRIVATE GLFW_INCLUDE_NONE)
+  target_compile_definitions(moengine_platform_tests PRIVATE
+    GLFW_INCLUDE_NONE
+    MOENGINE_CMAKE="${CMAKE_COMMAND}"
+    MOENGINE_ARGUMENT_SCRIPT="${CMAKE_CURRENT_SOURCE_DIR}/tests/check_argument.cmake")
 endif()

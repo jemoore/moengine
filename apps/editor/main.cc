@@ -18,6 +18,7 @@
 #include "moengine/core/log.h"
 #include "moengine/core/status.h"
 #include "moengine/editor/editor.h"
+#include "moengine/editor/http.h"
 #include "moengine/editor/log_history.h"
 #include "moengine/editor/mcp_server.h"
 #include "moengine/platform/executable.h"
@@ -37,7 +38,8 @@ constexpr std::string_view kUsage = R"(Usage:
 The project is the current directory by default, if it has a project.json.
 Otherwise, project.create and project.open are the way to get one. With
 --no-outside-files, commands cannot open other projects or import files from
-elsewhere.
+elsewhere. Only environment.fetch_polyhaven uses the network, and not with
+--no-network.
 )";
 
 struct Arguments {
@@ -48,6 +50,7 @@ struct Arguments {
   bool headless = false;
   bool mcp = false;
   bool no_outside_files = false;
+  bool no_network = false;
 };
 
 StatusOr<Arguments> ParseArguments(const std::vector<std::string>& texts) {
@@ -63,6 +66,10 @@ StatusOr<Arguments> ParseArguments(const std::vector<std::string>& texts) {
     }
     if (text == "--no-outside-files") {
       arguments.no_outside_files = true;
+      continue;
+    }
+    if (text == "--no-network") {
+      arguments.no_network = true;
       continue;
     }
     if (text == "--mcp") {
@@ -124,15 +131,17 @@ Status Run(const Arguments& arguments) {
   logger.AddSink(log);
   logger.AddSink(std::make_shared<ConsoleLogSink>());
   JobSystem jobs(JobSystem::DefaultWorkerCount());
-  Editor editor({.logger = &logger,
-                 .log = log.get(),
-                 .jobs = &jobs,
-                 .create_renderer =
-                     [](Renderer::Options options) {
-                       options.vulkan_library = VulkanLibrary();
-                       return Renderer::Create(std::move(options));
-                     },
-                 .allow_outside_files = !arguments.no_outside_files});
+  Editor editor(
+      {.logger = &logger,
+       .log = log.get(),
+       .jobs = &jobs,
+       .create_renderer =
+           [](Renderer::Options options) {
+             options.vulkan_library = VulkanLibrary();
+             return Renderer::Create(std::move(options));
+           },
+       .allow_outside_files = !arguments.no_outside_files,
+       .download = arguments.no_network ? HttpGet() : HttpGet(HttpsGet)});
   // Without a project, one can be created or opened with a command.
   std::error_code error;
   if (!arguments.project.empty()) {

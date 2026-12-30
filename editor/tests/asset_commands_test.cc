@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "md5.h"
 #include "moengine/core/json.h"
 #include "moengine/core/log.h"
 #include "moengine/core/status.h"
@@ -664,6 +665,66 @@ TEST_F(AssetCommandsTest, EveryEditOfPrefabsCanBeUndone) {
     Run("edit.redo");
     ASSERT_EQ(Text(), states[i]) << i;
   }
+}
+
+TEST_F(AssetCommandsTest, FetchesEnvironments) {
+  EXPECT_THAT(Fail("environment.fetch_polyhaven", {{"name", "sky_1"}}),
+              HasSubstr("without access to the network"));
+
+  // What Poly Haven would answer.
+  const std::string sky = *FileSystem::Open(MOENGINE_SHOWCASE_DIRECTORY)
+                               ->ReadFile("assets/environments/sky.hdr");
+  std::string content = sky;
+  std::vector<std::string> requests;
+  CommandRegistry online;
+  RegisterSceneCommands(online);
+  RegisterAssetCommands(
+      online, project_,
+      {.download = [&](const std::string& url,
+                       size_t) -> StatusOr<std::string> {
+        requests.push_back(url);
+        if (url.ends_with(".hdr")) return content;
+        const Json file = {{"hdr",
+                            {{"url", "https://dl.polyhaven.org/a.hdr"},
+                             {"size", content.size()},
+                             {"md5", Md5(content)}}}};
+        return Json{{"hdri", {{"1k", file}, {"2k", file}}}}.dump();
+      }});
+  const auto fetch = [&](const Json& parameters) {
+    return online.Run(*session_, "environment.fetch_polyhaven", parameters,
+                      "test");
+  };
+  const StatusOr<Json> fetched = fetch({{"name", "sky_1"}});
+  ASSERT_EQ(fetched.status(), OkStatus());
+  EXPECT_EQ((*fetched)["file"], "assets/environments/sky_1_2k.hdr");
+  EXPECT_EQ((*fetched)["assets"][0]["type"], "environment");
+  EXPECT_THAT((*fetched)["problems"], IsEmpty());
+  EXPECT_EQ(*project_->files().ReadFile("assets/environments/sky_1_2k.hdr"),
+            sky);
+  EXPECT_THAT(*project_->files().ReadFile(
+                  "assets/environments/sky_1_2k.hdr.license.txt"),
+              HasSubstr("CC0"));
+  EXPECT_THAT(Run("asset.list")["problems"], IsEmpty());
+
+  // Nothing is downloaded if it could not be saved.
+  requests.clear();
+  EXPECT_EQ(fetch({{"name", "sky_1"}}).status().code(),
+            StatusCode::kAlreadyExists);
+  EXPECT_FALSE(fetch({{"name", "sky_1"}, {"path", "a.png"}}).ok());
+  EXPECT_FALSE(fetch({{"name", "sky_1"}, {"path", "../a.hdr"}}).ok());
+  EXPECT_THAT(requests, IsEmpty());
+  EXPECT_EQ(fetch({{"name", "sky_1"}, {"overwrite", true}}).status(),
+            OkStatus());
+  EXPECT_EQ(
+      fetch({{"name", "sky_1"}, {"resolution", "1k"}, {"path", "night.hdr"}})
+          .status(),
+      OkStatus());
+
+  // A file that cannot be imported leaves nothing behind.
+  content = "no picture";
+  const std::vector<std::string> before = Files();
+  EXPECT_FALSE(fetch({{"name", "sky_2"}}).ok());
+  EXPECT_EQ(Files(), before);
 }
 
 }  // namespace
