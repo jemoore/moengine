@@ -52,7 +52,7 @@ The goal: "build me Tetris" works without human help. An agent has to be able to
 
 | Group | Tools |
 |---|---|
-| Learn | `engine.describe` (components, fields, Lua API, tools), `docs.search` |
+| Learn | `engine.describe` (a guide, all components, their fields), `docs.read`, `docs.search` (including the Lua API) |
 | Project | `project.create`, `project.open`, `project.save`, `project.settings.get`, `project.settings.set`, `project.validate` |
 | Scenes | `scene.state`, `scene.create`, `scene.open`, `scene.save`, `scene.tree`, `scene.query` |
 | Entities | `entity.create`, `entity.get`, `entity.update`, `entity.duplicate`, `entity.delete`, `entity.reparent` |
@@ -98,8 +98,10 @@ This sequence is an acceptance test (07, M7): an agent given only the tools and 
 | Attached | `moengine-editor --mcp-attach` | Small bridge joining an agent to an editor window that is already open, so a person can watch and work alongside |
 | One-off | `moengine-editor run <command> --json '{…}'` | Scripts and CI |
 
-- MCP is JSON-RPC 2.0, so the same dispatcher serves all three. The protocol revision is chosen when the first MCP server is built (after M3) and negotiated on connection.
-- In headless MCP mode, stdout carries only protocol messages; logs go to stderr and files.
+- MCP is JSON-RPC 2.0, so the same dispatcher serves all three. The server speaks revision 2026-07-28, in which every request stands for itself, and 2025-11-25 and 2025-06-18, which begin with a handshake. Clients of both kinds are in use.
+- A tool is a command: the same name, and schemas for its parameters and result. Mistakes in arguments are returned as results, so that the agent sees and can correct them.
+- Requests are handled one after the other, so a request cannot be cancelled once it runs. A message can have at most 64 MB.
+- In headless MCP mode, stdout carries only protocol messages. Logs go to stderr, and so does anything that a library prints.
 - The attached mode uses a Unix domain socket, or a named pipe on Windows, limited to the current user. No network port is opened.
 - When a person and an agent edit together, commands are applied in order of arrival. `entity.update` and `component.set` accept an `expected_revision`, and fail if someone else changed the entity first. The history shows who made each edit.
 

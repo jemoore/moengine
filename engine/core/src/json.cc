@@ -14,6 +14,14 @@ Status Invalid(std::string message) {
   return Status(StatusCode::kInvalidArgument, std::move(message));
 }
 
+// The library quotes the text around an error, even if it is not valid UTF-8.
+// Messages have to be, since they may end up in JSON themselves.
+Status InvalidText(const Json::exception& error) {
+  const std::string quoted =
+      Json(error.what()).dump(-1, ' ', false, Json::error_handler_t::replace);
+  return Invalid(Json::parse(quoted).get<std::string>());
+}
+
 Status TooDeep() {
   return Invalid(
       std::format("JSON is nested deeper than {} levels", kMaxJsonDepth));
@@ -57,7 +65,7 @@ class JsonBuilder {
 
   bool parse_error(size_t /*position*/, const std::string& /*token*/,
                    const Json::exception& error) {
-    return Fail(Invalid(error.what()));
+    return Fail(InvalidText(error));
   }
   // NOLINTEND(readability-identifier-naming)
 
@@ -126,7 +134,7 @@ StatusOr<Json> ParseJson(std::string_view text) {
   try {
     if (!Json::sax_parse(text, &builder)) return builder.status();
   } catch (const Json::exception& error) {
-    return Invalid(error.what());
+    return InvalidText(error);
   }
   return builder.TakeRoot();
 }

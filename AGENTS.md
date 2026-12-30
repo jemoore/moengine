@@ -9,10 +9,10 @@ games. Requirements: `requirements.md`. Design: `docs/design/README.md`.
 everything together, in `runtime`, a window and input in `platform`, the GPU
 device in `renderer`, rigid bodies and characters in `physics`, sandboxed Lua
 scripts in `script`, sounds in `audio`, text and images in front of the scene in
-`ui`, and the import cache, importers and the commands that edit scenes in
-`editor/` exist. `Renderer` draws lit scenes with soft shadows and ambient
-occlusion, and loads assets in the background. The plan and the exit criteria
-are in `docs/design/07-implementation-plan.md`.
+`ui`, and the import cache, importers, the commands that edit scenes and the MCP
+server for agents in `editor/` exist. `Renderer` draws lit scenes with soft
+shadows and ambient occlusion, and loads assets in the background. The plan and
+the exit criteria are in `docs/design/07-implementation-plan.md`.
 
 ## Commands
 
@@ -31,6 +31,7 @@ ctest --preset debug -R core.Uuid    # some tests only
 build/debug/engine/renderer/moengine_cube   # a lit cube in a window
 build/release/engine/renderer/moengine_render_benchmark   # GPU time per pass
 build/debug/editor/moengine_play tests/projects/feature_showcase   # play a project
+build/debug/apps/editor/moengine-editor --help   # run commands, or serve an agent
 python3 tools/graphics_probe.py      # full GPU check; opens a window, 10 minutes
 ```
 
@@ -46,12 +47,14 @@ without a Vulkan 1.3 driver; set `MOENGINE_REQUIRE_GPU=1` to make that a failure
 |---|---|
 | `engine/<module>/` | `include/moengine/<module>/`, `src/`, `tests/` |
 | `editor/` | The same, for code that must not be in exported games, such as importers |
+| `apps/editor/` | The program `moengine-editor` |
 | `shaders/`, `engine/*/tests/shaders/` | Slang sources, embedded by `moengine_target_shaders` |
 | `tests/projects/feature_showcase/` | A game that uses and checks every feature |
 | `cmake/dependencies.json` | Every third-party library, pinned by hash |
 | `tools/` | Checks |
 | `docs/design/` | Design. Update it in the same change when a decision changes |
 | `docs/reference/lua.md` | Everything scripts can use. Generated; `ctest -R ScriptReference` with `MOENGINE_UPDATE_GOLDENS=1` updates it |
+| `docs/reference/guide.md` | How to build a game, for agents that use the editor |
 | `.agents/skills/` | Step-by-step guides for common tasks |
 
 Modules include only from layers below them. `tools/check_layers.py` defines the

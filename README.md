@@ -2,9 +2,19 @@
 
 A 3D game engine for Windows, Linux and macOS (Apple Silicon), written in C++20.
 
-Early development: scenes, prefabs, asset import and the renderer exist so far.
-There is no editor and no scripting yet. See the [design](docs/design/README.md) and the
+Early development: games with graphics, physics, sound and Lua scripts run. The
+editor has no window yet, but AI agents can build scenes with it. See the
+[design](docs/design/README.md) and the
 [implementation plan](docs/design/07-implementation-plan.md).
+
+## Use it with an agent
+
+`moengine-editor` is a server for the Model Context Protocol. Agents start it with
+this command, in a directory with a `project.json`:
+
+```sh
+build/debug/apps/editor/moengine-editor --headless --mcp --project <directory>
+```
 
 ## Build and test
 
