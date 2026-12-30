@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <chrono>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -17,8 +16,8 @@
 #include "moengine/core/status.h"
 #include "moengine/editor/editor_session.h"
 #include "moengine/platform/input.h"
-#include "moengine/reflect/suggest.h"
 #include "moengine/scene/scene_file.h"
+#include "play_support.h"
 #include "scene_queries.h"
 
 namespace moengine {
@@ -26,8 +25,6 @@ namespace {
 
 // Of game time: one minute.
 constexpr int kMaxFrames = 3600;
-// Agents give up on a command after some time, often a minute.
-constexpr std::chrono::seconds kStepTimeLimit(45);
 constexpr size_t kLogsPerStep = 50;
 
 StatusOr<Game*> RunningGame(const PlayMode& play) {
@@ -55,16 +52,6 @@ struct LogResult {
   std::vector<LogLine> entries;
   bool has_more = false;
 };
-
-// Text from outside of our code, such as file names of the system.
-std::string ValidUtf8(const std::string& text) {
-  if (WriteJson(text, JsonStyle::kCompact).ok()) return text;
-  std::string ascii = text;
-  for (char& c : ascii) {
-    if (static_cast<unsigned char>(c) >= 0x80) c = '?';
-  }
-  return ascii;
-}
 
 LogResult ReadLog(const LogHistory& log, const LogHistory::Filter& filter,
                   size_t limit) {
@@ -212,7 +199,7 @@ StatusOr<StepResult> Report(const PlayMode& play, const LogHistory& log,
 
 StatusOr<int> Step(PlayMode& play, int frames) {
   MO_ASSIGN_OR_RETURN(const PlayMode::StepTimes times,
-                      play.Step(frames, kStepTimeLimit));
+                      play.Step(frames, kGameTimeLimit));
   return times.frames;
 }
 
@@ -376,42 +363,6 @@ struct SequenceRequest {
   std::vector<InputStep> steps;
 };
 
-// An action of the project, or a button.
-StatusOr<InputEvent> EventFor(const InputMap& map, const std::string& name,
-                              bool down) {
-  if (map.actions.contains(name)) {
-    return InputEvent(ActionEvent{.action = name, .down = down});
-  }
-  if (const StatusOr<Button> button = FindButton(name); button.ok()) {
-    return InputEvent(ButtonEvent{.button = *button, .down = down});
-  }
-  std::vector<std::string_view> names;
-  names.reserve(map.actions.size() + kButtonCount);
-  for (const auto& [action, buttons] : map.actions) names.push_back(action);
-  for (size_t i = 0; i < kButtonCount; ++i) {
-    names.push_back(ButtonName(static_cast<Button>(i)));
-  }
-  return Status(StatusCode::kNotFound, "there is no action or button \"" +
-                                           name + "\"" +
-                                           DidYouMean(name, names));
-}
-
-StatusOr<InputEvent> AxisEventFor(const InputMap& map, const std::string& axis,
-                                  const Json& value) {
-  if (!map.axes.contains(axis)) {
-    std::vector<std::string_view> names;
-    names.reserve(map.axes.size());
-    for (const auto& [name, buttons] : map.axes) names.push_back(name);
-    return Status(StatusCode::kNotFound, "the project has no axis \"" + axis +
-                                             "\"" + DidYouMean(axis, names));
-  }
-  if (!value.is_number() || std::abs(value.get<double>()) > 1) {
-    return Status(StatusCode::kInvalidArgument,
-                  "the value of an axis is a number from -1 to 1");
-  }
-  return InputEvent(AxisEvent{.axis = axis, .value = value.get<float>()});
-}
-
 Status Press(const PlayMode& play, const std::string& name, bool down) {
   MO_ASSIGN_OR_RETURN(Game* const game, RunningGame(play));
   Input& input = game->input();
@@ -478,7 +429,7 @@ StatusOr<StepResult> PlaySequence(PlayMode& play, const LogHistory& log,
           std::chrono::steady_clock::now() - begin);
       MO_ASSIGN_OR_RETURN(
           const PlayMode::StepTimes times,
-          play.Step(step.frames, std::max(kStepTimeLimit - used,
+          play.Step(step.frames, std::max(kGameTimeLimit - used,
                                           std::chrono::milliseconds::zero())));
       frames += times.frames;
       for (const InputEvent& event : step.after) {

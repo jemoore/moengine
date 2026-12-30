@@ -3,6 +3,7 @@
 #ifndef MOENGINE_EDITOR_EDITOR_H_
 #define MOENGINE_EDITOR_EDITOR_H_
 
+#include <chrono>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -35,6 +36,8 @@ class Editor {
     decltype(PlayMode::Options::create_renderer) create_renderer;
     // Whether commands may open other projects and import files from elsewhere.
     bool allow_outside_files = true;
+    // When test.run stops. Agents often give up on a command after a minute.
+    std::chrono::milliseconds test_time_limit = std::chrono::seconds(45);
   };
 
   explicit Editor(Options options);
@@ -56,6 +59,8 @@ class Editor {
   EditorSession* session() { return session_.get(); }
 
  private:
+  // For the open project.
+  std::unique_ptr<PlayMode> CreatePlayMode() const;
   // For commands that open a project: opens its first scene, too. Returns
   // warnings.
   StatusOr<std::vector<std::string>> OpenWithScene(

@@ -55,6 +55,9 @@ Editor::Editor(Options options) : options_(std::move(options)) {
                         {.allow_outside_files = options_.allow_outside_files});
   RegisterPrefabCommands(commands_, project_);
   RegisterSettingsCommands(commands_, project_);
+  RegisterTestCommands(commands_, project_, *options_.log,
+                       options_.test_time_limit,
+                       [this] { return CreatePlayMode(); });
   RegisterProjectCommands();
 }
 
@@ -65,12 +68,7 @@ Status Editor::OpenProject(const std::filesystem::path& directory) {
   session_.reset();
   play_.reset();
   project_ = std::move(project);
-  play_ = std::make_unique<PlayMode>(
-      PlayMode::Options{.project = project_.get(),
-                        .components = &components_,
-                        .logger = options_.logger,
-                        .jobs = options_.jobs,
-                        .create_renderer = options_.create_renderer});
+  play_ = CreatePlayMode();
   session_ = std::make_unique<EditorSession>(EditorSession::Options{
       .files = project_->files(),
       .components = &components_,
@@ -78,6 +76,15 @@ Status Editor::OpenProject(const std::filesystem::path& directory) {
           [this](const AssetRef& asset) { return project_->ReadPrefab(asset); },
       .refresh_assets = [this] { return play_->RefreshAssets(); }});
   return OkStatus();
+}
+
+std::unique_ptr<PlayMode> Editor::CreatePlayMode() const {
+  return std::make_unique<PlayMode>(
+      PlayMode::Options{.project = project_.get(),
+                        .components = &components_,
+                        .logger = options_.logger,
+                        .jobs = options_.jobs,
+                        .create_renderer = options_.create_renderer});
 }
 
 StatusOr<Json> Editor::Run(std::string_view command, const Json& parameters,
