@@ -71,6 +71,8 @@ jobs:
           run="${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }}"
           $run build/${{ matrix.preset }}/engine/renderer/moengine_cube --frames 100
           $run build/${{ matrix.preset }}/apps/editor/moengine-editor --project tests/projects/feature_showcase --frames 30
+          python="${{ runner.os == 'Windows' && 'python' || 'python3' }}"
+          $run $python apps/editor/test_attach.py build/${{ matrix.preset }}/apps/editor/moengine-editor tests/projects/feature_showcase
       - name: Keep images that differ
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

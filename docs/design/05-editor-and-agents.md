@@ -119,7 +119,9 @@ This sequence is an acceptance test (07, M7): an agent given only the tools and 
 - Requests are handled one after the other, so a request cannot be cancelled once it runs. A message can have at most 64 MB.
 - `Editor` holds everything that belongs together: the commands, the open project, its scene and its game. All tools are always listed, but without a project only those work that describe the engine, read the log, or create and open projects.
 - In headless MCP mode, stdout carries only protocol messages. Logs go to stderr, and so does anything that a library prints.
-- The attached mode uses a Unix domain socket, or a named pipe on Windows, limited to the current user. No network port is opened.
+- The attached mode uses a Unix domain socket, which Windows has, too. It is in a directory that only the current user can open: `/tmp/moengine-<user ID>`, or `AppData\Local\moengine` on Windows. No network port is opened. Linux and macOS also tell which user connects, and others are refused.
+- Each message on this socket gets one line as the answer, which is empty if none is due. So the bridge can wait for each answer and needs no threads. The window answers once per frame, between drawing and the commands of the person.
+- The first window gets the agents. Another one takes over when that is closed, or uses another name with `--endpoint`, which `--mcp-attach` takes as well.
 - When a person and an agent edit together, commands are applied in order of arrival. `entity.update` and `component.set` accept an `expected_revision`, and fail if someone else changed the entity first. The history shows who made each edit.
 - In the headless mode, `PlayMode` creates a renderer when the first picture is asked for, so everything but pictures works without a GPU.
 

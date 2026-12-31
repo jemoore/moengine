@@ -22,6 +22,7 @@
 #include "moengine/editor/editor.h"
 #include "moengine/editor/http.h"
 #include "moengine/editor/log_history.h"
+#include "moengine/editor/mcp_endpoint.h"
 #include "moengine/editor/mcp_server.h"
 #include "moengine/platform/executable.h"
 #include "moengine/renderer/renderer.h"
@@ -36,6 +37,9 @@ constexpr std::string_view kUsage = R"(Usage:
   moengine-editor --headless --mcp [--project DIRECTORY]
       Lets an AI agent control the editor. Speaks the Model Context Protocol on
       the standard input and output.
+  moengine-editor --mcp-attach
+      The same with the editor whose window is open, so that a person and an
+      agent work on the same scene.
   moengine-editor run COMMAND [--project DIRECTORY] [--scene PATH] [--json PARAMETERS]
       Runs one command and prints its result. With --scene, opens that scene
       first, and saves it if the command changes it.
@@ -43,7 +47,8 @@ The project is the current directory by default, if it has a project.json.
 Otherwise, project.create and project.open are the way to get one. With
 --no-outside-files, commands cannot open other projects or import files from
 elsewhere. Only environment.fetch_polyhaven uses the network, and not with
---no-network.
+--no-network. With --endpoint NAME, a window and --mcp-attach find each other
+by another name, for more than one window.
 )";
 
 struct Arguments {
@@ -53,7 +58,9 @@ struct Arguments {
   std::string json = "{}";
   int frames = 0;  // For tests: how many until the window closes.
   bool headless = false;
+  std::string endpoint = kDefaultMcpEndpoint;
   bool mcp = false;
+  bool attach = false;
   bool no_outside_files = false;
   bool no_network = false;
 };
@@ -81,6 +88,10 @@ StatusOr<Arguments> ParseArguments(const std::vector<std::string>& texts) {
       arguments.mcp = true;
       continue;
     }
+    if (text == "--mcp-attach") {
+      arguments.attach = true;
+      continue;
+    }
     if (text == "--frames" && i + 1 < texts.size()) {
       const std::string& number = texts[++i];
       const auto [end, error] = std::from_chars(
@@ -94,6 +105,7 @@ StatusOr<Arguments> ParseArguments(const std::vector<std::string>& texts) {
     std::string* const value = text == "--project"       ? &arguments.project
                                : text == "--scene"       ? &arguments.scene
                                : text == "--json"        ? &arguments.json
+                               : text == "--endpoint"    ? &arguments.endpoint
                                : text == "run" && i == 0 ? &arguments.command
                                                          : nullptr;
     if (!value) return invalid("unknown argument \"" + text + "\"");
@@ -104,6 +116,15 @@ StatusOr<Arguments> ParseArguments(const std::vector<std::string>& texts) {
   if (arguments.mcp != arguments.headless || (is_run && arguments.mcp)) {
     return invalid(
         "use \"run\", or \"--headless --mcp\", or neither for a window");
+  }
+  if (arguments.attach &&
+      (is_run || arguments.mcp || arguments.frames > 0 ||
+       !arguments.project.empty() || arguments.no_outside_files ||
+       arguments.no_network)) {
+    return invalid("--mcp-attach only goes together with --endpoint");
+  }
+  if (arguments.endpoint != kDefaultMcpEndpoint && (is_run || arguments.mcp)) {
+    return invalid("--endpoint is for the window and --mcp-attach");
   }
   if (arguments.frames > 0 && (is_run || arguments.mcp)) {
     return invalid("--frames is for the window");
@@ -154,7 +175,15 @@ std::string VulkanLibrary() {
   return "";
 }
 
+Status Attach(const std::string& endpoint) {
+  MO_ASSIGN_OR_RETURN(const std::unique_ptr<ProtocolOutput> output,
+                      ProtocolOutput::TakeStandardOutput());
+  return BridgeMcp(endpoint, *std::cin.rdbuf(),
+                   [&](std::string_view text) { return output->Write(text); });
+}
+
 Status Run(const Arguments& arguments) {
+  if (arguments.attach) return Attach(arguments.endpoint);
   constexpr size_t kLogEntries = 10'000;
   const auto log = std::make_shared<LogHistory>(kLogEntries);
   Logger logger;
@@ -195,6 +224,7 @@ Status Run(const Arguments& arguments) {
                               return OpenFirstScene(editor, logger);
                             },
                             .vulkan_library = VulkanLibrary(),
+                            .mcp_endpoint = arguments.endpoint,
                             .frame_limit = arguments.frames});
   }
   MO_RETURN_IF_ERROR(open_project());
@@ -207,7 +237,8 @@ Status Run(const Arguments& arguments) {
                        std::string_view author) {
                      return editor.Run(command, parameters, author);
                    });
-  return ServeMcp(server, *std::cin.rdbuf(),
+  return ServeMcp([&](std::string_view text) { return server.Handle(text); },
+                  *std::cin.rdbuf(),
                   [&](std::string_view text) { return output->Write(text); });
 }
 

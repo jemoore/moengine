@@ -24,6 +24,7 @@ struct EditorWindowOptions {
   std::function<Status()> open_project;
 
   std::string vulkan_library;  // See Renderer::Options.
+  std::string mcp_endpoint;    // Where agents can join. See McpEndpoint.
   // For tests: closes the window after this many frames, and then fails if the
   // graphics driver has complained. 0 for never.
   int frame_limit = 0;

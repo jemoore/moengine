@@ -5,12 +5,14 @@ moengine_add_module(
   src/glfw_input.cc
   src/input.cc
   src/input_types.cc
+  src/local_socket.cc
   src/program.cc
   src/window.cc
   TESTS
   tests/executable_test.cc
   tests/glfw_input_test.cc
   tests/input_test.cc
+  tests/local_socket_test.cc
   tests/program_test.cc
   DEPENDS
   moengine::core
@@ -20,6 +22,10 @@ moengine_add_module(
 
 # GLFW would include OpenGL, which need not be installed.
 target_compile_definitions(moengine_platform PRIVATE GLFW_INCLUDE_NONE)
+
+if(WIN32)
+  target_link_libraries(moengine_platform PRIVATE ws2_32)
+endif()
 
 if(MOENGINE_BUILD_TESTS)
   # For its constants.

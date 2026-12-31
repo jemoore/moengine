@@ -32,6 +32,7 @@ build/debug/engine/renderer/moengine_cube   # a lit cube in a window
 build/release/engine/renderer/moengine_render_benchmark   # GPU time per pass
 build/debug/editor/moengine_play tests/projects/feature_showcase   # play a project
 build/debug/apps/editor/moengine-editor --project tests/projects/feature_showcase   # the editor
+build/debug/apps/editor/moengine-editor --mcp-attach   # let an agent join that window
 build/debug/apps/editor/moengine-editor --help   # run commands, or serve an agent
 python3 tools/graphics_probe.py      # full GPU check; opens a window, 10 minutes
 ```
