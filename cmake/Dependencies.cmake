@@ -285,11 +285,14 @@ add_library(
   imgui STATIC EXCLUDE_FROM_ALL
   "${imgui_SOURCE_DIR}/imgui.cpp" "${imgui_SOURCE_DIR}/imgui_draw.cpp"
   "${imgui_SOURCE_DIR}/imgui_tables.cpp" "${imgui_SOURCE_DIR}/imgui_widgets.cpp"
+  "${imgui_SOURCE_DIR}/misc/cpp/imgui_stdlib.cpp"
   "${imguizmo_SOURCE_DIR}/src/ImGuizmo.cpp")
 target_include_directories(imgui SYSTEM PUBLIC "${imgui_SOURCE_DIR}"
                                                "${imguizmo_SOURCE_DIR}/src")
 target_compile_definitions(
   imgui
-  PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS IMGUI_DISABLE_DEMO_WINDOWS
+  # Whoever links it has to define the hooks that tell where widgets are.
+  PUBLIC IMGUI_ENABLE_TEST_ENGINE IMGUI_DISABLE_OBSOLETE_FUNCTIONS
+         IMGUI_DISABLE_DEMO_WINDOWS
          IMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS)
 target_compile_features(imgui PRIVATE cxx_std_20)

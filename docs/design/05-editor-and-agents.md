@@ -8,7 +8,7 @@
  MCP / JSON-RPC ─────┘       validate            undo history
 ```
 
-`EditorSession` holds the complete editor state and has no dependency on ImGui. The window is one client of it; an agent is another. UI code may read the session but can change it only through commands. A lint check enforces this.
+`EditorSession` holds the complete editor state and has no dependency on ImGui. The window is one client of it; an agent is another. UI code may read the session but can change it only through commands. The compiler enforces this, since the UI only gets a constant editor.
 
 ## 2. Commands
 
@@ -31,6 +31,8 @@ registry.Add<ComponentRequest, EntityChanged>(
 ## 3. Editor window
 
 The window is the module `editor_ui`, on top of `editor`, which knows nothing about it. `ImGuiHost` feeds ImGui with input events and turns what it draws into a `Canvas` for the renderer (02 §3). It needs neither a window nor a GPU, so tests can click, drag and type like a user.
+
+`EditorUi` gets a `const Editor&` and one function that runs commands, so the compiler rejects any other change. Commands are collected while a frame is drawn and run afterwards. While the user drags a value, each command replaces the one before by undoing it first. So the scene follows at once, all of it is one undo step, and what an agent does meanwhile is never undone. Selected entities belong to the window; commands always name what they change.
 
 | Panel | Function |
 |---|---|

@@ -1,0 +1,133 @@
+#include "moengine/editor_ui/editor_ui.h"
+
+#include <imgui.h>
+#include <imgui_internal.h>  // For the first layout.
+
+#include <string>
+#include <utility>
+
+#include "editor_ui_parts.h"
+#include "moengine/editor/project.h"
+#include "ui_commands.h"
+#include "ui_context.h"
+
+namespace moengine {
+namespace {
+
+// Where the panels are until the user moves them.
+void DockPanels(ImGuiID space) {
+  if (ImGui::DockBuilderGetNode(space)) return;
+  ImGui::DockBuilderAddNode(space, ImGuiDockNodeFlags_DockSpace);
+  ImGui::DockBuilderSetNodeSize(space, ImGui::GetMainViewport()->WorkSize);
+  ImGuiID middle = space;
+  const ImGuiID bottom = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Down,
+                                                     0.25f, nullptr, &middle);
+  const ImGuiID right = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right,
+                                                    0.3f, nullptr, &middle);
+  const ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, 0.25f,
+                                                   nullptr, &middle);
+  ImGui::DockBuilderDockWindow("Hierarchy", left);
+  ImGui::DockBuilderDockWindow("Inspector", right);
+  ImGui::DockBuilderDockWindow("Console", bottom);
+  ImGui::DockBuilderFinish(space);
+}
+
+}  // namespace
+
+void EditorUi::Parts::DrawMenu(UiContext& context) {
+  if (!ImGui::BeginMainMenuBar()) return;
+  const EditorSession* const session = editor.session();
+  if (ImGui::BeginMenu("File")) {
+    if (ImGui::MenuItem("Save", "Ctrl+S", false,
+                        session && !session->scene_path().empty())) {
+      Save();
+    }
+    ImGui::EndMenu();
+  }
+  if (ImGui::BeginMenu("Edit")) {
+    if (ImGui::MenuItem("Undo", "Ctrl+Z", false,
+                        session && !session->undo_steps().empty())) {
+      Undo();
+    }
+    if (ImGui::MenuItem("Redo", "Ctrl+Shift+Z", false,
+                        session && !session->redo_steps().empty())) {
+      Redo();
+    }
+    ImGui::Separator();
+    const bool has_selection = !selection.ids().empty();
+    if (ImGui::MenuItem("Duplicate", "Ctrl+D", false, has_selection)) {
+      DuplicateSelected(context);
+    }
+    if (ImGui::MenuItem("Delete", "Delete", false, has_selection)) {
+      DeleteSelected(context);
+    }
+    ImGui::EndMenu();
+  }
+  if (session) {
+    const std::string& path = session->scene_path();
+    ImGui::TextDisabled("%s%s", path.empty() ? "New scene" : path.c_str(),
+                        session->is_modified() ? " *" : "");
+  }
+  if (!commands.error().empty()) {
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.4f, 0.4f, 1));
+    if (ImGui::MenuItem(commands.error().c_str())) commands.ClearError();
+    ImGui::PopStyleColor();
+  }
+  ImGui::EndMainMenuBar();
+}
+
+void EditorUi::Parts::HandleShortcuts(UiContext& context) {
+  // Text fields have their own meaning of these. ImGui takes Cmd for Ctrl on a
+  // Mac.
+  if (!editor.session() || ImGui::GetIO().WantTextInput) return;
+  const auto pressed = [](ImGuiKeyChord keys) {
+    return ImGui::IsKeyChordPressed(keys);
+  };
+  if (pressed(ImGuiMod_Ctrl | ImGuiKey_Z)) Undo();
+  if (pressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z) ||
+      pressed(ImGuiMod_Ctrl | ImGuiKey_Y)) {
+    Redo();
+  }
+  if (pressed(ImGuiMod_Ctrl | ImGuiKey_S)) Save();
+  if (pressed(ImGuiMod_Ctrl | ImGuiKey_D)) DuplicateSelected(context);
+  if (pressed(ImGuiKey_Delete) || pressed(ImGuiKey_Backspace)) {
+    DeleteSelected(context);
+  }
+}
+
+EditorUi::EditorUi(Options options)
+    : parts_(std::make_unique<Parts>(std::move(options))) {}
+EditorUi::~EditorUi() = default;
+
+void EditorUi::Handle(const InputEvent& event) { parts_->host.Handle(event); }
+
+Canvas EditorUi::Draw(const Frame& frame) {
+  Parts& parts = *parts_;
+  UiContext context = {.editor = parts.editor,
+                       .commands = parts.commands,
+                       .selection = parts.selection};
+  if (const EditorSession* const session = parts.editor.session()) {
+    parts.selection.Prune(session->scene());
+  } else {
+    parts.selection.Clear();
+  }
+  parts.host.BeginFrame(frame.size, frame.scale, frame.seconds);
+  parts.DrawMenu(context);
+  const ImGuiID space = ImGui::GetID("panels");
+  DockPanels(space);
+  ImGui::DockSpaceOverViewport(space);
+  parts.hierarchy.Draw(context);
+  parts.inspector.Draw(context);
+  parts.console.Draw();
+  parts.HandleShortcuts(context);
+  const bool is_editing = ImGui::IsAnyItemActive();
+  Canvas canvas = parts.host.EndFrame();
+  parts.commands.RunPosted();
+  // The drag or the text is finished, so the next one is another step.
+  if (!is_editing) parts.commands.EndLive();
+  return canvas;
+}
+
+CursorShape EditorUi::cursor() const { return parts_->host.cursor(); }
+
+}  // namespace moengine

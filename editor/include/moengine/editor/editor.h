@@ -61,6 +61,7 @@ class Editor {
   // Null without a project.
   const Project* project() const { return project_.get(); }
   EditorSession* session() { return session_.get(); }
+  const EditorSession* session() const { return session_.get(); }
 
  private:
   // For the open project.

@@ -1,5 +1,7 @@
 #include "imgui_host.h"
 
+#include <imgui_internal.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -207,6 +209,50 @@ std::shared_ptr<const CanvasImage> CopyOf(const ImTextureData& texture) {
 
 }  // namespace
 
+}  // namespace moengine
+
+// ---- What ImGui calls for each widget, if RecordItems was called ----------
+
+void ImGuiTestEngineHook_ItemAdd(
+    ImGuiContext* context,  // NOLINT(misc-const-correctness):
+                            // ImGui declares it.
+    ImGuiID id, const ImRect& box, const ImGuiLastItemData* /*data*/) {
+  static_cast<moengine::ImGuiHost*>(context->IO.BackendPlatformUserData)
+      ->AddItem(id, {box.Min.x, box.Min.y}, {box.Max.x, box.Max.y});
+}
+void ImGuiTestEngineHook_ItemInfo(
+    ImGuiContext* context,  // NOLINT(misc-const-correctness):
+                            // ImGui declares it.
+    ImGuiID id, const char* label, ImGuiItemStatusFlags /*flags*/) {
+  static_cast<moengine::ImGuiHost*>(context->IO.BackendPlatformUserData)
+      ->SetItemLabel(id, label);
+}
+// Only a debugging window of ImGui uses this.
+const char* ImGuiTestEngine_FindItemDebugLabel(ImGuiContext* /*context*/,
+                                               ImGuiID /*id*/) {
+  return nullptr;
+}
+// ImGui's own messages, which are for its developers.
+void ImGuiTestEngineHook_Log(ImGuiContext* /*context*/, const char* /*format*/,
+                             ...) {}
+
+namespace moengine {
+
+void ImGuiHost::RecordItems(bool enabled) {
+  context_->TestEngineHookItems = enabled;
+}
+
+void ImGuiHost::AddItem(unsigned int id, const Vec2& min, const Vec2& max) {
+  items_.push_back({.id = id, .label = {}, .min = min, .max = max});
+}
+
+void ImGuiHost::SetItemLabel(unsigned int id, const char* label) {
+  // It was added just before, except for some with parts of their own.
+  const auto it = std::find_if(items_.rbegin(), items_.rend(),
+                               [&](const Item& item) { return item.id == id; });
+  if (it != items_.rend() && label) it->label = label;
+}
+
 void ImGuiHost::ContextDeleter::operator()(ImGuiContext* context) const {
   ImGui::DestroyContext(context);
 }
@@ -216,6 +262,7 @@ ImGuiHost::ImGuiHost(Clipboard clipboard)
   Activate();
   ImGuiIO& io = ImGui::GetIO();
   io.BackendPlatformName = "moengine";
+  io.BackendPlatformUserData = this;
   io.BackendRendererName = "moengine Canvas";
   io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures |
                      ImGuiBackendFlags_RendererHasVtxOffset |
@@ -250,7 +297,8 @@ ImGuiHost::ImGuiHost(Clipboard clipboard)
 
 ImGuiHost::~ImGuiHost() {
   Activate();
-  // ImGui insists that textures are given back.
+  // ImGui insists on this, and that textures are given back.
+  ImGui::GetIO().BackendPlatformUserData = nullptr;
   for (ImTextureData* const texture : ImGui::GetPlatformIO().Textures) {
     texture->SetTexID(ImTextureID_Invalid);
     texture->SetStatus(ImTextureStatus_Destroyed);
@@ -320,6 +368,7 @@ void ImGuiHost::BeginFrame(const Vec2& size, float scale, float seconds) {
   io.DeltaTime = std::isfinite(seconds) ? std::max(seconds, 1e-6f) : 1e-6f;
   sources_.clear();
   views_.clear();
+  items_.clear();
   ImGui::NewFrame();
 }
 

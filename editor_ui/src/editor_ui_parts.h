@@ -1,0 +1,50 @@
+// What EditorUi is made of. Tests look inside.
+
+#ifndef MOENGINE_EDITOR_UI_SRC_EDITOR_UI_PARTS_H_
+#define MOENGINE_EDITOR_UI_SRC_EDITOR_UI_PARTS_H_
+
+#include <utility>
+
+#include "console_panel.h"
+#include "hierarchy_panel.h"
+#include "imgui_host.h"
+#include "inspector_panel.h"
+#include "moengine/core/check.h"
+#include "moengine/editor_ui/editor_ui.h"
+#include "ui_commands.h"
+#include "ui_context.h"
+
+namespace moengine {
+
+struct EditorUi::Parts {
+  explicit Parts(Options options)
+      : editor(CheckedEditor(options)),
+        commands(editor, std::move(options.run)),
+        host({.get = std::move(options.get_clipboard),
+              .set = std::move(options.set_clipboard)}),
+        console(*options.log) {}
+
+  static const Editor& CheckedEditor(const Options& options) {
+    MO_CHECK(options.editor && options.log && options.run,
+             "options are missing");
+    return *options.editor;
+  }
+
+  void DrawMenu(UiContext& context);
+  void HandleShortcuts(UiContext& context);
+  void Undo() { commands.Post("edit.undo", Json::object()); }
+  void Redo() { commands.Post("edit.redo", Json::object()); }
+  void Save() { commands.Post("scene.save", Json::object()); }
+
+  const Editor& editor;
+  UiCommands commands;
+  Selection selection;
+  ImGuiHost host;
+  HierarchyPanel hierarchy;
+  InspectorPanel inspector;
+  ConsolePanel console;
+};
+
+}  // namespace moengine
+
+#endif  // MOENGINE_EDITOR_UI_SRC_EDITOR_UI_PARTS_H_
