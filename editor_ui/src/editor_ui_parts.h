@@ -3,9 +3,12 @@
 #ifndef MOENGINE_EDITOR_UI_SRC_EDITOR_UI_PARTS_H_
 #define MOENGINE_EDITOR_UI_SRC_EDITOR_UI_PARTS_H_
 
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "console_panel.h"
+#include "dialogs.h"
 #include "game_panel.h"
 #include "hierarchy_panel.h"
 #include "imgui_host.h"
@@ -41,15 +44,17 @@ struct EditorUi::Parts {
   void HandleShortcuts(UiContext& context);
   void Undo() { commands.Post("edit.undo", Json::object()); }
   void Redo() { commands.Post("edit.redo", Json::object()); }
-  void Save() { commands.Post("scene.save", Json::object()); }
 
   const Editor& editor;
   UiCommands commands;
   Selection selection;
+  std::vector<std::string> dropped;  // Since the last frame.
+  bool wants_to_close = false;
   ImGuiHost host;
   HierarchyPanel hierarchy;
   InspectorPanel inspector;
   ConsolePanel console;
+  Dialogs dialogs;
   GamePanel game;
   ViewportPanel viewport;
 };

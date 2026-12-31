@@ -73,10 +73,20 @@ void EditorUi::Parts::DrawMenu(UiContext& context) {
   if (!ImGui::BeginMainMenuBar()) return;
   const EditorSession* const session = editor.session();
   if (ImGui::BeginMenu("File")) {
-    if (ImGui::MenuItem("Save", "Ctrl+S", false,
-                        session && !session->scene_path().empty())) {
-      Save();
+    if (ImGui::MenuItem("New scene", "Ctrl+N", false, session)) {
+      dialogs.NewScene(context);
     }
+    if (ImGui::MenuItem("Open scene", "Ctrl+O", false, session)) {
+      dialogs.OpenScene(context);
+    }
+    if (ImGui::MenuItem("Save", "Ctrl+S", false, session)) {
+      dialogs.SaveScene(context);
+    }
+    if (ImGui::MenuItem("Save as", "Ctrl+Shift+S", false, session)) {
+      dialogs.SaveSceneAs(context);
+    }
+    ImGui::Separator();
+    if (ImGui::MenuItem("Open project")) dialogs.ChooseProject(context);
     ImGui::EndMenu();
   }
   if (ImGui::BeginMenu("Edit")) {
@@ -115,7 +125,7 @@ void EditorUi::Parts::DrawMenu(UiContext& context) {
 void EditorUi::Parts::HandleShortcuts(UiContext& context) {
   // Text fields have their own meaning of these. ImGui takes Cmd for Ctrl on a
   // Mac.
-  if (!editor.session() || ImGui::GetIO().WantTextInput ||
+  if (!editor.session() || dialogs.is_open() || ImGui::GetIO().WantTextInput ||
       viewport.is_dragging() || viewport.is_flying()) {
     return;
   }
@@ -127,7 +137,12 @@ void EditorUi::Parts::HandleShortcuts(UiContext& context) {
       pressed(ImGuiMod_Ctrl | ImGuiKey_Y)) {
     Redo();
   }
-  if (pressed(ImGuiMod_Ctrl | ImGuiKey_S)) Save();
+  if (pressed(ImGuiMod_Ctrl | ImGuiKey_N)) dialogs.NewScene(context);
+  if (pressed(ImGuiMod_Ctrl | ImGuiKey_O)) dialogs.OpenScene(context);
+  if (pressed(ImGuiMod_Ctrl | ImGuiKey_S)) dialogs.SaveScene(context);
+  if (pressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S)) {
+    dialogs.SaveSceneAs(context);
+  }
   if (pressed(ImGuiMod_Ctrl | ImGuiKey_P)) StartOrStop();
   if (pressed(ImGuiMod_Ctrl | ImGuiKey_D)) DuplicateSelected(context);
   if (pressed(ImGuiKey_Delete) || pressed(ImGuiKey_Backspace)) {
@@ -164,6 +179,11 @@ Canvas EditorUi::Draw(const Frame& frame) {
   parts.inspector.Draw(context);
   parts.console.Draw();
   parts.HandleShortcuts(context);
+  for (const std::string& directory : std::exchange(parts.dropped, {})) {
+    parts.dialogs.OpenProject(context, directory);
+  }
+  if (std::exchange(parts.wants_to_close, false)) parts.dialogs.Close(context);
+  parts.dialogs.Draw(context);
   const bool is_editing =
       ImGui::IsAnyItemActive() || parts.viewport.is_dragging();
   Canvas canvas = parts.host.EndFrame();
@@ -172,6 +192,15 @@ Canvas EditorUi::Draw(const Frame& frame) {
   if (!is_editing) parts.commands.EndLive();
   return canvas;
 }
+
+void EditorUi::Drop(const std::filesystem::path& path) {
+  const std::u8string text = path.generic_u8string();
+  parts_->dropped.emplace_back(text.begin(), text.end());
+}
+
+void EditorUi::RequestClose() { parts_->wants_to_close = true; }
+
+bool EditorUi::should_close() const { return parts_->dialogs.should_close(); }
 
 bool EditorUi::locks_cursor() const { return parts_->game.locks_cursor(); }
 

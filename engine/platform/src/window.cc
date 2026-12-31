@@ -214,6 +214,8 @@ void Window::SetTitle(const std::string& title) {
 
 bool Window::ShouldClose() const { return glfwWindowShouldClose(window_); }
 
+void Window::KeepOpen() { glfwSetWindowShouldClose(window_, GLFW_FALSE); }
+
 WindowSize Window::FramebufferSize() const {
   WindowSize size;
   glfwGetFramebufferSize(window_, &size.width, &size.height);
