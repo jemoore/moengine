@@ -6,6 +6,7 @@
 #include <chrono>
 #include <filesystem>
 #include <memory>
+#include <shared_mutex>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -35,6 +36,11 @@ class Editor {
     JobSystem* jobs = nullptr;
     // See PlayMode::Options.
     decltype(PlayMode::Options::create_renderer) create_renderer;
+    // Whether there is a window, so that Update is called and people can play
+    // in real time.
+    bool interactive = false;
+    // Whether they hear the game.
+    bool open_audio_device = false;
     // Whether commands may open other projects and import files from elsewhere.
     bool allow_outside_files = true;
     // For environment.fetch_polyhaven, such as HttpsGet. Nothing else uses the
@@ -52,6 +58,18 @@ class Editor {
   // saved. If this fails because the new one is invalid, nothing has changed.
   Status OpenProject(const std::filesystem::path& directory);
 
+  // Draws with this one from now on, instead of creating another. It must load
+  // assets with LoadAsset, and exist for as long as commands run. Call this
+  // before a project is open.
+  void UseRenderer(Renderer& renderer);
+  // An asset of the open project. The only function for every thread.
+  StatusOr<std::string> LoadAsset(const AssetId& id) const;
+  // Call once per frame, with the time since the last one, if there is a
+  // window.
+  void Update(std::chrono::nanoseconds real_delta);
+  // For the running game, if there is one.
+  void SendInput(const InputEvent& event);
+
   const CommandRegistry& commands() const { return commands_; }
 
   // See CommandRegistry::Run. Most commands fail without a project.
@@ -62,10 +80,11 @@ class Editor {
   const Project* project() const { return project_.get(); }
   EditorSession* session() { return session_.get(); }
   const EditorSession* session() const { return session_.get(); }
+  const PlayMode* play() const { return play_.get(); }
 
  private:
   // For the open project.
-  std::unique_ptr<PlayMode> CreatePlayMode() const;
+  std::unique_ptr<PlayMode> CreatePlayMode(bool is_for_tests) const;
   // For commands that open a project: opens its first scene, too. Returns
   // warnings.
   StatusOr<std::vector<std::string>> OpenWithScene(
@@ -79,6 +98,9 @@ class Editor {
   CommandRegistry commands_;
   // Null without a project, and otherwise none of them.
   std::unique_ptr<Project> project_;
+  // Held while `project_` is replaced, and shared while LoadAsset uses it.
+  mutable std::shared_mutex project_mutex_;
+  Renderer* renderer_ = nullptr;  // See UseRenderer.
   std::unique_ptr<PlayMode> play_;
   std::unique_ptr<EditorSession> session_;
 };

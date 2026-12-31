@@ -37,6 +37,13 @@ class PlayMode {
     // draw. Without it, there are no pictures.
     std::function<StatusOr<std::unique_ptr<Renderer>>(Renderer::Options)>
         create_renderer;
+    // Used instead of a renderer of its own, if set. Must outlive this, and
+    // load assets of the project.
+    Renderer* renderer = nullptr;
+    // Whether someone calls Update, so that SetRealTime works.
+    bool interactive = false;
+    // Whether games in real time are heard.
+    bool open_audio_device = false;
   };
 
   struct Start {
@@ -70,7 +77,17 @@ class PlayMode {
   // quits, or after `time_limit`. Tells how many there were and how long they
   // took.
   StatusOr<StepTimes> Step(int frames, std::chrono::milliseconds time_limit);
-  // Of the last call.
+  // Whether Update lets time pass, as it does in the exported game. Fails if
+  // no game runs, or if this is not interactive.
+  Status SetRealTime(bool real_time);
+  bool is_real_time() const { return is_real_time_; }
+  // Call once per frame with the time since the last one. If the game fails,
+  // logs why and stops time.
+  void Update(std::chrono::nanoseconds real_delta);
+  // Whether the game wants the mouse pointer hidden and held.
+  bool wants_cursor_locked() const { return wants_cursor_locked_; }
+
+  // Of the last call of Step.
   const StepTimes& last_times() const { return last_times_; }
 
   // What the running game shows. It must be running.
@@ -78,20 +95,26 @@ class PlayMode {
   StatusOr<RenderedImage> Draw(const RenderScene& scene, uint32_t width,
                                uint32_t height);
   // Null before the first picture.
-  const Renderer* renderer() const { return renderer_.get(); }
+  const Renderer* renderer() const {
+    return options_.renderer ? options_.renderer : own_renderer_.get();
+  }
 
   // Imports changed files. The game and pictures use them from then on.
   Status RefreshAssets();
 
  private:
   void UpdateAssetList();
+  // Creates one if there is none.
+  StatusOr<Renderer*> GetRenderer();
 
   const Options options_;
   AssetStore assets_;
-  std::unique_ptr<Renderer> renderer_;
+  std::unique_ptr<Renderer> own_renderer_;
 
   Start start_;
   std::unique_ptr<Game> game_;
+  bool is_real_time_ = false;
+  bool wants_cursor_locked_ = false;
   std::optional<RenderScene> last_drawn_;
   StepTimes last_times_;
 };

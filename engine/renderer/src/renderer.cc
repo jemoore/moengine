@@ -320,6 +320,10 @@ StatusOr<std::unique_ptr<Renderer>> Renderer::Create(Options options) {
   });
 }
 
+StatusOr<void*> Renderer::LoadVulkan(const std::string& library) {
+  return GraphicsDevice::LoadVulkan(library);
+}
+
 Renderer::Renderer(std::unique_ptr<Impl> impl) : impl_(std::move(impl)) {}
 Renderer::~Renderer() = default;
 

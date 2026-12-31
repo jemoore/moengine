@@ -3,6 +3,7 @@ moengine_add_module(
   SOURCES
   src/console_panel.cc
   src/editor_ui.cc
+  src/game_panel.cc
   src/helper_lines.cc
   src/hierarchy_panel.cc
   src/imgui_host.cc
@@ -14,6 +15,7 @@ moengine_add_module(
   src/viewport_panel.cc
   TESTS
   tests/editor_ui_test.cc
+  tests/game_panel_test.cc
   tests/imgui_host_test.cc
   tests/viewport_test.cc
   DEPENDS

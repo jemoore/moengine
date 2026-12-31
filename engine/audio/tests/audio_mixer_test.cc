@@ -209,6 +209,24 @@ TEST_F(AudioMixerTest, PausedSoundsContinueWhereTheyWere) {
   EXPECT_NEAR(Render(0.1).back(), 0.41f, 0.005f);  // It faded for 10 ms.
 }
 
+TEST_F(AudioMixerTest, EverythingCanBeFrozen) {
+  // Gets louder all the time.
+  const VoiceId voice = mixer_->Play(Clip(1, [](double t) { return t; }), {});
+  EXPECT_NEAR(Render(0.3).back(), 0.3f, 0.001f);
+  mixer_->SetFrozen(true);
+  // Fades out in one go.
+  const std::vector<float> end = Render(0.1);
+  EXPECT_NEAR(end.front(), 0.3f, 0.01f);
+  EXPECT_NEAR(end.back(), 0, 1e-6f);
+  EXPECT_THAT(Render(1), testing::Each(0.0f));
+  EXPECT_TRUE(mixer_->IsActive(voice));
+  EXPECT_FALSE(mixer_->IsPaused(voice));
+  mixer_->SetFrozen(false);
+  const std::vector<float> start = Render(0.1);
+  EXPECT_NEAR(start.front(), 0, 0.01f);
+  EXPECT_NEAR(start.back(), 0.5f, 0.001f);
+}
+
 TEST_F(AudioMixerTest, SoundsHaveAPlace) {
   const VoiceId voice = mixer_->Play(
       Constant(50),

@@ -1,6 +1,7 @@
-// The editor. There is no window yet: agents use it through MCP, and scripts
-// run single commands.
+// The editor: a window for people, MCP for agents, and single commands for
+// scripts.
 
+#include <charconv>
 #include <cstddef>
 #include <cstdio>
 #include <exception>
@@ -13,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include "editor_window.h"
 #include "moengine/core/job_system.h"
 #include "moengine/core/json.h"
 #include "moengine/core/log.h"
@@ -29,6 +31,8 @@ namespace moengine {
 namespace {
 
 constexpr std::string_view kUsage = R"(Usage:
+  moengine-editor [--project DIRECTORY]
+      Opens the editor in a window.
   moengine-editor --headless --mcp [--project DIRECTORY]
       Lets an AI agent control the editor. Speaks the Model Context Protocol on
       the standard input and output.
@@ -47,6 +51,7 @@ struct Arguments {
   std::string command;  // For "run".
   std::string scene;
   std::string json = "{}";
+  int frames = 0;  // For tests: how many until the window closes.
   bool headless = false;
   bool mcp = false;
   bool no_outside_files = false;
@@ -76,6 +81,16 @@ StatusOr<Arguments> ParseArguments(const std::vector<std::string>& texts) {
       arguments.mcp = true;
       continue;
     }
+    if (text == "--frames" && i + 1 < texts.size()) {
+      const std::string& number = texts[++i];
+      const auto [end, error] = std::from_chars(
+          number.data(), number.data() + number.size(), arguments.frames);
+      if (error != std::errc() || end != number.data() + number.size() ||
+          arguments.frames <= 0) {
+        return invalid("--frames needs a positive number");
+      }
+      continue;
+    }
     std::string* const value = text == "--project"       ? &arguments.project
                                : text == "--scene"       ? &arguments.scene
                                : text == "--json"        ? &arguments.json
@@ -86,8 +101,12 @@ StatusOr<Arguments> ParseArguments(const std::vector<std::string>& texts) {
     *value = texts[i];
   }
   const bool is_run = !arguments.command.empty();
-  if (is_run == arguments.mcp || arguments.mcp != arguments.headless) {
-    return invalid("use either \"run\" or \"--headless --mcp\"");
+  if (arguments.mcp != arguments.headless || (is_run && arguments.mcp)) {
+    return invalid(
+        "use \"run\", or \"--headless --mcp\", or neither for a window");
+  }
+  if (arguments.frames > 0 && (is_run || arguments.mcp)) {
+    return invalid("--frames is for the window");
   }
   if (!is_run && (!arguments.scene.empty() || arguments.json != "{}")) {
     return invalid("--scene and --json are for \"run\"");
@@ -115,6 +134,17 @@ Status RunCommand(Editor& editor, const Arguments& arguments) {
   return OkStatus();
 }
 
+// A scene with mistakes does not keep anyone from the rest of the project.
+Status OpenFirstScene(Editor& editor, Logger& logger) {
+  if (!editor.project()) return OkStatus();
+  const std::string& scene = editor.project()->settings().start_scene;
+  if (scene.empty()) return OkStatus();
+  const StatusOr<Json> opened =
+      editor.Run("scene.open", {{"path", scene}}, "person");
+  if (!opened.ok()) logger.Error("editor", opened.status().ToString());
+  return OkStatus();
+}
+
 // The Vulkan library that came with this program, or empty for the system's.
 std::string VulkanLibrary() {
 #ifdef __APPLE__
@@ -131,6 +161,7 @@ Status Run(const Arguments& arguments) {
   logger.AddSink(log);
   logger.AddSink(std::make_shared<ConsoleLogSink>());
   JobSystem jobs(JobSystem::DefaultWorkerCount());
+  const bool has_window = arguments.command.empty() && !arguments.mcp;
   Editor editor(
       {.logger = &logger,
        .log = log.get(),
@@ -140,15 +171,33 @@ Status Run(const Arguments& arguments) {
              options.vulkan_library = VulkanLibrary();
              return Renderer::Create(std::move(options));
            },
+       .interactive = has_window,
+       .open_audio_device = has_window,
        .allow_outside_files = !arguments.no_outside_files,
        .download = arguments.no_network ? HttpGet() : HttpGet(HttpsGet)});
   // Without a project, one can be created or opened with a command.
-  std::error_code error;
-  if (!arguments.project.empty()) {
-    MO_RETURN_IF_ERROR(editor.OpenProject(arguments.project));
-  } else if (std::filesystem::exists("project.json", error)) {
-    MO_RETURN_IF_ERROR(editor.OpenProject("."));
+  const auto open_project = [&]() -> Status {
+    std::error_code error;
+    if (!arguments.project.empty()) {
+      return editor.OpenProject(arguments.project);
+    }
+    return std::filesystem::exists("project.json", error)
+               ? editor.OpenProject(".")
+               : OkStatus();
+  };
+  if (has_window) {
+    return RunEditorWindow({.editor = &editor,
+                            .log = log.get(),
+                            .logger = &logger,
+                            .jobs = &jobs,
+                            .open_project = [&]() -> Status {
+                              MO_RETURN_IF_ERROR(open_project());
+                              return OpenFirstScene(editor, logger);
+                            },
+                            .vulkan_library = VulkanLibrary(),
+                            .frame_limit = arguments.frames});
   }
+  MO_RETURN_IF_ERROR(open_project());
   if (!arguments.mcp) return RunCommand(editor, arguments);
 
   MO_ASSIGN_OR_RETURN(const std::unique_ptr<ProtocolOutput> output,

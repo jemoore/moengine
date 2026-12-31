@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -52,6 +53,7 @@ class EditorUiTest : public testing::Test {
 
   void Frames(int count = 1) {
     for (int i = 0; i < count; ++i) {
+      editor_.Update(std::chrono::milliseconds(20));
       canvas_ = ui_.Draw({.size = {1280, 800}, .scale = 1, .seconds = 0.02f});
     }
   }
@@ -130,22 +132,25 @@ class EditorUiTest : public testing::Test {
   Editor editor_{{.logger = &logger_,
                   .log = &log_,
                   .jobs = &jobs_,
-                  .create_renderer = {}}};
-  EditorUi ui_{{.editor = &editor_,
-                .log = &log_,
-                .run =
-                    [this](std::string_view command, const Json& parameters) {
-                      return editor_.Run(command, parameters, "person");
-                    },
-                .find_object =
-                    [this](const RenderScene& scene, uint32_t width,
-                           uint32_t height, uint32_t x, uint32_t y) {
-                      return find_object_
-                                 ? find_object_(scene, width, height, x, y)
+                  .create_renderer = {},
+                  .interactive = true}};
+  EditorUi ui_{
+      {.editor = &editor_,
+       .log = &log_,
+       .run =
+           [this](std::string_view command, const Json& parameters) {
+             return editor_.Run(command, parameters, "person");
+           },
+       .find_object =
+           [this](const RenderScene& scene, uint32_t width, uint32_t height,
+                  uint32_t x, uint32_t y) {
+             return find_object_ ? find_object_(scene, width, height, x, y)
                                  : std::optional<size_t>();
-                    },
-                .get_clipboard = {},
-                .set_clipboard = {}}};
+           },
+       .send_input =
+           [this](const InputEvent& event) { editor_.SendInput(event); },
+       .get_clipboard = {},
+       .set_clipboard = {}}};
   Canvas canvas_;
 };
 

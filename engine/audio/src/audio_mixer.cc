@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <map>
 #include <mutex>
@@ -277,6 +278,8 @@ class AudioMixer::Impl {
     while (!voices_.empty()) Stop(voices_.begin()->first);
   }
 
+  void SetFrozen(bool frozen) { frozen_ = frozen; }
+
   void SetPaused(VoiceId id, bool paused) {
     const auto it = voices_.find(id);
     if (it == voices_.end() || it->second.paused == paused) return;
@@ -442,8 +445,27 @@ class AudioMixer::Impl {
     // The game takes this only without a device, and only for a moment.
     const std::scoped_lock lock(mixing_);
     ApplyCommands();
+    const bool frozen = frozen_;
+    if (frozen && was_frozen_) {
+      std::ranges::fill(samples, 0.0f);
+      return;
+    }
     ma_engine_read_pcm_frames(&engine_, samples.data(),
                               samples.size() / kOutputChannels, nullptr);
+    // A sudden end or start would crackle.
+    if (frozen != was_frozen_) {
+      const size_t count = samples.size() / kOutputChannels;
+      for (size_t i = 0; i < count; ++i) {
+        const float progress =
+            static_cast<float>(i + 1) / static_cast<float>(count);
+        const float volume = frozen ? 1 - progress : progress;
+        for (float& sample :
+             samples.subspan(i * kOutputChannels, kOutputChannels)) {
+          sample *= volume;
+        }
+      }
+    }
+    was_frozen_ = frozen;
   }
 
   void Run(std::function<void()> work) {
@@ -566,6 +588,8 @@ class AudioMixer::Impl {
 
   // Held while miniaudio works, other than to create and destroy sounds.
   std::mutex mixing_;
+  bool was_frozen_ = false;  // In the last call of Mix. Guarded by mixing_.
+  std::atomic<bool> frozen_ = false;
   std::vector<Command> working_;   // Those being applied. Guarded by mixing_.
   std::mutex queue_;               // Only held for a moment.
   std::vector<Command> incoming_;  // Guarded by queue_.
@@ -592,6 +616,7 @@ void AudioMixer::Change(VoiceId voice, const VoiceSettings& settings) {
   impl_->Change(voice, settings);
 }
 void AudioMixer::StopAll() { impl_->StopAll(); }
+void AudioMixer::SetFrozen(bool frozen) { impl_->SetFrozen(frozen); }
 bool AudioMixer::IsActive(VoiceId voice) const {
   return impl_->IsActive(voice);
 }

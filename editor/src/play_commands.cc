@@ -115,9 +115,14 @@ struct PlayStartRequest {
   int width = 1280;
   int height = 720;
   uint32_t seed = 0;
+  bool real_time = false;
+};
+struct RealTimeRequest {
+  bool real_time = true;
 };
 struct PlayState {
   bool is_running = false;
+  bool is_real_time = false;
   std::string scene;
   uint32_t frame = 0;
   float time = 0;
@@ -158,6 +163,7 @@ PlayState StateOf(const PlayMode& play) {
   if (!game) return {};
   const GameTime& time = game->engine().time();
   return {.is_running = true,
+          .is_real_time = play.is_real_time(),
           .scene = game->scene_path(),
           .frame = static_cast<uint32_t>(game->engine().frames()),
           .time = static_cast<float>(time.now),
@@ -178,6 +184,12 @@ StatusOr<PlayState> StartPlaying(PlayMode& play, EditorSession& session,
   start.seed = request.seed;
   MO_RETURN_IF_ERROR(session.RefreshAssets());
   MO_RETURN_IF_ERROR(play.Begin(start));
+  if (request.real_time) {
+    if (Status status = play.SetRealTime(true); !status.ok()) {
+      play.End();
+      return status;
+    }
+  }
   return StateOf(play);
 }
 
@@ -229,9 +241,15 @@ void RegisterPlayStructs(TypeRegistry& types) {
       .Range(16, 4096)
       .Field("seed", &PlayStartRequest::seed)
       .Doc("For random numbers. The same seed and input give the same game.")
-      .Range(0, 1e9);
+      .Range(0, 1e9)
+      .Field("real_time", &PlayStartRequest::real_time)
+      .Doc("See play.set_real_time.");
+  types.Struct<RealTimeRequest>("RealTimeRequest")
+      .Field("real_time", &RealTimeRequest::real_time);
   types.Struct<PlayState>("PlayState")
       .Field("is_running", &PlayState::is_running)
+      .Field("is_real_time", &PlayState::is_real_time)
+      .Doc("Whether it moves on by itself. See play.set_real_time.")
       .Field("scene", &PlayState::scene)
       .Field("frame", &PlayState::frame)
       .Doc("How many have run.")
@@ -284,9 +302,20 @@ void RegisterGameCommands(CommandRegistry& registry,
   registry.Add<PlayStartRequest, PlayState>(
       "play.start", CommandKind::kAction,
       "Starts the game with a copy of a scene. It only moves on with play.step "
-      "or input.sequence. Ends one that runs already.",
+      "or input.sequence, unless real_time is set. Ends one that runs already.",
       [&play](EditorSession& session, const PlayStartRequest& request) {
         return StartPlaying(*play, session, request);
+      });
+  registry.Add<RealTimeRequest, PlayState>(
+      "play.set_real_time", CommandKind::kAction,
+      "Lets the game move on by itself, or pauses it. Only for people who "
+      "watch "
+      "it in the editor's window: with play.step, the result is always the "
+      "same.",
+      [&play](const EditorSession&,
+              const RealTimeRequest& request) -> StatusOr<PlayState> {
+        MO_RETURN_IF_ERROR(play->SetRealTime(request.real_time));
+        return StateOf(*play);
       });
   registry.Add<NoParameters, PlayState>(
       "play.stop", CommandKind::kAction,

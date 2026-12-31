@@ -1,6 +1,9 @@
 #include "moengine/editor/editor.h"
 
+#include <mutex>
+#include <shared_mutex>
 #include <utility>
+#include <vector>
 
 #include "moengine/core/check.h"
 #include "moengine/editor/asset_commands.h"
@@ -56,9 +59,9 @@ Editor::Editor(Options options) : options_(std::move(options)) {
                          .download = options_.download});
   RegisterPrefabCommands(commands_, project_);
   RegisterSettingsCommands(commands_, project_);
-  RegisterTestCommands(commands_, project_, *options_.log,
-                       options_.test_time_limit,
-                       [this] { return CreatePlayMode(); });
+  RegisterTestCommands(
+      commands_, project_, *options_.log, options_.test_time_limit,
+      [this] { return CreatePlayMode(/*is_for_tests=*/true); });
   RegisterProjectCommands();
 }
 
@@ -68,8 +71,19 @@ Status Editor::OpenProject(const std::filesystem::path& directory) {
   // In this order, because each uses the one after it.
   session_.reset();
   play_.reset();
-  project_ = std::move(project);
-  play_ = CreatePlayMode();
+  {
+    const std::unique_lock lock(project_mutex_);
+    project_ = std::move(project);
+  }
+  if (renderer_) {
+    // A copy of a project has the same IDs for different files.
+    std::vector<AssetId> assets;
+    for (const AssetInfo* const asset : project_->assets().List()) {
+      assets.push_back(asset->id);
+    }
+    renderer_->ReloadAssets(assets);
+  }
+  play_ = CreatePlayMode(/*is_for_tests=*/false);
   session_ = std::make_unique<EditorSession>(EditorSession::Options{
       .files = project_->files(),
       .components = &components_,
@@ -79,13 +93,40 @@ Status Editor::OpenProject(const std::filesystem::path& directory) {
   return OkStatus();
 }
 
-std::unique_ptr<PlayMode> Editor::CreatePlayMode() const {
-  return std::make_unique<PlayMode>(
-      PlayMode::Options{.project = project_.get(),
-                        .components = &components_,
-                        .logger = options_.logger,
-                        .jobs = options_.jobs,
-                        .create_renderer = options_.create_renderer});
+void Editor::UseRenderer(Renderer& renderer) {
+  MO_CHECK(!project_, "a project is open already");
+  renderer_ = &renderer;
+}
+
+StatusOr<std::string> Editor::LoadAsset(const AssetId& id) const {
+  const std::shared_lock lock(project_mutex_);
+  if (!project_) {
+    return Status(StatusCode::kFailedPrecondition, "no project is open");
+  }
+  return project_->assets().Load(id);
+}
+
+void Editor::Update(std::chrono::nanoseconds real_delta) {
+  if (play_) play_->Update(real_delta);
+}
+
+void Editor::SendInput(const InputEvent& event) {
+  if (!play_ || !play_->game()) return;
+  const Status status = play_->game()->input().Handle(event);
+  // Only events for actions and axes can fail, by name.
+  if (!status.ok()) options_.logger->Error("play", status.ToString());
+}
+
+std::unique_ptr<PlayMode> Editor::CreatePlayMode(bool is_for_tests) const {
+  return std::make_unique<PlayMode>(PlayMode::Options{
+      .project = project_.get(),
+      .components = &components_,
+      .logger = options_.logger,
+      .jobs = options_.jobs,
+      .create_renderer = options_.create_renderer,
+      .renderer = renderer_,
+      .interactive = options_.interactive && !is_for_tests,
+      .open_audio_device = options_.open_audio_device && !is_for_tests});
 }
 
 StatusOr<Json> Editor::Run(std::string_view command, const Json& parameters,

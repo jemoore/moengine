@@ -3,6 +3,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -15,6 +16,7 @@
 #include "moengine/core/status.h"
 #include "moengine/editor/log_history.h"
 #include "temp_dir.h"
+#include "test_gpu.h"
 
 namespace moengine {
 namespace {
@@ -138,6 +140,62 @@ TEST_F(EditorTest, SwitchesProjects) {
   discard["discard_changes"] = true;
   EXPECT_EQ(Run("project.open", discard)["scene"], "scenes/main.scene.json");
   EXPECT_EQ(Run("scene.state")["entity_count"], 3);
+}
+
+TEST_F(EditorTest, PlaysInRealTimeOnlyForPeople) {
+  Create("game");
+  EXPECT_THAT(Fail("play.set_real_time"), HasSubstr("play.start first"));
+  EXPECT_THAT(Fail("play.start", {{"real_time", true}}),
+              HasSubstr("play.step"));
+  // It is not half started.
+  EXPECT_EQ(Run("play.state")["is_running"], false);
+
+  Editor editor({.logger = &logger_,
+                 .log = &log_,
+                 .jobs = &jobs_,
+                 .create_renderer = {},
+                 .interactive = true});
+  ASSERT_EQ(editor.OpenProject(directory_.path() / "game"), OkStatus());
+  const auto run = [&](std::string_view command, const Json& parameters) {
+    const StatusOr<Json> result = editor.Run(command, parameters, "test");
+    EXPECT_EQ(result.status(), OkStatus()) << command;
+    return result.ok() ? *result : Json::object();
+  };
+  editor.Update(std::chrono::seconds(1));  // Nothing to do.
+  run("scene.open", {{"path", "scenes/main.scene.json"}});
+  run("play.start", Nothing());
+  editor.Update(std::chrono::seconds(1));
+  EXPECT_EQ(run("play.state", Nothing())["frame"], 0);
+  run("play.set_real_time", {{"real_time", true}});
+  for (int i = 0; i < 5; ++i) editor.Update(std::chrono::milliseconds(20));
+  EXPECT_EQ(run("play.state", Nothing())["frame"], 5);
+  EXPECT_NEAR(run("play.state", Nothing())["time"].get<float>(), 0.1f, 0.02f);
+}
+
+TEST_F(EditorTest, SharesARenderer) {
+  int created = 0;
+  Editor editor({.logger = &logger_,
+                 .log = &log_,
+                 .jobs = &jobs_,
+                 .create_renderer = [&](const Renderer::Options&)
+                     -> StatusOr<std::unique_ptr<Renderer>> {
+                   ++created;
+                   return Status(StatusCode::kUnavailable, "not this one");
+                 }});
+  EXPECT_EQ(editor.LoadAsset(AssetId::Random()).status().code(),
+            StatusCode::kFailedPrecondition);
+  StatusOr<std::unique_ptr<Renderer>> renderer = CreateTestRenderer(
+      {.logger = &logger_,
+       .load_asset = [&](const AssetId& id) { return editor.LoadAsset(id); }});
+  MO_SKIP_WITHOUT_GPU(renderer.status());
+  editor.UseRenderer(**renderer);
+  Create("game");
+  ASSERT_EQ(editor.OpenProject(directory_.path() / "game"), OkStatus());
+  const StatusOr<Json> picture = editor.Run(
+      "view.screenshot",
+      {{"camera", Json::object()}, {"width", 32}, {"height", 32}}, "test");
+  EXPECT_EQ(picture.status(), OkStatus());
+  EXPECT_EQ(created, 0);
 }
 
 TEST_F(EditorTest, OpensProjectsWithMistakes) {

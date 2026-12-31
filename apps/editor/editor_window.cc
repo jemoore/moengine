@@ -1,0 +1,94 @@
+#include "editor_window.h"
+
+#include <chrono>
+#include <cstdint>
+#include <memory>
+#include <string_view>
+#include <thread>
+
+#include "moengine/core/check.h"
+#include "moengine/core/json.h"
+#include "moengine/core/math.h"
+#include "moengine/editor_ui/editor_ui.h"
+#include "moengine/platform/input_types.h"
+#include "moengine/platform/window.h"
+#include "moengine/reflect/references.h"
+#include "moengine/renderer/canvas.h"
+#include "moengine/renderer/render_scene.h"
+#include "moengine/renderer/renderer.h"
+
+namespace moengine {
+
+Status RunEditorWindow(const EditorWindowOptions& options) {
+  MO_CHECK(options.editor && options.log && options.logger && options.jobs &&
+               options.open_project,
+           "options are missing");
+  Editor& editor = *options.editor;
+  MO_ASSIGN_OR_RETURN(void* const vulkan,
+                      Renderer::LoadVulkan(options.vulkan_library));
+  MO_ASSIGN_OR_RETURN(
+      const std::unique_ptr<Window> window,
+      Window::Create({.title = "moengine",
+                      .size = {1600, 960},
+                      .vulkan_get_instance_proc_addr = vulkan}));
+  MO_ASSIGN_OR_RETURN(
+      const std::unique_ptr<Renderer> renderer,
+      Renderer::Create(
+          {.logger = options.logger,
+           .load_asset =
+               [&editor](const AssetId& id) { return editor.LoadAsset(id); },
+           .jobs = options.jobs,
+           .window = window.get(),
+           .vulkan_library = options.vulkan_library}));
+  editor.UseRenderer(*renderer);
+  MO_RETURN_IF_ERROR(options.open_project());
+
+  EditorUi ui(
+      {.editor = &editor,
+       .log = options.log,
+       .run =
+           [&](std::string_view command, const Json& parameters) {
+             return editor.Run(command, parameters, "person");
+           },
+       .find_object =
+           [&](const RenderScene& scene, uint32_t width, uint32_t height,
+               uint32_t x, uint32_t y) {
+             return renderer->FindObject(scene, width, height, x, y);
+           },
+       .send_input = [&](const InputEvent& event) { editor.SendInput(event); },
+       .get_clipboard = [&] { return window->ClipboardText(); },
+       .set_clipboard =
+           [&](const std::string& text) { window->SetClipboardText(text); }});
+
+  using Clock = std::chrono::steady_clock;
+  Clock::time_point last = Clock::now();
+  for (int frame = 0; !window->ShouldClose() &&
+                      (options.frame_limit == 0 || frame < options.frame_limit);
+       ++frame) {
+    Window::PollEvents();
+    for (const InputEvent& event : window->TakeInput()) ui.Handle(event);
+    const Clock::time_point now = Clock::now();
+    const Clock::duration delta = now - last;
+    last = now;
+    editor.Update(delta);
+    const WindowSize size = window->FramebufferSize();
+    if (window->IsMinimized() || size.width <= 0 || size.height <= 0) {
+      // Drawing waits for the display, but there is nothing to draw.
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      continue;
+    }
+    const Canvas canvas =
+        ui.Draw({.size = Vec2(size.width, size.height),
+                 .scale = window->ContentScale(),
+                 .seconds = std::chrono::duration<float>(delta).count()});
+    window->SetCursorLocked(ui.locks_cursor());
+    window->SetCursorShape(ui.cursor());
+    MO_RETURN_IF_ERROR(renderer->RenderCanvas(canvas));
+  }
+  if (options.frame_limit > 0 && renderer->problem_count() > 0) {
+    return Status(StatusCode::kInternal, "the graphics driver has complained");
+  }
+  return OkStatus();
+}
+
+}  // namespace moengine
