@@ -40,7 +40,7 @@ The window is the module `editor_ui`, on top of `editor`, which knows nothing ab
 | Hierarchy | Tree, drag to reparent, create, duplicate, delete, search |
 | Inspector | Generated from reflection, supports multiple selection, shows prefab overrides |
 | Assets | Browse, import by drag and drop, thumbnails, import settings |
-| Console | Filtered log; click a script error to open the file |
+| Console | Filtered log; click a script error to see the line in the file |
 | Profiler | CPU and GPU time per system and pass |
 | Toolbar | Play, pause, step, save, export |
 
@@ -53,6 +53,8 @@ The window is the module `editor_ui`, on top of `editor`, which knows nothing ab
 **Assets** can be dragged into the 3D view, where they land on the ground under the pointer, and to fields that take their type. Files from outside are dropped on the window and copied to the directory for their kind, such as `textures/`. Changes to a material apply at once; import settings have a button, because importing can take long. When the window comes to the front again, files that other programs changed are imported.
 
 **Prefab overrides** have a mark in the inspector, which reverts the field when clicked. Instances have a name, position and rotation of their own, so those are not marked. Components that the instance removed can be restored, and the whole instance can be applied to the prefab, reverted or unpacked.
+
+**Scripts** are shown at the line of an error, but only for reading. The editor never opens files of a project in other programs, because a system may run a script instead of showing it.
 
 **Playing** in the window lets time pass by itself (`play.set_real_time`), with sound. A click on the picture gives the mouse and the keys to the game, until Shift+Escape or a click elsewhere. The window, the game and screenshots share one renderer, so that assets are in the memory of the GPU once.
 

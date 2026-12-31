@@ -11,6 +11,7 @@ moengine_add_module(
   src/imgui_host.cc
   src/inspector_panel.cc
   src/profiler_panel.cc
+  src/source_panel.cc
   src/ui_commands.cc
   src/ui_context.cc
   src/value_editor.cc
@@ -18,12 +19,14 @@ moengine_add_module(
   src/viewport_panel.cc
   TESTS
   tests/asset_panel_test.cc
+  tests/by_hand_test.cc
   tests/dialogs_test.cc
   tests/editor_ui_test.cc
   tests/game_panel_test.cc
   tests/imgui_host_test.cc
   tests/inspector_prefab_test.cc
   tests/profiler_panel_test.cc
+  tests/source_panel_test.cc
   tests/viewport_test.cc
   DEPENDS
   moengine::assets
