@@ -20,6 +20,16 @@ class InspectorPanel {
   void Draw(UiContext& context);
 
  private:
+  // About the prefab that the shown entity comes from, if any.
+  static void DrawPrefab(UiContext& context, const Scene& scene, Entity entity);
+  // A mark next to the last field, which differs from the prefab. A click on it
+  // reverts the field in all entities.
+  static void DrawRevert(UiContext& context, const Scene& scene,
+                         const std::vector<Entity>& entities,
+                         const StructInfo& type, const std::string& field);
+  // What the instance has removed.
+  static void DrawRemoved(UiContext& context, const Scene& scene,
+                          Entity entity);
   void DrawComponent(UiContext& context, const Scene& scene,
                      const std::vector<Entity>& entities,
                      const StructInfo& type);

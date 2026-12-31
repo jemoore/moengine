@@ -22,6 +22,7 @@ moengine_add_module(
   tests/editor_ui_test.cc
   tests/game_panel_test.cc
   tests/imgui_host_test.cc
+  tests/inspector_prefab_test.cc
   tests/profiler_panel_test.cc
   tests/viewport_test.cc
   DEPENDS

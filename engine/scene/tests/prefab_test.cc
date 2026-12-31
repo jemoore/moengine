@@ -176,6 +176,47 @@ TEST_F(PrefabTest, SavesOnlyDifferences) {
                {{"removed_components", Json::array({"Health"})}}}}}}));
 }
 
+TEST_F(PrefabTest, TellsWhatThePrefabHas) {
+  const Tank tank(components_);
+  const AssetRef asset = Save(tank.scene, "tank");
+  Scene scene(components_);
+  const Entity root = Add(scene, asset, "A");
+  const Entity turret = scene.Children(root)[0];
+  const StructInfo& follow = *components_.types().Find<Follow>();
+  const StructInfo& health = *components_.types().Find<Health>();
+  // With the references of the copy, nothing differs.
+  EXPECT_EQ(*FieldsInPrefab(scene, turret, follow),
+            *scene.GetComponent(turret, follow));
+  scene.Edit<Follow>(turret, [](Follow& value) {
+    value.distance = 9;
+    value.target = EntityId();
+  });
+  const Json fields = *FieldsInPrefab(scene, turret, follow);
+  EXPECT_EQ(fields["distance"], 2);
+  EXPECT_EQ(fields["target"], scene.Id(root).ToString());
+
+  // Removed from the copy, added to the copy, and no copy.
+  scene.Remove<Health>(root);
+  EXPECT_EQ((*FieldsInPrefab(scene, root, health))["points"], 50);
+  scene.Set<Health>(turret, {});
+  EXPECT_EQ(FieldsInPrefab(scene, turret, health).status().code(),
+            StatusCode::kNotFound);
+  const Entity other = scene.Create("other", root);
+  scene.Set<Health>(other, {});
+  EXPECT_EQ(FieldsInPrefab(scene, other, health).status().code(),
+            StatusCode::kNotFound);
+
+  // A missing prefab.
+  const std::string text = *WriteScene(scene);
+  files_.clear();
+  library_.Clear();
+  const LoadedScene loaded = Load(text);
+  EXPECT_EQ(FieldsInPrefab(*loaded.scene, loaded.scene->Roots()[0], health)
+                .status()
+                .code(),
+            StatusCode::kNotFound);
+}
+
 TEST_F(PrefabTest, RestoresEveryKindOfOverride) {
   Tank tank(components_);
   tank.scene.SetUnknown(tank.barrel, {{"Warp", {.version = 1, .data = 7}},

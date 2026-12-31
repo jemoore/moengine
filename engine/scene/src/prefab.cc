@@ -169,4 +169,30 @@ StatusOr<std::shared_ptr<const Prefab>> PrefabLibrary::Load(
   return shared;
 }
 
+StatusOr<Json> FieldsInPrefab(const Scene& scene, Entity entity,
+                              const StructInfo& type) {
+  const PrefabMember* const member = scene.TryGetMember(entity);
+  const Prefab* const prefab =
+      member ? scene.TryGetInstance(member->root)->prefab.get() : nullptr;
+  if (!prefab) {
+    return Status(StatusCode::kNotFound, "the entity has no prefab");
+  }
+  MO_ASSIGN_OR_RETURN(const Entity source,
+                      prefab->scene->FindById(member->source));
+  const void* const component = prefab->scene->TryGetRaw(source, type);
+  if (!component) {
+    return Status(StatusCode::kNotFound,
+                  "the prefab has no " + type.name + " here");
+  }
+  const StructInfo::Object expected = type.clone(component);
+  const EntityId root = scene.Id(member->root);
+  VisitEntityRefs(type, expected.get(), [&](EntityId& reference) {
+    const StatusOr<Entity> target = prefab->scene->FindById(reference);
+    if (!target.ok()) return;
+    reference =
+        *target == prefab->root ? root : EntityId::Derive(root, reference);
+  });
+  return GetFields(type, expected.get(), FieldSelection::kAll);
+}
+
 }  // namespace moengine

@@ -11,7 +11,6 @@
 
 #include "moengine/core/json.h"
 #include "moengine/reflect/fields.h"
-#include "moengine/reflect/references.h"
 
 namespace moengine {
 namespace {
@@ -648,14 +647,7 @@ class SceneWriter {
   // Writes how an instance differs from its prefab.
   Status WriteParts(Entity root, const PrefabInstance& instance, Json& json) {
     const Prefab& prefab = *instance.prefab;
-    std::unordered_map<EntityId, EntityId> new_ids;
     const std::vector<Entity> sources = prefab.scene->InOrder();
-    for (const Entity source : sources) {
-      const EntityId id = prefab.scene->Id(source);
-      new_ids.emplace(id, source == prefab.root
-                              ? scene_.Id(root)
-                              : EntityId::Derive(scene_.Id(root), id));
-    }
     Json overrides = instance.kept.value("overrides", Json::object());
     Json removed = instance.kept.value("removed", Json::array());
     for (const Entity source : sources) {
@@ -669,8 +661,8 @@ class SceneWriter {
         }
         continue;
       }
-      MO_ASSIGN_OR_RETURN(
-          Json part, WriteDifferences(*prefab.scene, source, copy, new_ids));
+      MO_ASSIGN_OR_RETURN(Json part,
+                          WriteDifferences(*prefab.scene, source, copy));
       if (copy == root) {
         part.erase("name");  // Every instance has its own.
         json.update(part);
@@ -686,9 +678,8 @@ class SceneWriter {
     return OkStatus();
   }
 
-  StatusOr<Json> WriteDifferences(
-      const Scene& from, Entity source, Entity copy,
-      const std::unordered_map<EntityId, EntityId>& new_ids) {
+  StatusOr<Json> WriteDifferences(const Scene& from, Entity source,
+                                  Entity copy) {
     Json result = Json::object();
     const Name& source_name = *from.TryGet<Name>(source);
     const Name& name = *scene_.TryGet<Name>(copy);
@@ -707,7 +698,7 @@ class SceneWriter {
       }
       Json fields;
       if (before) {
-        MO_ASSIGN_OR_RETURN(fields, ChangedFields(*type, before, now, new_ids));
+        MO_ASSIGN_OR_RETURN(fields, ChangedFields(*type, copy, now));
         if (fields.empty()) continue;
       } else {
         MO_ASSIGN_OR_RETURN(fields,
@@ -737,17 +728,11 @@ class SceneWriter {
     return result;
   }
 
-  static StatusOr<Json> ChangedFields(
-      const StructInfo& type, const void* before, const void* now,
-      const std::unordered_map<EntityId, EntityId>& new_ids) {
-    // References inside the prefab were changed to lead to the copies.
-    const StructInfo::Object expected = type.clone(before);
-    VisitEntityRefs(type, expected.get(), [&](EntityId& reference) {
-      const auto it = new_ids.find(reference);
-      if (it != new_ids.end()) reference = it->second;
-    });
+  // Those of `now`, which belongs to `copy`, that its prefab has differently.
+  StatusOr<Json> ChangedFields(const StructInfo& type, Entity copy,
+                               const void* now) {
     MO_ASSIGN_OR_RETURN(const Json old_fields,
-                        GetFields(type, expected.get(), FieldSelection::kAll));
+                        FieldsInPrefab(scene_, copy, type));
     MO_ASSIGN_OR_RETURN(Json fields,
                         GetFields(type, now, FieldSelection::kAll));
     for (const auto& [name, value] : old_fields.items()) {

@@ -10,8 +10,10 @@
 #include <unordered_map>
 #include <vector>
 
+#include "moengine/core/json.h"
 #include "moengine/core/status.h"
 #include "moengine/reflect/references.h"
+#include "moengine/reflect/type_info.h"
 #include "moengine/scene/component_registry.h"
 #include "moengine/scene/entity.h"
 #include "moengine/scene/scene.h"
@@ -34,6 +36,14 @@ struct Prefab {
 bool UsesPrefab(const Scene& scene, Entity root, const AssetId& prefab);
 // The same for a whole scene.
 bool UsesPrefab(const Scene& scene, const AssetId& prefab);
+
+// All fields of a component as the prefab has them that `entity` was copied
+// from. References inside of the prefab lead to the copies, so what differs
+// from the fields of `entity` is what the instance changes. kNotFound if the
+// entity is no copy, or if the prefab is missing or has no such component
+// there.
+StatusOr<Json> FieldsInPrefab(const Scene& scene, Entity entity,
+                              const StructInfo& type);
 
 // Loads prefabs, including nested ones, and keeps them for the next use.
 class PrefabLibrary {
