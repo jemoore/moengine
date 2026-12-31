@@ -50,6 +50,7 @@ moengine_add_module(
   tests/commands_test.cc
   tests/editor_test.cc
   tests/environment_test.cc
+  tests/every_tool_test.cc
   tests/engine_commands_test.cc
   tests/feature_showcase_test.cc
   tests/gltf_importer_test.cc

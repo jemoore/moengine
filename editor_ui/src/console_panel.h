@@ -9,6 +9,8 @@
 
 #include "moengine/core/log.h"
 #include "moengine/editor/log_history.h"
+#include "source_panel.h"
+#include "ui_context.h"
 
 namespace moengine {
 
@@ -17,7 +19,8 @@ class ConsolePanel {
   // `log` must outlive this.
   explicit ConsolePanel(const LogHistory& log) : log_(log) {}
 
-  void Draw();
+  // Shows scripts in `source` when the user clicks on an error in them.
+  void Draw(const UiContext& context, SourcePanel& source);
 
  private:
   static constexpr size_t kMaxLines = 10'000;

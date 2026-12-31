@@ -5,9 +5,11 @@
 
 #include <array>
 #include <cstddef>
+#include <optional>
 #include <utility>
 #include <vector>
 
+#include "moengine/editor/project.h"
 #include "ui_context.h"
 
 namespace moengine {
@@ -48,7 +50,7 @@ void ConsolePanel::ReadNew() {
   }
 }
 
-void ConsolePanel::Draw() {
+void ConsolePanel::Draw(const UiContext& context, SourcePanel& source) {
   ReadNew();
   if (!ImGui::Begin("Console")) {
     ImGui::End();
@@ -84,10 +86,18 @@ void ConsolePanel::Draw() {
         ImGui::PushID(i);
         if (ImGui::Selectable(first.c_str())) {
           ImGui::SetClipboardText(line.text.c_str());
+          const Project* const project = context.editor.project();
+          if (std::optional<SourceLocation> location =
+                  project ? FindLocation(project->assets(), line.text)
+                          : std::nullopt) {
+            source.Show(*std::move(location));
+          }
         }
         ImGui::PopID();
         ImGui::PopStyleColor();
-        ImGui::SetItemTooltip("%s\n\nClick to copy.", line.text.c_str());
+        ImGui::SetItemTooltip(
+            "%s\n\nClick to copy, and to see the script if there is one.",
+            line.text.c_str());
       }
     }
     // Follows new lines unless the user looks at older ones.
