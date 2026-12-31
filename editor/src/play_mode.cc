@@ -64,6 +64,8 @@ void PlayMode::End() {
   game_.reset();
   last_drawn_.reset();
   last_times_ = {};
+  current_times_ = {};
+  measured_ = {};
   is_real_time_ = false;
   wants_cursor_locked_ = false;
 }
@@ -79,17 +81,43 @@ Status PlayMode::SetRealTime(bool real_time) {
                   "play.step");
   }
   is_real_time_ = real_time;
+  current_times_ = {};
+  measured_ = {};
   game_->mixer().SetFrozen(!real_time);
   return OkStatus();
 }
 
 void PlayMode::Update(std::chrono::nanoseconds real_delta) {
   if (!game_ || !is_real_time_) return;
+  const auto begin = std::chrono::steady_clock::now();
   const Status status = game_->Tick(real_delta);
+  if (status.ok()) {
+    AddFrame(std::chrono::steady_clock::now() - begin, current_times_);
+    measured_ += real_delta;
+    if (measured_ >= std::chrono::milliseconds(500)) {
+      last_times_ = std::exchange(current_times_, {});
+      measured_ = {};
+    }
+  }
   if (!status.ok()) options_.logger->Error("play", status.ToString());
   if (!status.ok() || game_->has_quit()) {
     is_real_time_ = false;
     game_->mixer().SetFrozen(true);
+  }
+}
+
+void PlayMode::AddFrame(std::chrono::nanoseconds time, StepTimes& times) const {
+  ++times.frames;
+  times.total += time;
+  times.longest = std::max<decltype(times.longest)>(times.longest, time);
+  const std::vector<SystemTime>& systems = game_->engine().system_times();
+  // The systems of a game stay the same.
+  if (times.systems.empty()) {
+    times.systems = systems;
+    return;
+  }
+  for (size_t i = 0; i < systems.size(); ++i) {
+    times.systems[i].time += systems[i].time;
   }
 }
 
@@ -103,11 +131,8 @@ StatusOr<PlayMode::StepTimes> PlayMode::Step(
     const Clock::time_point frame_begin = Clock::now();
     if (frame_begin - begin > time_limit) break;
     MO_RETURN_IF_ERROR(game_->Step(1));
-    ++last_times_.frames;
-    last_times_.longest = std::max<decltype(last_times_.longest)>(
-        last_times_.longest, Clock::now() - frame_begin);
+    AddFrame(Clock::now() - frame_begin, last_times_);
   }
-  last_times_.total = Clock::now() - begin;
   return last_times_;
 }
 

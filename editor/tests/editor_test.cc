@@ -170,6 +170,12 @@ TEST_F(EditorTest, PlaysInRealTimeOnlyForPeople) {
   for (int i = 0; i < 5; ++i) editor.Update(std::chrono::milliseconds(20));
   EXPECT_EQ(run("play.state", Nothing())["frame"], 5);
   EXPECT_NEAR(run("play.state", Nothing())["time"].get<float>(), 0.1f, 0.02f);
+  // Half a second is measured together.
+  EXPECT_EQ(run("profile.read", Nothing())["frames"], 0);
+  for (int i = 0; i < 25; ++i) editor.Update(std::chrono::milliseconds(20));
+  const Json profile = run("profile.read", Nothing());
+  EXPECT_EQ(profile["frames"], 25);
+  EXPECT_FALSE(profile["systems"].empty());
 }
 
 TEST_F(EditorTest, SharesARenderer) {

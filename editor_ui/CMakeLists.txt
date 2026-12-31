@@ -10,6 +10,7 @@ moengine_add_module(
   src/hierarchy_panel.cc
   src/imgui_host.cc
   src/inspector_panel.cc
+  src/profiler_panel.cc
   src/ui_commands.cc
   src/ui_context.cc
   src/value_editor.cc
@@ -21,6 +22,7 @@ moengine_add_module(
   tests/editor_ui_test.cc
   tests/game_panel_test.cc
   tests/imgui_host_test.cc
+  tests/profiler_panel_test.cc
   tests/viewport_test.cc
   DEPENDS
   moengine::assets

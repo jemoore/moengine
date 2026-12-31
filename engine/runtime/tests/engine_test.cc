@@ -289,6 +289,37 @@ TEST_F(EngineTest, RepeatsExactly) {
             stepped);
 }
 
+TEST_F(EngineTest, MeasuresEachSystem) {
+  EXPECT_TRUE(engine_.system_times().empty());
+  TestSystem& slow = Add("slow");
+  Add("fast");
+  const auto wait = [](Scene&) {
+    const auto begin = std::chrono::steady_clock::now();
+    while (std::chrono::steady_clock::now() - begin < milliseconds(2)) {
+    }
+    return OkStatus();
+  };
+  slow.on_fixed_update = wait;
+  slow.on_update = wait;
+  ASSERT_EQ(engine_.Step(1), OkStatus());
+  ASSERT_EQ(engine_.system_times().size(), 2);
+  EXPECT_EQ(engine_.system_times()[0].name, "slow");
+  EXPECT_EQ(engine_.system_times()[1].name, "fast");
+  // Everything that it did in the frame.
+  EXPECT_GE(engine_.system_times()[0].time, milliseconds(4));
+  // Of one frame only, and without the time of others.
+  slow.on_fixed_update = nullptr;
+  slow.on_update = nullptr;
+  const std::chrono::nanoseconds before = engine_.system_times()[0].time;
+  ASSERT_EQ(engine_.Step(1), OkStatus());
+  EXPECT_LT(engine_.system_times()[0].time, before);
+  // A frame that failed does not count.
+  slow.on_update = [](Scene&) { return Status(StatusCode::kInternal, "x"); };
+  const std::chrono::nanoseconds complete = engine_.system_times()[0].time;
+  EXPECT_FALSE(engine_.Step(1).ok());
+  EXPECT_EQ(engine_.system_times()[0].time, complete);
+}
+
 using EngineDeathTest = EngineTest;
 
 TEST_F(EngineDeathTest, CatchesMisuse) {

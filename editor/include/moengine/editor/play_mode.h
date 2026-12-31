@@ -9,6 +9,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "moengine/core/job_system.h"
 #include "moengine/core/log.h"
@@ -18,6 +19,7 @@
 #include "moengine/renderer/render_scene.h"
 #include "moengine/renderer/renderer.h"
 #include "moengine/runtime/asset_store.h"
+#include "moengine/runtime/engine.h"
 #include "moengine/runtime/game.h"
 #include "moengine/scene/component_registry.h"
 
@@ -57,6 +59,7 @@ class PlayMode {
     int frames = 0;
     std::chrono::duration<double, std::milli> total{};
     std::chrono::duration<double, std::milli> longest{};
+    std::vector<SystemTime> systems;  // Of all frames together.
   };
 
   explicit PlayMode(Options options);
@@ -87,7 +90,7 @@ class PlayMode {
   // Whether the game wants the mouse pointer hidden and held.
   bool wants_cursor_locked() const { return wants_cursor_locked_; }
 
-  // Of the last call of Step.
+  // Of the last call of Step, or of a recent half second in real time.
   const StepTimes& last_times() const { return last_times_; }
 
   // What the running game shows. It must be running.
@@ -103,6 +106,8 @@ class PlayMode {
   Status RefreshAssets();
 
  private:
+  // Adds the frame that the game has just completed.
+  void AddFrame(std::chrono::nanoseconds time, StepTimes& times) const;
   void UpdateAssetList();
   // Creates one if there is none.
   StatusOr<Renderer*> GetRenderer();
@@ -117,6 +122,9 @@ class PlayMode {
   bool wants_cursor_locked_ = false;
   std::optional<RenderScene> last_drawn_;
   StepTimes last_times_;
+  // In real time: what will be the next last_times_.
+  StepTimes current_times_;
+  std::chrono::nanoseconds measured_{};
 };
 
 }  // namespace moengine

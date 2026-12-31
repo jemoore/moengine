@@ -34,6 +34,7 @@ void DockPanels(ImGuiID space) {
   ImGui::DockBuilderDockWindow("Inspector", right);
   ImGui::DockBuilderDockWindow("Assets", bottom);
   ImGui::DockBuilderDockWindow("Console", bottom);
+  ImGui::DockBuilderDockWindow("Profiler", bottom);
   ImGui::DockBuilderFinish(space);
 }
 
@@ -181,7 +182,8 @@ Canvas EditorUi::Draw(const Frame& frame) {
   parts.game.Draw(context, parts.host);
   parts.inspector.Draw(context);
   parts.assets.Draw(context, parts.host);
-  parts.console.Draw();
+  parts.profiler.Draw(context);
+  parts.console.Draw();  // The last one is in front at first.
   parts.HandleShortcuts(context);
   for (const DroppedPath& dropped : std::exchange(parts.dropped, {})) {
     if (dropped.is_directory) {
