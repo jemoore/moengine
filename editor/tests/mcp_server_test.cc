@@ -354,9 +354,12 @@ TEST_F(McpServerTest, ServesLines) {
   const std::stringstream input(ping(1) + "\n\n\r\n" + ping(2) + "\r\n" +
                                 std::string(kMaxMcpMessageBytes + 1, ' ') +
                                 "\n" + ping(3));
+  const auto handle = [this](std::string_view message) {
+    return server_.Handle(message);
+  };
   std::vector<Json> answers;
   const Status status =
-      ServeMcp(server_, *input.rdbuf(), [&](std::string_view text) {
+      ServeMcp(handle, *input.rdbuf(), [&](std::string_view text) {
         EXPECT_TRUE(text.ends_with('\n'));
         answers.push_back(*ParseJson(text));
         return OkStatus();
@@ -371,7 +374,7 @@ TEST_F(McpServerTest, ServesLines) {
   // Ends once nobody listens.
   const std::stringstream more(ping(1) + "\n" + ping(2) + "\n");
   int count = 0;
-  EXPECT_EQ(ServeMcp(server_, *more.rdbuf(),
+  EXPECT_EQ(ServeMcp(handle, *more.rdbuf(),
                      [&](std::string_view) {
                        ++count;
                        return Status(StatusCode::kUnavailable, "gone");

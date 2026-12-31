@@ -283,8 +283,9 @@ Json McpServer::CallTool(const Request& request) {
                          {"isError", false}});
 }
 
-Status ServeMcp(McpServer& server, std::streambuf& input,
-                const std::function<Status(std::string_view)>& write) {
+Status ServeMcp(const std::function<StatusOr<std::optional<std::string>>(
+                    std::string_view message)>& handle_message,
+                std::streambuf& input, const WriteLine& write) {
   std::string line;
   bool is_too_long = false;
   const auto handle = [&]() -> Status {
@@ -293,7 +294,7 @@ Status ServeMcp(McpServer& server, std::streambuf& input,
     if (is_too_long) {
       answer = Write(Error(kInvalidRequest, "the message is too long"));
     } else if (!line.empty()) {
-      answer = server.Handle(line);
+      MO_ASSIGN_OR_RETURN(answer, handle_message(line));
     }
     line.clear();
     is_too_long = false;

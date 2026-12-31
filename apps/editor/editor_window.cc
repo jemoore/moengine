@@ -10,6 +10,7 @@
 #include "moengine/core/check.h"
 #include "moengine/core/json.h"
 #include "moengine/core/math.h"
+#include "moengine/editor/mcp_endpoint.h"
 #include "moengine/editor_ui/editor_ui.h"
 #include "moengine/platform/input_types.h"
 #include "moengine/platform/window.h"
@@ -61,6 +62,14 @@ Status RunEditorWindow(const EditorWindowOptions& options) {
        .set_clipboard =
            [&](const std::string& text) { window->SetClipboardText(text); }});
 
+  McpEndpoint agents(
+      options.mcp_endpoint, editor.commands(),
+      [&](std::string_view command, const Json& parameters,
+          std::string_view author) {
+        return editor.Run(command, parameters, author);
+      },
+      *options.logger);
+
   using Clock = std::chrono::steady_clock;
   Clock::time_point last = Clock::now();
   for (int frame = 0; !ui.should_close() &&
@@ -79,6 +88,7 @@ Status RunEditorWindow(const EditorWindowOptions& options) {
     const Clock::time_point now = Clock::now();
     const Clock::duration delta = now - last;
     last = now;
+    agents.Update(delta);
     editor.Update(delta);
     const WindowSize size = window->FramebufferSize();
     if (window->IsMinimized() || size.width <= 0 || size.height <= 0) {

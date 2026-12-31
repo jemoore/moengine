@@ -21,6 +21,7 @@ moengine_add_module(
   src/importer.cc
   src/log_history.cc
   src/material_importer.cc
+  src/mcp_endpoint.cc
   src/mcp_server.cc
   src/md5.cc
   src/mesh_builder.cc
@@ -59,6 +60,7 @@ moengine_add_module(
   tests/image_test.cc
   tests/importer_test.cc
   tests/material_importer_test.cc
+  tests/mcp_endpoint_test.cc
   tests/mcp_server_test.cc
   tests/mesh_builder_test.cc
   tests/original_importers_test.cc

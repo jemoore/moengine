@@ -16,6 +16,13 @@ this command, in a directory with a `project.json`:
 build/debug/apps/editor/moengine-editor --headless --mcp --project <directory>
 ```
 
+To work together with an agent, open the editor's window yourself, and let the
+agent start this instead:
+
+```sh
+build/debug/apps/editor/moengine-editor --mcp-attach
+```
+
 ## Build and test
 
 Needs CMake 3.25+, Ninja and a C++20 compiler (MSVC 2022, Clang 17+, GCC 13+, or

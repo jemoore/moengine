@@ -62,10 +62,15 @@ class McpServer {
 // Longer messages are refused, so that a client cannot use up all memory.
 inline constexpr size_t kMaxMcpMessageBytes = size_t{64} << 20;
 
-// Answers the messages in `input`, one on each line, until it ends. Fails if
-// `write`, which gets whole lines, does.
-Status ServeMcp(McpServer& server, std::streambuf& input,
-                const std::function<Status(std::string_view)>& write);
+// Gets whole lines.
+using WriteLine = std::function<Status(std::string_view line)>;
+
+// Gives the messages in `input`, one on each line, to `handle` until it ends,
+// and writes the answers if there are any. Fails if one of both functions does.
+// `handle` is McpServer::Handle, or passes them on to an editor elsewhere.
+Status ServeMcp(const std::function<StatusOr<std::optional<std::string>>(
+                    std::string_view message)>& handle,
+                std::streambuf& input, const WriteLine& write);
 
 }  // namespace moengine
 
