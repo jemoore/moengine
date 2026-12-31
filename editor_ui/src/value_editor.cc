@@ -325,8 +325,17 @@ bool ValueEditor::EditAsset(const Place& place, const char* label,
   const std::string preview = current.id.is_nil() ? "None"
                               : info              ? info->path
                                                   : "Missing: " + current.path;
-  if (!ImGui::BeginCombo(label, preview.c_str(), ImGuiComboFlags_HeightLarge)) {
-    return false;
+  const std::string& needed = place.field.asset_type;
+  const auto fits = [&](const AssetInfo& asset) {
+    return needed.empty() || AssetTypeName(asset.type) == needed;
+  };
+  const bool is_open =
+      ImGui::BeginCombo(label, preview.c_str(), ImGuiComboFlags_HeightLarge);
+  if (!is_open) {
+    const AssetInfo* const dropped = DroppedAsset(place.targets.assets, fits);
+    if (!dropped || dropped->id == current.id) return false;
+    value = AssetRefToJson({.id = dropped->id, .path = dropped->path});
+    return true;
   }
   bool changed = false;
   if (ImGui::IsWindowAppearing()) {
@@ -341,8 +350,7 @@ bool ValueEditor::EditAsset(const Place& place, const char* label,
   const auto assets = place.targets.assets ? place.targets.assets->List()
                                            : std::vector<const AssetInfo*>();
   for (const AssetInfo* const asset : assets) {
-    const std::string& needed = place.field.asset_type;
-    if (!needed.empty() && AssetTypeName(asset->type) != needed) continue;
+    if (!fits(*asset)) continue;
     if (!ContainsIgnoringCase(asset->path, search_)) continue;
     const bool is_current = asset->id == current.id;
     if (ImGui::Selectable(asset->path.c_str(), is_current) && !is_current) {

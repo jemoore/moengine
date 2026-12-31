@@ -111,6 +111,21 @@ void ViewportPanel::MoveCamera(UiContext& context, bool is_hovered) {
   }
 }
 
+Vec3 ViewportPanel::OnGround(const Vec2& pointer) const {
+  const Vec2 point = ((pointer - image_min_) / image_size_ * 2.0f - 1.0f) *
+                     Vec2(image_size_.x / image_size_.y, -1) *
+                     std::tan(ViewportCamera::kFov / 2);
+  const Vec3 direction =
+      glm::normalize(camera_.rotation() * Vec3(point.x, point.y, -1));
+  const Vec3 eye = camera_.position();
+  const float distance = direction.y != 0 ? -eye.y / direction.y : -1;
+  // Not at the horizon, where one pixel is a kilometer.
+  const float limit = 10 * camera_.distance();
+  return distance > 0 && distance < limit
+             ? eye + direction * distance
+             : eye + direction * camera_.distance();
+}
+
 bool ViewportPanel::DrawHandles(UiContext& context, const Scene& scene) {
   const auto ids = context.selection.ids();
   if (ids.empty()) {
@@ -270,6 +285,14 @@ void ViewportPanel::Draw(UiContext& context, ImGuiHost& host) {
                           .height = static_cast<uint32_t>(image_size_.y)}),
                ImVec2(image_size_.x, image_size_.y));
   const bool is_hovered = ImGui::IsItemHovered();
+  const Project* const project = context.editor.project();
+  if (const AssetInfo* const asset = DroppedAsset(
+          project ? &project->assets() : nullptr, [](const AssetInfo& dragged) {
+            return dragged.type == AssetType::kMesh ||
+                   dragged.type == AssetType::kPrefab;
+          })) {
+    AddToScene(context, *asset, OnGround(ToVec2(ImGui::GetIO().MousePos)));
+  }
   const bool uses_handles = DrawHandles(context, scene);
   // The handles do not count as used any more when the button is released.
   if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {

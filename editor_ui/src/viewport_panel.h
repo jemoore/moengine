@@ -55,6 +55,8 @@ class ViewportPanel {
   };
 
   void DrawTools();
+  // Where something is put that is dropped at a place in the window.
+  Vec3 OnGround(const Vec2& pointer) const;
   void MoveCamera(UiContext& context, bool is_hovered);
   // Returns whether the pointer is on a handle or uses one.
   bool DrawHandles(UiContext& context, const Scene& scene);

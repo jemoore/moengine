@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 
+#include "asset_panel.h"
 #include "console_panel.h"
 #include "dialogs.h"
 #include "game_panel.h"
@@ -20,6 +21,11 @@
 #include "viewport_panel.h"
 
 namespace moengine {
+
+struct DroppedPath {
+  std::string path;
+  bool is_directory = false;
+};
 
 struct EditorUi::Parts {
   explicit Parts(Options options)
@@ -48,11 +54,13 @@ struct EditorUi::Parts {
   const Editor& editor;
   UiCommands commands;
   Selection selection;
-  std::vector<std::string> dropped;  // Since the last frame.
+  std::vector<DroppedPath> dropped;  // Since the last frame.
   bool wants_to_close = false;
+  bool was_focused = true;
   ImGuiHost host;
   HierarchyPanel hierarchy;
   InspectorPanel inspector;
+  AssetPanel assets;
   ConsolePanel console;
   Dialogs dialogs;
   GamePanel game;

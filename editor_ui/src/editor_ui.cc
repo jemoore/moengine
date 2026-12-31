@@ -3,7 +3,9 @@
 #include <imgui.h>
 #include <imgui_internal.h>  // For the first layout.
 
+#include <filesystem>
 #include <string>
+#include <system_error>
 #include <utility>
 
 #include "editor_ui_parts.h"
@@ -21,7 +23,7 @@ void DockPanels(ImGuiID space) {
   ImGui::DockBuilderSetNodeSize(space, ImGui::GetMainViewport()->WorkSize);
   ImGuiID middle = space;
   const ImGuiID bottom = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Down,
-                                                     0.25f, nullptr, &middle);
+                                                     0.3f, nullptr, &middle);
   const ImGuiID right = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right,
                                                     0.3f, nullptr, &middle);
   const ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, 0.25f,
@@ -30,6 +32,7 @@ void DockPanels(ImGuiID space) {
   ImGui::DockBuilderDockWindow("Scene", middle);
   ImGui::DockBuilderDockWindow("Game", middle);
   ImGui::DockBuilderDockWindow("Inspector", right);
+  ImGui::DockBuilderDockWindow("Assets", bottom);
   ImGui::DockBuilderDockWindow("Console", bottom);
   ImGui::DockBuilderFinish(space);
 }
@@ -177,11 +180,21 @@ Canvas EditorUi::Draw(const Frame& frame) {
   parts.viewport.Draw(context, parts.host);
   parts.game.Draw(context, parts.host);
   parts.inspector.Draw(context);
+  parts.assets.Draw(context, parts.host);
   parts.console.Draw();
   parts.HandleShortcuts(context);
-  for (const std::string& directory : std::exchange(parts.dropped, {})) {
-    parts.dialogs.OpenProject(context, directory);
+  for (const DroppedPath& dropped : std::exchange(parts.dropped, {})) {
+    if (dropped.is_directory) {
+      parts.dialogs.OpenProject(context, dropped.path);
+    } else {
+      AssetPanel::Import(context, dropped.path);
+    }
   }
+  // The user may have changed files in another program.
+  if (frame.is_focused && !parts.was_focused && parts.editor.project()) {
+    parts.commands.Post("asset.list", {{"limit", 1}});
+  }
+  parts.was_focused = frame.is_focused;
   if (std::exchange(parts.wants_to_close, false)) parts.dialogs.Close(context);
   parts.dialogs.Draw(context);
   const bool is_editing =
@@ -195,7 +208,10 @@ Canvas EditorUi::Draw(const Frame& frame) {
 
 void EditorUi::Drop(const std::filesystem::path& path) {
   const std::u8string text = path.generic_u8string();
-  parts_->dropped.emplace_back(text.begin(), text.end());
+  std::error_code error;
+  parts_->dropped.push_back(
+      {.path = std::string(text.begin(), text.end()),
+       .is_directory = std::filesystem::is_directory(path, error)});
 }
 
 void EditorUi::RequestClose() { parts_->wants_to_close = true; }

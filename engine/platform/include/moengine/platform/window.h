@@ -88,6 +88,7 @@ class Window {
   // Size in pixels. Zero while minimized on some platforms.
   WindowSize FramebufferSize() const;
   bool IsMinimized() const;
+  bool IsFocused() const;
   // How many pixels something should have that has one pixel on an ordinary
   // display, such as 2 on a Retina display.
   float ContentScale() const;

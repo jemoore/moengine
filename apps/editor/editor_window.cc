@@ -89,7 +89,8 @@ Status RunEditorWindow(const EditorWindowOptions& options) {
     const Canvas canvas =
         ui.Draw({.size = Vec2(size.width, size.height),
                  .scale = window->ContentScale(),
-                 .seconds = std::chrono::duration<float>(delta).count()});
+                 .seconds = std::chrono::duration<float>(delta).count(),
+                 .is_focused = window->IsFocused()});
     window->SetCursorLocked(ui.locks_cursor());
     window->SetCursorShape(ui.cursor());
     MO_RETURN_IF_ERROR(renderer->RenderCanvas(canvas));

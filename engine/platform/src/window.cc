@@ -214,6 +214,10 @@ void Window::SetTitle(const std::string& title) {
 
 bool Window::ShouldClose() const { return glfwWindowShouldClose(window_); }
 
+bool Window::IsFocused() const {
+  return glfwGetWindowAttrib(window_, GLFW_FOCUSED) == GLFW_TRUE;
+}
+
 void Window::KeepOpen() { glfwSetWindowShouldClose(window_, GLFW_FALSE); }
 
 WindowSize Window::FramebufferSize() const {
