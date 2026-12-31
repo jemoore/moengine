@@ -3,8 +3,11 @@
 #ifndef MOENGINE_EDITOR_UI_EDITOR_UI_H_
 #define MOENGINE_EDITOR_UI_EDITOR_UI_H_
 
+#include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -16,6 +19,7 @@
 #include "moengine/platform/input_types.h"
 #include "moengine/platform/window.h"
 #include "moengine/renderer/canvas.h"
+#include "moengine/renderer/render_scene.h"
 
 namespace moengine {
 
@@ -31,6 +35,12 @@ class EditorUi {
     std::function<StatusOr<Json>(std::string_view command,
                                  const Json& parameters)>
         run;
+    // Renderer::FindObject of the renderer that draws the canvas. Without it,
+    // clicking in the 3D view selects nothing.
+    std::function<StatusOr<std::optional<size_t>>(
+        const RenderScene& scene, uint32_t width, uint32_t height, uint32_t x,
+        uint32_t y)>
+        find_object;
     // Those of the window. May be missing.
     std::function<std::string()> get_clipboard;
     std::function<void(const std::string&)> set_clipboard;

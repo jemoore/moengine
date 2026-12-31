@@ -27,6 +27,7 @@ void DockPanels(ImGuiID space) {
   const ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, 0.25f,
                                                    nullptr, &middle);
   ImGui::DockBuilderDockWindow("Hierarchy", left);
+  ImGui::DockBuilderDockWindow("Scene", middle);
   ImGui::DockBuilderDockWindow("Inspector", right);
   ImGui::DockBuilderDockWindow("Console", bottom);
   ImGui::DockBuilderFinish(space);
@@ -79,7 +80,10 @@ void EditorUi::Parts::DrawMenu(UiContext& context) {
 void EditorUi::Parts::HandleShortcuts(UiContext& context) {
   // Text fields have their own meaning of these. ImGui takes Cmd for Ctrl on a
   // Mac.
-  if (!editor.session() || ImGui::GetIO().WantTextInput) return;
+  if (!editor.session() || ImGui::GetIO().WantTextInput ||
+      viewport.is_dragging() || viewport.is_flying()) {
+    return;
+  }
   const auto pressed = [](ImGuiKeyChord keys) {
     return ImGui::IsKeyChordPressed(keys);
   };
@@ -117,10 +121,12 @@ Canvas EditorUi::Draw(const Frame& frame) {
   DockPanels(space);
   ImGui::DockSpaceOverViewport(space);
   parts.hierarchy.Draw(context);
+  parts.viewport.Draw(context, parts.host);
   parts.inspector.Draw(context);
   parts.console.Draw();
   parts.HandleShortcuts(context);
-  const bool is_editing = ImGui::IsAnyItemActive();
+  const bool is_editing =
+      ImGui::IsAnyItemActive() || parts.viewport.is_dragging();
   Canvas canvas = parts.host.EndFrame();
   parts.commands.RunPosted();
   // The drag or the text is finished, so the next one is another step.

@@ -1,6 +1,8 @@
 #include "imgui_host.h"
 
 #include <imgui_internal.h>
+// After imgui.h, which it needs.
+#include <ImGuizmo.h>
 
 #include <algorithm>
 #include <cmath>
@@ -268,6 +270,8 @@ ImGuiHost::ImGuiHost(Clipboard clipboard)
                      ImGuiBackendFlags_RendererHasVtxOffset |
                      ImGuiBackendFlags_HasMouseCursors;
   io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+  // Or dragging in the 3D view could move its window.
+  io.ConfigWindowsMoveFromTitleBarOnly = true;
   // Whoever uses this decides where to keep the layout.
   io.IniFilename = nullptr;
   io.LogFilename = nullptr;
@@ -370,6 +374,7 @@ void ImGuiHost::BeginFrame(const Vec2& size, float scale, float seconds) {
   views_.clear();
   items_.clear();
   ImGui::NewFrame();
+  ImGuizmo::BeginFrame();
 }
 
 ImTextureRef ImGuiHost::Texture(CanvasSource source) {

@@ -44,7 +44,7 @@ The window is the module `editor_ui`, on top of `editor`, which knows nothing ab
 | Profiler | CPU and GPU time per system and pass |
 | Toolbar | Play, pause, step, save, export |
 
-**Gizmos** (ImGuizmo): move, rotate and scale; world or local space; snapping; multiple selection. One drag is one undo step. Collider shapes, light ranges and camera views have wireframes.
+**Gizmos** (ImGuizmo): move, rotate and scale; world or local space; snapping; multiple selection. One drag is one undo step. Collider shapes, light ranges and camera views of selected entities have wireframes. A click on a part of a prefab selects the whole prefab first, and the next click the part. The camera of the view belongs to the window, not to the scene.
 
 **Selection** renders entity IDs to a small offscreen target under the cursor, so alpha-tested materials are picked correctly.
 
