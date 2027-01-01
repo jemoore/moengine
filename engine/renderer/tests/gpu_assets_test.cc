@@ -238,6 +238,76 @@ TEST_F(GpuAssetsTest, KeepsThePreviousVersionWhileReloading) {
   EXPECT_EQ(loads(other), 1);
 }
 
+TEST_F(GpuAssetsTest, ForgetsWhatWasDeleted) {
+  const AssetId kept = Add(MeshFile(1));
+  const AssetId mesh = Add(MeshFile(1));
+  const AssetId texture = Add(TextureFile(4));
+  Material description;
+  description.base_color_texture.texture.id = texture;
+  const AssetId material = Add(description);
+  const AssetId missing = AssetId::Random();
+  const AssetId missing_but_used = AssetId::Random();
+  uint32_t mesh_index = 0;
+  uint32_t material_index = 0;
+  nvrhi::BufferHandle vertices;
+  nvrhi::TextureHandle image;
+  FramesUntilLoaded([&] {
+    assets_->FindMesh(kept);
+    const DrawMesh found = assets_->FindMesh(mesh);
+    mesh_index = found.index;
+    vertices = found.vertices;
+    material_index = assets_->FindMaterial(material).index;
+    image = assets_->FindTexture(texture);
+    assets_->FindMesh(missing);
+    assets_->FindMesh(missing_but_used);
+  });
+  const auto problems = graphics_->problem_count();
+  const auto users = [&](nvrhi::IResource* resource) {
+    graphics_->nvrhi()->runGarbageCollection();
+    resource->AddRef();
+    return resource->Release();
+  };
+  EXPECT_GT(users(vertices), 1);
+  EXPECT_GT(users(image), 1);
+
+  // What is merely not used stays, as its file can be loaded again.
+  const auto wait = [&] {
+    for (uint64_t i = 0; i < 2 * GpuAssets::kFramesToKeep + 1; ++i) {
+      Frame([&] {
+        assets_->FindMesh(kept);
+        assets_->FindMesh(missing_but_used);
+      });
+    }
+  };
+  wait();
+  EXPECT_GT(users(vertices), 1);
+  EXPECT_GT(users(image), 1);
+
+  assets_->Reload({{kept, mesh, material, texture}});
+  wait();
+  EXPECT_EQ(users(vertices), 1);
+  EXPECT_EQ(users(image), 1);
+  EXPECT_EQ(loads(kept), 2);
+  EXPECT_EQ(loads(missing), 1);
+  EXPECT_EQ(loads(missing_but_used), 1);
+
+  // Others take their places.
+  std::set<uint32_t> meshes;
+  FramesUntilLoaded([&] {
+    meshes = {assets_->FindMesh(missing).index, assets_->FindMesh(mesh).index};
+    assets_->FindMaterial(material);
+  });
+  EXPECT_THAT(meshes, testing::Contains(mesh_index));
+  EXPECT_THAT(meshes, testing::Each(testing::Le(3U)));
+  EXPECT_EQ(loads(missing), 2);
+  Frame([&] {
+    EXPECT_EQ(IndexCount(mesh), 3);
+    EXPECT_EQ(IndexCount(kept), 3);
+    EXPECT_EQ(assets_->FindMaterial(material).index, material_index);
+  });
+  EXPECT_EQ(graphics_->problem_count(), problems);
+}
+
 TEST_F(GpuAssetsTest, NothingChangesDuringAFrame) {
   const AssetId mesh = Add(MeshFile(1));
   Hold(mesh);

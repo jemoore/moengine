@@ -59,6 +59,7 @@ source file + .meta  ──import──▶  cooked file in cache  ──load─�
   - Files whose size and time are unchanged are not read again while the editor runs.
 - At runtime, `AssetCache<T>` reads and decodes files in jobs. It returns an `AssetHandle<T>`, a counted reference with a state: loading, ready or failed. An asset never changes; a new version is a new asset, so its users can switch when it suits them.
 - The renderer uploads finished assets between two frames, up to 32 MB in each, so that the picture does not stutter. Until an asset is ready, its previous version is drawn. If there is none, meshes are left out, materials are gray, and the environment stays as it was. A material counts as ready once its textures are.
+- What the renderer has loaded stays in GPU memory, so that going back to a scene is fast. Deleted assets, and those that cannot be loaded, are removed once nothing has used them for 60 frames.
 - `AssetStore` finds assets by path for scripts. The ending can be left out if only one file fits. What `Assets.preload` has read stays in memory for the current scene and the next one, so a level can load what the following level needs.
 - `Renderer::Preload` waits for everything in a scene, for loading levels. `Renderer::RenderImage` always waits, so that images do not depend on timing.
 

@@ -185,6 +185,29 @@ void GpuAssets::Begin(nvrhi::ICommandList* commands, Mode mode) {
   ++frame_;
   uploaded_ = 0;
   is_loading_ = false;
+  if (frame_ % kFramesToKeep == 0) RemoveUnused();
+}
+
+void GpuAssets::RemoveUnused() {
+  const auto is_unused = [&](const auto& slot) {
+    return (slot.outdated || slot.has_failed) &&
+           frame_ - slot.last_use > kFramesToKeep;
+  };
+  const auto remove = [&]<typename T, typename Item>(Slots<T>& slots,
+                                                     Items<Item>& items) {
+    std::erase_if(slots, [&](const auto& entry) {
+      const Slot<T>& slot = entry.second;
+      if (!is_unused(slot)) return false;
+      items.items[slot.index] = {};
+      items.free.push_back(slot.index);
+      return true;
+    });
+  };
+  remove(mesh_slots_, meshes_);
+  remove(material_slots_, materials_);
+  // Materials that use a texture have a reference of their own.
+  std::erase_if(textures_,
+                [&](const auto& entry) { return is_unused(entry.second); });
 }
 
 void GpuAssets::Preload(nvrhi::ICommandList* commands,
@@ -212,12 +235,16 @@ void GpuAssets::Preload(nvrhi::ICommandList* commands,
 
 template <typename T, typename Item>
 GpuAssets::Slot<T>& GpuAssets::FindSlot(const AssetId& id, Slots<T>& slots,
-                                        std::vector<Item>& items) {
+                                        Items<Item>& items) const {
   const auto [it, is_new] = slots.try_emplace(id);
-  if (is_new) {
-    it->second.index = static_cast<uint32_t>(items.size());
-    items.emplace_back();
+  if (is_new && !items.free.empty()) {
+    it->second.index = items.free.back();
+    items.free.pop_back();
+  } else if (is_new) {
+    it->second.index = static_cast<uint32_t>(items.items.size());
+    items.items.emplace_back();
   }
+  it->second.last_use = frame_;
   return it->second;
 }
 
@@ -251,7 +278,7 @@ DrawMesh GpuAssets::FindMesh(const AssetId& id) {
     slot.last_look = frame_;
     Update(id, slot);
   }
-  const GpuMesh& mesh = meshes_[slot.index];
+  const GpuMesh& mesh = meshes_.items[slot.index];
   return {.index = slot.index,
           .submeshes = mesh.submeshes,
           .vertices = mesh.vertices,
@@ -260,11 +287,13 @@ DrawMesh GpuAssets::FindMesh(const AssetId& id) {
 
 void GpuAssets::Update(const AssetId& id, Slot<Mesh>& slot) {
   if (!IsReady(id, mesh_cache_, slot.request)) return;
-  if (const Mesh* const mesh = slot.request.get()) {
-    meshes_[slot.index] = Upload(*mesh);
+  const Mesh* const mesh = slot.request.get();
+  slot.has_failed = mesh == nullptr;
+  if (mesh) {
+    meshes_.items[slot.index] = Upload(*mesh);
   } else {
     Report(id, "mesh", slot.request.status());
-    meshes_[slot.index] = Upload(UnitCube());
+    meshes_.items[slot.index] = Upload(UnitCube());
   }
   slot.request = {};
   slot.has_content = true;
@@ -279,12 +308,13 @@ DrawMaterial GpuAssets::FindMaterial(const AssetId& id) {
   }
   if (!slot.has_content) return FindMaterial(AssetId());
   return {.index = slot.index,
-          .alpha_mode = materials_[slot.index].alpha_mode,
-          .double_sided = materials_[slot.index].double_sided};
+          .alpha_mode = materials_.items[slot.index].alpha_mode,
+          .double_sided = materials_.items[slot.index].double_sided};
 }
 
 void GpuAssets::Update(const AssetId& id, Slot<Material>& slot) {
   Material material;
+  bool has_failed = false;
   if (id.is_nil()) {
     material.base_color = {.r = 0.5f, .g = 0.5f, .b = 0.5f};
   } else {
@@ -292,6 +322,7 @@ void GpuAssets::Update(const AssetId& id, Slot<Material>& slot) {
     if (const Material* const loaded = slot.request.get()) {
       material = *loaded;
     } else {
+      has_failed = true;
       Report(id, "material", slot.request.status());
       material.base_color = {.r = 1, .g = 0, .b = 1};
       material.unlit = true;
@@ -307,8 +338,9 @@ void GpuAssets::Update(const AssetId& id, Slot<Material>& slot) {
     has_textures &= UpdateTexture(texture->texture.id);
   }
   if (!has_textures) return;
-  materials_[slot.index] = Upload(material);
+  materials_.items[slot.index] = Upload(material);
   slot.textures = std::move(textures);
+  slot.has_failed = has_failed;
   slot.request = {};
   slot.has_content = true;
   slot.outdated = false;
@@ -316,12 +348,15 @@ void GpuAssets::Update(const AssetId& id, Slot<Material>& slot) {
 
 bool GpuAssets::UpdateTexture(const AssetId& id) {
   GpuTextureSlot& slot = textures_[id];
+  slot.last_use = frame_;
   if (!slot.outdated) return true;
   // Another material has asked in this frame.
   if (slot.last_look == frame_) return false;
   slot.last_look = frame_;
   if (!IsReady(id, texture_cache_, slot.request)) return false;
-  if (const Texture* const texture = slot.request.get()) {
+  const Texture* const texture = slot.request.get();
+  slot.has_failed = texture == nullptr;
+  if (texture) {
     slot.texture = Upload(*texture);
   } else {
     Report(id, "texture", slot.request.status());

@@ -70,6 +70,9 @@ class GpuAssets : public DrawSource {
   };
   // How much Mode::kPoll uploads. The last asset may exceed it.
   static constexpr size_t kMaxUploadPerFrame = size_t{32} << 20;
+  // For how many frames an asset that was deleted, or cannot be loaded, is kept
+  // after its last use. Enough for views that are drawn in turns.
+  static constexpr uint64_t kFramesToKeep = 60;
 
   // `jobs` may be null, and otherwise must outlive this, like `logger`.
   GpuAssets(nvrhi::IDevice* device, const Renderer::AssetLoader& load,
@@ -99,12 +102,13 @@ class GpuAssets : public DrawSource {
   nvrhi::ITexture* FindTexture(const AssetId& id);
 
   const GpuMaterial& material(uint32_t index) const {
-    return materials_[index];
+    return materials_.items[index];
   }
   nvrhi::IBindingLayout* material_layout() const { return material_layout_; }
 
-  // Loads these again when they are next used. The previous versions stay in
-  // use until then.
+  // Loads these again when they are next used, because their files have changed
+  // or are gone. The previous versions stay in use until then, unless nothing
+  // uses them for kFramesToKeep.
   void Reload(std::span<const AssetId> ids);
 
  private:
@@ -114,23 +118,36 @@ class GpuAssets : public DrawSource {
     // Until it has been loaded completely, even if the driver throws.
     bool outdated = true;
     bool has_content = false;       // Maybe outdated.
+    bool has_failed = false;        // The content replaces what is missing.
     uint64_t last_look = 0;         // The frame in which this was last updated.
+    uint64_t last_use = 0;          // The frame in which this was last found.
     AssetHandle<T> request;         // Empty unless it is being loaded.
     std::vector<AssetId> textures;  // For materials: those in use.
   };
   template <typename T>
   using Slots = std::unordered_map<AssetId, Slot<T>>;
+  // What the slots refer to by index.
+  template <typename Item>
+  struct Items {
+    std::vector<Item> items;
+    std::vector<uint32_t> free;  // Those that no slot refers to.
+  };
   struct GpuTextureSlot {
     nvrhi::TextureHandle texture;  // Null if it cannot be loaded.
     bool outdated = true;
+    bool has_failed = false;
     uint64_t last_look = 0;
+    uint64_t last_use = 0;
     AssetHandle<Texture> request;
   };
 
   // Returns the slot of `id`, adding one if there is none.
   template <typename T, typename Item>
-  static Slot<T>& FindSlot(const AssetId& id, Slots<T>& slots,
-                           std::vector<Item>& items);
+  Slot<T>& FindSlot(const AssetId& id, Slots<T>& slots,
+                    Items<Item>& items) const;
+  // Removes what would be loaded again anyway, and has not been used for
+  // kFramesToKeep. Otherwise all assets that were ever deleted would stay.
+  void RemoveUnused();
   // Starts loading if `request` is empty. True once it is no longer loading and
   // may be uploaded.
   template <typename T>
@@ -175,9 +192,9 @@ class GpuAssets : public DrawSource {
   std::map<std::array<int, 3>, nvrhi::SamplerHandle> samplers_;
 
   Slots<Mesh> mesh_slots_;
-  std::vector<GpuMesh> meshes_;
+  Items<GpuMesh> meshes_;
   Slots<Material> material_slots_;
-  std::vector<GpuMaterial> materials_;
+  Items<GpuMaterial> materials_;
   std::unordered_map<AssetId, GpuTextureSlot> textures_;
   // Only the current one, because they are large.
   std::optional<AssetId> environment_id_;  // Nothing if it is outdated.
