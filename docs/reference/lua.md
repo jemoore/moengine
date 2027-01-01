@@ -1,8 +1,5 @@
 # Lua reference
 
-Generated from the engine. Do not edit it: change the text in the C++ code, and
-run the tests with `MOENGINE_UPDATE_GOLDENS=1`.
-
 A `?` marks what can be left out or be nil. Functions with a colon are called on
 a value: `Entity:destroy()` means `self.entity:destroy()`. Properties are read
 and written like fields.
@@ -230,7 +227,7 @@ Functions of a script that the engine calls.
 - `Random.range(a: number, b: number) -> number`  
   A number from `a` up to `b`.
 - `Random.seed(seed: integer)`  
-  Starts the sequence that belongs to a number. Each game starts with the same one.
+  Starts the sequence that belongs to a number. Exported games begin with another one each time. In the editor and in tests, it is always the same, so that everything can be repeated.
 
 ### RigidBody
 
@@ -597,25 +594,27 @@ Where the entity is, relative to its parent. Every entity has this.
 
 ### UiImage component
 
-An image in front of the scene.
+An image in front of the scene, in the same order as UiText.
 
 - `texture`: asset path?. Default: `null`. Without one, the area has just the color.
 - `color`: Color. Default: `[1,1,1,1]`.
-- `size`: Vec2, from 0 to 1e+05, in pixels. Default: `[100,100]`.
+- `size`: Vec2, from 0 to 1e+05, in pixels. Default: `[100,100]`. On a screen with 1080 rows, as all lengths here.
 - `anchor`: "top_left" or "top" or "top_right" or "left" or "center" or "right" or "bottom_left" or "bottom" or "bottom_right". Default: `"top_left"`. Where on the screen it is.
-- `offset`: Vec2, in pixels. Default: `[0,0]`. From the anchor, right and down.
+- `offset`: Vec2, in pixels. Default: `[0,0]`. From the anchor, right and down, on a screen with 1080 rows.
+- `visible`: boolean. Default: `true`.
 
 ### UiText component
 
-Text in front of the scene.
+Text in front of the scene. Elements that come later in the tree of the scene are in front of others.
 
 - `text`: string. Default: `""`.
 - `font`: asset path?. Default: `null`. Without one, or for letters that it lacks, a default font.
 - `size`: number, from 1 to 1000, in pixels. Default: `48`. Height of a line, on a screen with 1080 rows.
 - `color`: Color. Default: `[1,1,1,1]`.
 - `anchor`: "top_left" or "top" or "top_right" or "left" or "center" or "right" or "bottom_left" or "bottom" or "bottom_right". Default: `"top_left"`. Where on the screen it is.
-- `offset`: Vec2, in pixels. Default: `[0,0]`. From the anchor, right and down.
+- `offset`: Vec2, in pixels. Default: `[0,0]`. From the anchor, right and down, on a screen with 1080 rows.
 - `align`: "left" or "center" or "right". Default: `"left"`. How several lines are placed.
+- `visible`: boolean. Default: `true`.
 
 ## Tables in fields of components
 
@@ -629,7 +628,7 @@ Text in front of the scene.
 
 Replaces parameters of a material. Null keeps that of the material.
 
-- `base_color`: Color?, from 0 to 1. Default: `null`. The alpha mode stays, so alpha has no effect on opaque materials.
+- `base_color`: Color?, from 0 to 1. Default: `null`. Also replaces the alpha of the material. The alpha mode stays, so alpha has no effect on opaque materials.
 - `metallic`: number?, from 0 to 1. Default: `null`.
 - `roughness`: number?, from 0 to 1. Default: `null`.
 - `normal_strength`: number?. Default: `null`.

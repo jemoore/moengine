@@ -75,9 +75,17 @@ Status Engine::RunSystems(Function&& function) {
   return status;
 }
 
+Status Engine::Redraw() {
+  MO_CHECK(!running_, "not allowed while a system runs");
+  if (frames_ == 0) return OkStatus();
+  return RunSystems(
+      [&](System& system) { return system.Present(*scene_, interpolation_); });
+}
+
 Status Engine::RunFrame(const FixedClock::Advance& advance, float real_delta,
                         float interpolation) {
   MO_CHECK(!running_, "not allowed while a system runs");
+  interpolation_ = interpolation;
   current_times_.assign(systems_.size(), {});
   const FrameTime frame{.delta = real_delta * static_cast<float>(time_scale_),
                         .real_delta = real_delta};

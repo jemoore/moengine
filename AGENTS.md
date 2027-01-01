@@ -4,10 +4,9 @@ A 3D game engine in C++20 for Windows, Linux and macOS (Apple Silicon): a static
 library, an editor that AI agents can control fully, and a player for exported
 games. Requirements: `requirements.md`. Design: `docs/design/README.md`.
 
-**Status:** M0 to M6 are done; M7 (export) is almost done: the editor exports
-games for all platforms, and what is left is that an agent without knowledge of
-the engine builds a game. `core`, `reflect`,
-`scene`, cooked files in `assets`, the main loop and `Game`, which puts
+**Status:** M0 to M7 are done, so the editor exports games for all platforms, and
+agents build games with its tools alone. Next is M8, release 1.0. `core`,
+`reflect`, `scene`, cooked files in `assets`, the main loop and `Game`, which puts
 everything together, in `runtime`, a window and input in `platform`, the GPU
 device in `renderer`, rigid bodies and characters in `physics`, sandboxed Lua
 scripts in `script`, sounds in `audio`, text and images in front of the scene in

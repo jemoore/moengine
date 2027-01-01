@@ -265,16 +265,20 @@ StatusOr<Target> FindTarget(const EditorSession& session,
 StatusOr<EntityChanged> AddComponent(EditorSession& session,
                                      const ComponentRequest& request) {
   MO_ASSIGN_OR_RETURN(const Target target, FindTarget(session, request));
-  MO_RETURN_IF_ERROR(session.editor().AddComponent(target.entity, *target.type,
-                                                   request.fields));
+  Json fields = request.fields;
+  MO_RETURN_IF_ERROR(session.CompleteAssets(*target.type, fields));
+  MO_RETURN_IF_ERROR(
+      session.editor().AddComponent(target.entity, *target.type, fields));
   return Changed(session, target.entity);
 }
 
 StatusOr<EntityChanged> SetComponent(EditorSession& session,
                                      const ComponentRequest& request) {
   MO_ASSIGN_OR_RETURN(const Target target, FindTarget(session, request));
-  MO_RETURN_IF_ERROR(session.editor().SetComponent(target.entity, *target.type,
-                                                   request.fields));
+  Json fields = request.fields;
+  MO_RETURN_IF_ERROR(session.CompleteAssets(*target.type, fields));
+  MO_RETURN_IF_ERROR(
+      session.editor().SetComponent(target.entity, *target.type, fields));
   return Changed(session, target.entity);
 }
 

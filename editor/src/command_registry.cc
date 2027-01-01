@@ -1,5 +1,6 @@
 #include "moengine/editor/command_registry.h"
 
+#include <utility>
 #include <vector>
 
 #include "moengine/core/suggest.h"
@@ -24,6 +25,13 @@ StatusOr<const Command*> CommandRegistry::Find(std::string_view name) const {
   return Status(StatusCode::kNotFound, "unknown command \"" +
                                            std::string(name) + "\"" +
                                            DidYouMean(name, names));
+}
+
+StatusOr<Json> CommandRegistry::WithAssetIds(const EditorSession& session,
+                                             const StructInfo& type,
+                                             Json parameters) {
+  MO_RETURN_IF_ERROR(session.CompleteAssets(type, parameters));
+  return parameters;
 }
 
 StatusOr<Json> CommandRegistry::Run(EditorSession& session,

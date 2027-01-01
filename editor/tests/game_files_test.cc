@@ -195,6 +195,8 @@ TEST_F(GameFilesTest, IncludesWhatTheSettingsSay) {
   EXPECT_EQ(Collect().scenes.size(), 2);
   EXPECT_THAT(Collect().not_found, ElementsAre("gone"));
   EXPECT_THAT(Collect().left_out, ElementsAre("audio2/c.wav"));
+  settings_.exporting.icon = "assets/audio2/c.wav";
+  EXPECT_THAT(Collect().left_out, testing::IsEmpty());
 }
 
 TEST_F(GameFilesTest, NeedsAStartScene) {

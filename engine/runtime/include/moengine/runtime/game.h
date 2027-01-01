@@ -75,6 +75,9 @@ class Game {
   Status Tick(Duration real_delta);
   Status Step(int count);
 
+  // See Engine::Redraw.
+  Status Redraw();
+
   // Whether a script wants the game to end.
   bool has_quit() const;
 

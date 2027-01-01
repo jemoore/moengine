@@ -488,7 +488,74 @@ void VisitAssetsInValue(const TypeInfo& type, const void* value,
   }
 }
 
+Status CompleteAsset(const AssetFinder& find, const std::string& path,
+                     Json& asset) {
+  if (!asset.is_object() || asset.size() != 1 || !asset.contains("path") ||
+      !asset["path"].is_string()) {
+    return OkStatus();
+  }
+  const StatusOr<AssetRef> found =
+      find(asset["path"].get_ref<const std::string&>());
+  if (!found.ok()) return found.status().WithContext(path);
+  asset = AssetRefToJson(*found);
+  return OkStatus();
+}
+
+// As in VisitAssetsInJson.
+Status CompleteAssetsInJson(const AssetFinder& find, const std::string& path,
+                            Json& json) {
+  if (json.is_object() && json.size() == 1 && json.contains("asset")) {
+    return CompleteAsset(find, path, json["asset"]);
+  }
+  if (!json.is_structured()) return OkStatus();
+  for (Json& element : json) {
+    MO_RETURN_IF_ERROR(CompleteAssetsInJson(find, path, element));
+  }
+  return OkStatus();
+}
+
+Status CompleteAssetsInFields(const StructInfo& info, const AssetFinder& find,
+                              const std::string& path, Json& values);
+
+Status CompleteAssetsInValue(const TypeInfo& type, const AssetFinder& find,
+                             const std::string& path, Json& json) {
+  if (type.kind == TypeKind::kAsset) return CompleteAsset(find, path, json);
+  if (type.kind == TypeKind::kJson) {
+    return CompleteAssetsInJson(find, path, json);
+  }
+  if (type.kind == TypeKind::kStruct) {
+    return CompleteAssetsInFields(*type.structure, find, path, json);
+  }
+  if (type.kind == TypeKind::kOptional) {
+    return CompleteAssetsInValue(*type.element, find, path, json);
+  }
+  if (type.kind == TypeKind::kList && json.is_array()) {
+    for (size_t i = 0; i < json.size(); ++i) {
+      MO_RETURN_IF_ERROR(
+          CompleteAssetsInValue(*type.element, find, At(path, i), json[i]));
+    }
+  }
+  return OkStatus();
+}
+
+Status CompleteAssetsInFields(const StructInfo& info, const AssetFinder& find,
+                              const std::string& path, Json& values) {
+  if (!values.is_object()) return OkStatus();
+  for (const auto& [name, value] : values.items()) {
+    if (const FieldInfo* const field = info.FindField(name)) {
+      MO_RETURN_IF_ERROR(
+          CompleteAssetsInValue(*field->type, find, Member(path, name), value));
+    }
+  }
+  return OkStatus();
+}
+
 }  // namespace
+
+Status CompleteAssetRefs(const StructInfo& info, const AssetFinder& find,
+                         Json& values) {
+  return CompleteAssetsInFields(info, find, info.name, values);
+}
 
 Json AssetRefToJson(const AssetRef& asset) {
   if (asset.id.is_nil()) return nullptr;

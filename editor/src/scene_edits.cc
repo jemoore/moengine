@@ -35,10 +35,12 @@ Status PutComponents(EditorSession& session, Entity entity,
   for (const auto& [name, fields] : components.items()) {
     MO_ASSIGN_OR_RETURN(const StructInfo* const type,
                         FindComponentType(session, name));
+    Json complete = fields;
+    MO_RETURN_IF_ERROR(session.CompleteAssets(*type, complete));
     MO_RETURN_IF_ERROR(
         session.scene().HasComponent(entity, *type)
-            ? session.editor().SetComponent(entity, *type, fields)
-            : session.editor().AddComponent(entity, *type, fields));
+            ? session.editor().SetComponent(entity, *type, complete)
+            : session.editor().AddComponent(entity, *type, complete));
   }
   return OkStatus();
 }

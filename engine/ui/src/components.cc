@@ -20,7 +20,9 @@ void RegisterUiComponents(ComponentRegistry& components) {
       .Value("center", UiAlign::kCenter)
       .Value("right", UiAlign::kRight);
   components.Component<UiText>("UiText")
-      .Doc("Text in front of the scene.")
+      .Doc(
+          "Text in front of the scene. Elements that come later in the tree of "
+          "the scene are in front of others.")
       .Field("text", &UiText::text)
       .Field("font", &UiText::font)
       .Doc("Without one, or for letters that it lacks, a default font.")
@@ -33,24 +35,27 @@ void RegisterUiComponents(ComponentRegistry& components) {
       .Field("anchor", &UiText::anchor)
       .Doc("Where on the screen it is.")
       .Field("offset", &UiText::offset)
-      .Doc("From the anchor, right and down.")
+      .Doc("From the anchor, right and down, on a screen with 1080 rows.")
       .Unit("pixels")
       .Field("align", &UiText::align)
-      .Doc("How several lines are placed.");
+      .Doc("How several lines are placed.")
+      .Field("visible", &UiText::visible);
   components.Component<UiImage>("UiImage")
-      .Doc("An image in front of the scene.")
+      .Doc("An image in front of the scene, in the same order as UiText.")
       .Field("texture", &UiImage::texture)
       .Asset("Texture")
       .Doc("Without one, the area has just the color.")
       .Field("color", &UiImage::color)
       .Field("size", &UiImage::size)
+      .Doc("On a screen with 1080 rows, as all lengths here.")
       .Range(0, 100'000)
       .Unit("pixels")
       .Field("anchor", &UiImage::anchor)
       .Doc("Where on the screen it is.")
       .Field("offset", &UiImage::offset)
-      .Doc("From the anchor, right and down.")
-      .Unit("pixels");
+      .Doc("From the anchor, right and down, on a screen with 1080 rows.")
+      .Unit("pixels")
+      .Field("visible", &UiImage::visible);
 }
 
 }  // namespace moengine

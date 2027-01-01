@@ -492,6 +492,16 @@ TEST_F(PlayCommandsTest, ScreenshotsNeedACamera) {
       HasSubstr("must not be at its target"));
 }
 
+TEST_F(PlayCommandsTest, PicturesShowWhatCodeHasChanged) {
+  Run("entity.create",
+      {{"name", "text"}, {"components", {{"UiText", {{"text", ""}}}}}});
+  Run("play.start");
+  Run("play.step");
+  EXPECT_THAT(play_->GamePicture().overlay.quads, IsEmpty());
+  Eval("Scene.find('text').UiText.text = 'abc'");
+  EXPECT_THAT(play_->GamePicture().overlay.quads, SizeIs(3));
+}
+
 TEST_F(PlayCommandsTest, TakesScreenshots) {
   std::filesystem::create_directories(directory_.path() / "assets");
   std::filesystem::copy(

@@ -573,7 +573,12 @@ StatusOr<AssetFileResult> SetMadeFile(const Project& project,
         T value;
         const StructInfo& type = *types.Find<T>();
         MO_RETURN_IF_ERROR(SetFields(type, old_fields, &value));
-        MO_RETURN_IF_ERROR(SetFields(type, request.fields, &value));
+        Json fields = request.fields;
+        MO_RETURN_IF_ERROR(CompleteAssetRefs(
+            type,
+            [&](std::string_view name) { return FindAsset(project, name); },
+            fields));
+        MO_RETURN_IF_ERROR(SetFields(type, fields, &value));
         MO_ASSIGN_OR_RETURN(const std::string text, MadeFileText(types, value));
         return change.Write(path, text);
       });

@@ -40,6 +40,7 @@ struct UiText {
   UiAnchor anchor = UiAnchor::kTopLeft;
   Vec2 offset = Vec2(0);           // From the anchor, right and down.
   UiAlign align = UiAlign::kLeft;  // Of the lines, if there are several.
+  bool visible = true;
 };
 
 struct UiImage {
@@ -48,6 +49,7 @@ struct UiImage {
   Vec2 size = Vec2(100);
   UiAnchor anchor = UiAnchor::kTopLeft;
   Vec2 offset = Vec2(0);
+  bool visible = true;
 };
 
 void RegisterUiComponents(ComponentRegistry& components);

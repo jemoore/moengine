@@ -101,7 +101,8 @@ TEST_F(JsonSchemaTest, DescribesEveryKindOfField) {
                    "maxItems": 3, "default": [1, 2, 3]},
       "mesh": {
         "anyOf": [
-          {"type": "object", "additionalProperties": false, "required": ["id"],
+          {"type": "object", "additionalProperties": false,
+           "description": "The path alone is enough.",
            "properties": {"id": {"type": "string", "format": "uuid"},
                           "path": {"type": "string"}}},
           {"type": "null"}],

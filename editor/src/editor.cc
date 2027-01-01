@@ -5,6 +5,7 @@
 #include <utility>
 #include <vector>
 
+#include "asset_files.h"
 #include "export_commands.h"
 #include "moengine/core/check.h"
 #include "moengine/core/file_system.h"
@@ -95,7 +96,11 @@ Status Editor::OpenProject(const std::filesystem::path& directory) {
       .components = &components_,
       .read_prefab =
           [this](const AssetRef& asset) { return project_->ReadPrefab(asset); },
-      .refresh_assets = [this] { return play_->RefreshAssets(); }});
+      .refresh_assets = [this] { return play_->RefreshAssets(); },
+      .find_asset =
+          [this](std::string_view path) {
+            return FindAsset(*project_, path);
+          }});
   return OkStatus();
 }
 

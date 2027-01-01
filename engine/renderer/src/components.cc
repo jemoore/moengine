@@ -65,7 +65,9 @@ void RegisterRendererComponents(ComponentRegistry& components) {
       .Doc(
           "Replaces parameters of a material. Null keeps that of the material.")
       .Field("base_color", &MaterialOverride::base_color)
-      .Doc("The alpha mode stays, so alpha has no effect on opaque materials.")
+      .Doc(
+          "Also replaces the alpha of the material. The alpha mode stays, so "
+          "alpha has no effect on opaque materials.")
       .Range(0, 1)
       .Field("metallic", &MaterialOverride::metallic)
       .Range(0, 1)

@@ -67,7 +67,7 @@ Json TypeSchema(const FieldInfo& field, const TypeInfo& type) {
                      {"properties",
                       {{"id", {{"type", "string"}, {"format", "uuid"}}},
                        {"path", {{"type", "string"}}}}},
-                     {"required", {"id"}},
+                     {"description", "The path alone is enough."},
                      {"additionalProperties", false}});
     case TypeKind::kJson:
       return {{"type", "object"}};

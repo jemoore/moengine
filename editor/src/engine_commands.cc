@@ -130,7 +130,7 @@ StatusOr<DocsSection> ReadDocs(const ReadRequest& request) {
   return Status(StatusCode::kNotFound,
                 "unknown section \"" + request.section + "\"" +
                     DidYouMean(request.section, titles) +
-                    " engine.describe lists all of them");
+                    " (engine.describe lists all of them)");
 }
 
 std::string LowerCase(std::string text) {

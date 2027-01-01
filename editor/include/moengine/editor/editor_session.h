@@ -14,8 +14,10 @@
 #include <vector>
 
 #include "moengine/core/file_system.h"
+#include "moengine/core/json.h"
 #include "moengine/core/status.h"
 #include "moengine/editor/scene_editor.h"
+#include "moengine/reflect/fields.h"
 #include "moengine/scene/component_registry.h"
 #include "moengine/scene/prefab.h"
 
@@ -31,6 +33,8 @@ class EditorSession {
     PrefabLibrary::Reader read_prefab;
     // Imports what is new or changed. May be missing.
     std::function<Status()> refresh_assets;
+    // By path. May be missing.
+    AssetFinder find_asset;
   };
 
   // One step of the history.
@@ -78,6 +82,9 @@ class EditorSession {
   // Imports what is new or changed, and reads prefabs again when they are used
   // the next time. Instances in the scene stay as they are.
   Status RefreshAssets();
+  // Gives assets that a command got only as a path their ID. `fields` belong to
+  // `type`, such as a component. See CompleteAssetRefs.
+  Status CompleteAssets(const StructInfo& type, Json& fields) const;
   PrefabLibrary& prefabs() { return prefabs_; }
 
   // Makes the instances of a prefab what they would be if the scene was saved
@@ -111,6 +118,7 @@ class EditorSession {
   const ComponentRegistry& components_;
   PrefabLibrary prefabs_;
   const std::function<Status()> refresh_assets_;
+  const AssetFinder find_asset_;
   std::unique_ptr<SceneEditor> editor_;  // Never null.
   std::string scene_path_;
   // Of the file when it was last read or written.

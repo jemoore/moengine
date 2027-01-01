@@ -29,6 +29,7 @@ EditorSession::EditorSession(Options options)
       components_(*options.components),
       prefabs_(components_, std::move(options.read_prefab)),
       refresh_assets_(std::move(options.refresh_assets)),
+      find_asset_(std::move(options.find_asset)),
       editor_(
           std::make_unique<SceneEditor>(std::make_unique<Scene>(components_))) {
 }
@@ -110,6 +111,12 @@ Status EditorSession::RefreshAssets() {
   if (refresh_assets_) MO_RETURN_IF_ERROR(refresh_assets_());
   prefabs_.Clear();
   return OkStatus();
+}
+
+Status EditorSession::CompleteAssets(const StructInfo& type,
+                                     Json& fields) const {
+  if (!find_asset_) return OkStatus();
+  return CompleteAssetRefs(type, find_asset_, fields);
 }
 
 StatusOr<std::vector<std::string>> EditorSession::UpdateInstances(
