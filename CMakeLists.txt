@@ -37,6 +37,7 @@ if(MOENGINE_BUILD_TESTS)
 endif()
 
 add_subdirectory(engine)
+add_subdirectory(apps/player)
 
 # Everything that must not be part of an exported game.
 add_subdirectory(editor)

@@ -65,7 +65,7 @@ docs/{design,reference}/      reference/ is generated
 | Lua | 5.4.9 | script | Scripting. 5.4 over 5.5 for maturity |
 | nlohmann/json | 3.12.0 | core, editor | JSON |
 | xxHash | 0.8.4 | assets | Content hashing |
-| zstd | pin at M7 | assets | Compression of exported packages |
+| zstd | 1.6.0 | assets | Compression of exported packages |
 | stb_truetype | commit `2186693` | ui | Font rasterization |
 | Roboto | 2.138 | ui | The default font. Apache-2.0, unlike most free fonts, whose license (OFL) we have not allowed |
 | fastgltf | 1.0.3 | editor | glTF parsing |

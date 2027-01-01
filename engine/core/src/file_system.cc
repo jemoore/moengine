@@ -192,6 +192,29 @@ std::error_code ReplaceWith(const fs::path& from, const fs::path& to) {
 
 }  // namespace
 
+std::string FileNameFor(std::string_view text) {
+  constexpr size_t kMaxBytes = 100;  // Leaves room for endings.
+  constexpr std::string_view kFallback = "Game";
+  if (!IsValidUtf8(text)) return std::string(kFallback);
+  std::string name;
+  for (const char c : text) {
+    const bool is_allowed =
+        c != '/' && !NameProblem(std::string("a") + c + "a").has_value();
+    if (is_allowed) name += c;
+  }
+  if (name.size() > kMaxBytes) {
+    // Not in the middle of a character.
+    size_t end = kMaxBytes;
+    while ((static_cast<unsigned char>(name[end]) & 0xC0) == 0x80) --end;
+    name.resize(end);
+  }
+  // Names that start with a dot are hidden on some platforms.
+  name.erase(0, std::min(name.find_first_not_of(". "), name.size()));
+  name.erase(name.find_last_not_of(". ") + 1);
+  if (name.empty()) return std::string(kFallback);
+  return IsReservedName(name) ? "Game " + name : name;
+}
+
 StatusOr<std::string> NormalizeVirtualPath(std::string_view path) {
   if (!IsValidUtf8(path)) {
     return Status(StatusCode::kInvalidArgument,

@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <system_error>
+#include <utility>
 
 #include "temp_dir.h"
 
@@ -15,6 +16,31 @@ namespace {
 
 namespace fs = std::filesystem;
 using ::testing::ElementsAre;
+
+TEST(FileNameForTest, GivesANameForEveryPlatform) {
+  const std::pair<std::string, std::string> cases[] = {
+      {"Tetris", "Tetris"},
+      {"What? A Game!", "What A Game!"},
+      {"a/b\\c:d\n", "abcd"},
+      {"Gl\xC3\xBC"
+       "ck",
+       "Gl\xC3\xBC"
+       "ck"},
+      {"..hidden. ", "hidden"},
+      {"", "Game"},
+      {" ... ", "Game"},
+      {"???", "Game"},
+      {"\xFF", "Game"},
+      {"con", "Game con"},
+      {"COM1.x", "Game COM1.x"},
+      {std::string(300, 'x'), std::string(100, 'x')},
+      // The last character would be cut in half.
+      {std::string(99, 'x') + "\xC3\xBC", std::string(99, 'x')}};
+  for (const auto& [text, name] : cases) {
+    EXPECT_EQ(FileNameFor(text), name) << text;
+    EXPECT_EQ(NormalizeVirtualPath(name).status(), OkStatus());
+  }
+}
 
 TEST(NormalizeVirtualPathTest, Normalizes) {
   EXPECT_EQ(NormalizeVirtualPath("").value(), "");

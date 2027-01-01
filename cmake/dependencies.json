@@ -218,5 +218,14 @@
     "license": "MIT",
     "license_file": "LICENSE",
     "shipped": true
+  },
+  "zstd": {
+    "repository": "facebook/zstd",
+    "version": "1.6.0",
+    "commit": "916e8e70b33317d469a41ee837e47317807815c8",
+    "sha256": "c6fef18ad5398c2d09fdacc58955ba5e8a088494b876aad9d8bb4d7258ead641",
+    "license": "BSD-3-Clause",
+    "license_file": "LICENSE",
+    "shipped": true
   }
 }
