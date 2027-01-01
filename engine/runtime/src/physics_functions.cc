@@ -79,8 +79,9 @@ void RegisterQueries(FunctionRegistry& f, PhysicsSystem& physics) {
         });
   f.Add("Physics.sphere_cast",
         {"origin", "radius", "direction", "distance", "options"},
-        "The first collider that a moving sphere hits, or nil. Otherwise like "
-        "Physics.raycast.",
+        "The first collider that a moving sphere hits, or nil. "
+        "The radius and the distance are at most 10000. "
+        "Otherwise like Physics.raycast.",
         [&physics](const Vec3& origin, float radius, const Vec3& direction,
                    float distance, const std::optional<ScriptTable>& options)
             -> StatusOr<std::optional<ScriptTable>> {

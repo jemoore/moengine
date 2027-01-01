@@ -108,8 +108,11 @@ class QueryCollector final : public Base {
     const ColliderRecord& collider = FindCollider(*body_, result.mSubShapeID2);
     if (collider.is_trigger && !options_.triggers) return;
     if ((options_.layers >> collider.layer & 1) == 0) return;
-    if (on_hit_(*body_, collider, result)) {
-      this->UpdateEarlyOutFraction(result.GetEarlyOutFraction());
+    const float fraction = result.GetEarlyOutFraction();
+    // Jolt also reports hits that are not closer than the last one.
+    if (on_hit_(*body_, collider, result) &&
+        fraction < this->GetEarlyOutFraction()) {
+      this->UpdateEarlyOutFraction(fraction);
     }
   }
 
@@ -119,16 +122,20 @@ class QueryCollector final : public Base {
   const JPH::Body* body_ = nullptr;
 };
 
+constexpr float kMaxRayDistance = 1e6f;
+// Jolt multiplies several distances with each other when it moves a sphere
+// along triangles. Beyond this, the results may not fit in 32 bits.
+constexpr float kMaxSphereCast = 1e4f;
+
 // The whole way of a ray, or nothing if there is none.
 std::optional<Vec3> PathOf(const Vec3& origin, const Vec3& direction,
-                           float distance) {
-  constexpr float kMaxDistance = 1e6f;
+                           float distance, float max_distance) {
   if (!IsFinite(origin) || !IsFinite(direction) || !(distance > 0)) return {};
   // First makes the largest component 1, because squares can overflow.
   const float largest = std::max(
       {std::abs(direction.x), std::abs(direction.y), std::abs(direction.z)});
   if (largest == 0) return {};
-  return glm::normalize(direction / largest) * std::min(distance, kMaxDistance);
+  return glm::normalize(direction / largest) * std::min(distance, max_distance);
 }
 
 // ---- Bodies ----------------------------------------------------------------
@@ -647,8 +654,6 @@ class PhysicsWorld::Impl {
         shape, ToJolt(wanted.pose.position),
         ToJolt(glm::normalize(wanted.pose.rotation)), motion, layer);
     settings.mUserData = reinterpret_cast<uint64_t>(&body);
-    settings.mLinearVelocity = ToJolt(velocities.linear);
-    settings.mAngularVelocity = ToJolt(velocities.angular);
     settings.mLinearDamping = wanted.settings.linear_damping;
     settings.mAngularDamping = wanted.settings.angular_damping;
     settings.mGravityFactor = wanted.settings.gravity_scale;
@@ -687,6 +692,12 @@ class PhysicsWorld::Impl {
       body.colliders.clear();
       AddBuildProblem(body, "there are too many bodies; it has none");
       return;
+    }
+    if (!is_still) {
+      // Not in the settings, which must not have more than the highest speed.
+      // That of an earlier body can have a little more, because of rounding.
+      Bodies().SetLinearVelocity(body.id, ToJolt(velocities.linear));
+      Bodies().SetAngularVelocity(body.id, ToJolt(velocities.angular));
     }
     if (wanted.character && character.shape) {
       body.character =
@@ -993,7 +1004,8 @@ std::optional<QueryHit> PhysicsWorld::Raycast(const Vec3& origin,
                                               const Vec3& direction,
                                               float distance,
                                               const QueryOptions& options) {
-  const std::optional<Vec3> path = PathOf(origin, direction, distance);
+  const std::optional<Vec3> path =
+      PathOf(origin, direction, distance, kMaxRayDistance);
   if (!path) return {};
   std::optional<QueryHit> closest;
   impl_->CastRay(origin, *path, options,
@@ -1013,7 +1025,8 @@ std::vector<QueryHit> PhysicsWorld::RaycastAll(const Vec3& origin,
                                                const Vec3& direction,
                                                float distance,
                                                const QueryOptions& options) {
-  const std::optional<Vec3> path = PathOf(origin, direction, distance);
+  const std::optional<Vec3> path =
+      PathOf(origin, direction, distance, kMaxRayDistance);
   if (!path) return {};
   // By collider, because a mesh can be hit many times.
   std::map<std::pair<uint64_t, Entity>, QueryHit> closest;
@@ -1041,11 +1054,12 @@ std::optional<QueryHit> PhysicsWorld::SphereCast(const Vec3& origin,
                                                  const Vec3& direction,
                                                  float distance,
                                                  const QueryOptions& options) {
-  const std::optional<Vec3> path = PathOf(origin, direction, distance);
+  const std::optional<Vec3> path =
+      PathOf(origin, direction, distance, kMaxSphereCast);
   if (!path || !(radius > 0) || !std::isfinite(radius)) return {};
   std::optional<QueryHit> closest;
   impl_->CastSphere(
-      origin, radius, *path, options,
+      origin, std::min(radius, kMaxSphereCast), *path, options,
       [&](const JPH::Body& body, const ColliderRecord& collider,
           const JPH::ShapeCastResult& result) {
         const float way = glm::length(*path) * result.mFraction;

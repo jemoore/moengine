@@ -16,6 +16,9 @@ McpEndpoint::McpEndpoint(std::string name, const CommandRegistry& commands,
 void McpEndpoint::Listen() {
   StatusOr<std::unique_ptr<LocalServer>> server = LocalServer::Listen(
       {.name = name_, .new_client = [this]() -> LocalServer::Answer {
+         // Counted here, because an agent can be gone again after one Poll.
+         ++client_count_;
+         logger_.Info("mcp", "an agent has joined");
          const auto agent = std::make_shared<McpServer>(commands_, run_);
          return [agent](std::string_view message) {
            return agent->Handle(message).value_or("");
@@ -50,10 +53,9 @@ void McpEndpoint::Update(std::chrono::nanoseconds real_delta) {
   }
   if (!server_) return;
   server_->Poll();
-  const int count = server_->client_count();
-  if (count > client_count_) logger_.Info("mcp", "an agent has joined");
-  if (count < client_count_) logger_.Info("mcp", "an agent has left");
-  client_count_ = count;
+  for (; client_count_ > server_->client_count(); --client_count_) {
+    logger_.Info("mcp", "an agent has left");
+  }
 }
 
 Status BridgeMcp(const std::string& name, std::streambuf& input,

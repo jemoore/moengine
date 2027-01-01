@@ -174,7 +174,8 @@ class PhysicsWorld {
   std::vector<QueryHit> RaycastAll(const Vec3& origin, const Vec3& direction,
                                    float distance,
                                    const QueryOptions& options = {});
-  // The first collider that a moving sphere hits.
+  // The first collider that a moving sphere hits. `radius` and `distance` can
+  // be 10 km at most; larger numbers count as that.
   std::optional<QueryHit> SphereCast(const Vec3& origin, float radius,
                                      const Vec3& direction, float distance,
                                      const QueryOptions& options = {});
