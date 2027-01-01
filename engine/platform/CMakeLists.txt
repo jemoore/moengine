@@ -6,7 +6,9 @@ moengine_add_module(
   src/input.cc
   src/input_types.cc
   src/local_socket.cc
+  src/message_box.cc
   src/program.cc
+  src/user_directory.cc
   src/window.cc
   TESTS
   tests/executable_test.cc
@@ -14,6 +16,7 @@ moengine_add_module(
   tests/input_test.cc
   tests/local_socket_test.cc
   tests/program_test.cc
+  tests/user_directory_test.cc
   DEPENDS
   moengine::core
   PRIVATE_DEPENDS
@@ -25,6 +28,10 @@ target_compile_definitions(moengine_platform PRIVATE GLFW_INCLUDE_NONE)
 
 if(WIN32)
   target_link_libraries(moengine_platform PRIVATE ws2_32)
+endif()
+
+if(APPLE)
+  target_link_libraries(moengine_platform PRIVATE "-framework CoreFoundation")
 endif()
 
 if(MOENGINE_BUILD_TESTS)

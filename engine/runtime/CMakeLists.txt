@@ -7,8 +7,10 @@ moengine_add_module(
   src/engine.cc
   src/fixed_clock.cc
   src/game.cc
+  src/game_package.cc
   src/physics_functions.cc
   src/physics_system.cc
+  src/player.cc
   src/program_functions.cc
   src/project_settings.cc
   src/render_system.cc
@@ -18,7 +20,9 @@ moengine_add_module(
   tests/asset_store_test.cc
   tests/engine_test.cc
   tests/fixed_clock_test.cc
+  tests/game_package_test.cc
   tests/game_test.cc
+  tests/player_test.cc
   tests/project_settings_test.cc
   tests/save_data_test.cc
   tests/script_reference_test.cc

@@ -24,6 +24,10 @@ inline constexpr uintmax_t kDefaultMaxFileBytes = uintmax_t{1} << 30;
 // The root itself is "".
 StatusOr<std::string> NormalizeVirtualPath(std::string_view path);
 
+// A name for a file or directory that every platform can store, as similar to
+// `text` as possible: "What? A Game!" gives "What A Game!". Never empty.
+std::string FileNameFor(std::string_view text);
+
 // Differs, in practice, once a file has other content. A change that keeps the
 // size within the resolution of the clock, which can be two seconds, is missed.
 struct FileStamp {

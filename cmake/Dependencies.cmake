@@ -276,6 +276,17 @@ if(UNIX)
   target_compile_definitions(lua PRIVATE LUA_USE_POSIX)
 endif()
 
+# Compresses packages. Its own project can do much that we do not need, and uses
+# assembler on some platforms only.
+moengine_declare_dependency(zstd SOURCE_SUBDIR none)
+FetchContent_MakeAvailable(zstd)
+file(GLOB zstd_sources "${zstd_SOURCE_DIR}/lib/common/*.c"
+     "${zstd_SOURCE_DIR}/lib/compress/*.c"
+     "${zstd_SOURCE_DIR}/lib/decompress/*.c")
+add_library(zstd STATIC EXCLUDE_FROM_ALL ${zstd_sources})
+target_include_directories(zstd SYSTEM PUBLIC "${zstd_SOURCE_DIR}/lib")
+target_compile_definitions(zstd PRIVATE ZSTD_DISABLE_ASM)
+
 # The window of the editor. Exported games never contain it. Only a few files are
 # needed, and none of the backends, because the editor draws a Canvas.
 moengine_declare_dependency(imgui)
