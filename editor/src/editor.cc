@@ -102,6 +102,7 @@ Status Editor::OpenProject(const std::filesystem::path& directory) {
           [this](std::string_view path) {
             return FindAsset(*project_, path);
           }});
+  if (options_.on_open) options_.on_open(*project_);
   return OkStatus();
 }
 
