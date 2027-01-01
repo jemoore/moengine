@@ -8,8 +8,8 @@
 
 #include "moengine/assets/cooked_file.h"
 #include "moengine/core/json.h"
+#include "moengine/core/suggest.h"
 #include "moengine/reflect/fields.h"
-#include "moengine/reflect/suggest.h"
 
 namespace moengine {
 namespace {

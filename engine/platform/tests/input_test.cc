@@ -284,7 +284,8 @@ TEST(InputMapTest, SaysWhatIsWrong) {
   };
   EXPECT_THAT(
       message(R"({"actions": {"jump": ["Spcae"]}})"),
-      HasSubstr("action \"jump\": there is no key or button \"Spcae\""));
+      HasSubstr("action \"jump\": there is no key or button \"Spcae\"; did "
+                "you mean \"Space\"?"));
   EXPECT_THAT(message(R"({"axes": {"x": {"analog": ["A"]}}})"),
               HasSubstr("axis \"x\": there is no gamepad axis"));
   EXPECT_THAT(message(R"({"axes": {"x": {"up": ["A"]}}})"),

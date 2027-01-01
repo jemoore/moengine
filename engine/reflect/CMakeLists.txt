@@ -3,12 +3,10 @@ moengine_add_module(
   SOURCES
   src/fields.cc
   src/json_schema.cc
-  src/suggest.cc
   src/type_registry.cc
   TESTS
   tests/fields_test.cc
   tests/json_schema_test.cc
-  tests/suggest_test.cc
   tests/type_registry_test.cc
   DEPENDS
   moengine::core)

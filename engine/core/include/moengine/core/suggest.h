@@ -1,7 +1,7 @@
 // "Did you mean" hints for error messages.
 
-#ifndef MOENGINE_REFLECT_SUGGEST_H_
-#define MOENGINE_REFLECT_SUGGEST_H_
+#ifndef MOENGINE_CORE_SUGGEST_H_
+#define MOENGINE_CORE_SUGGEST_H_
 
 #include <span>
 #include <string>
@@ -16,4 +16,4 @@ std::string DidYouMean(std::string_view name,
 
 }  // namespace moengine
 
-#endif  // MOENGINE_REFLECT_SUGGEST_H_
+#endif  // MOENGINE_CORE_SUGGEST_H_

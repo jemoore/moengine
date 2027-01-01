@@ -12,8 +12,8 @@
 
 #include "moengine/core/check.h"
 #include "moengine/core/math.h"
+#include "moengine/core/suggest.h"
 #include "moengine/reflect/references.h"
-#include "moengine/reflect/suggest.h"
 
 namespace moengine {
 namespace {

@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "moengine/core/status.h"
-#include "moengine/reflect/suggest.h"
+#include "moengine/core/suggest.h"
 #include "moengine/script/function_registry.h"
 #include "moengine/script/script_value.h"
 

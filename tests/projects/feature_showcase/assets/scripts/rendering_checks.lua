@@ -30,7 +30,18 @@ local function fields()
   checks.fails("Entity:get", function() light.intensty = 1 end, "intensity")
 end
 
+-- A mesh that was made in the editor, for one frame.
+local function made_mesh()
+  local ring = Scene.create("ring")
+  ring.Transform.position = Vec3(0, 3, 0)
+  ring:add("MeshRenderer", { mesh = "meshes/ring" })
+  checks.is("Entity:add", ring.MeshRenderer.mesh ~= nil)
+  area.frame()
+  ring:destroy()
+end
+
 return area.new(function()
   camera()
+  made_mesh()
   fields()
 end)

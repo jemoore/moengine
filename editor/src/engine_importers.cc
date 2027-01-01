@@ -6,6 +6,7 @@
 #include "moengine/editor/gltf_importer.h"
 #include "moengine/editor/material_importer.h"
 #include "moengine/editor/original_importers.h"
+#include "moengine/editor/shape_importer.h"
 #include "moengine/editor/texture_importer.h"
 
 namespace moengine {
@@ -19,6 +20,8 @@ void AddEngineImporters(AssetPipeline& pipeline,
   pipeline.AddImporter(std::make_unique<MaterialImporter>());
   pipeline.AddImporter(std::make_unique<PrefabImporter>(components));
   pipeline.AddImporter(std::make_unique<ScriptImporter>());
+  pipeline.AddImporter(std::make_unique<ShapeImporter>());
+  pipeline.AddImporter(std::make_unique<SoundImporter>());
   pipeline.AddImporter(std::make_unique<TextureImporter>());
 }
 

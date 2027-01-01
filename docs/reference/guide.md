@@ -32,18 +32,29 @@ How to build a game with the editor's commands.
 5. `scene.save`. Changes to the scene are not saved before that. Files such as
    scripts and materials are written at once.
 6. `project.set_settings` says which keys mean what, which scene is the first, and
-   which physics layers there are.
+   which physics layers there are. See "Keys and buttons".
 7. `project.validate` finds mistakes such as missing assets.
 
 Every edit can be taken back with `edit.undo`. A command that fails has changed
-nothing.
+nothing. Commands that write files, such as `prefab.create`, cannot be part of a
+batch. Give `entity.create` an `id` of your own, a new UUID, to use the entity in
+the next call without reading the result.
 
 ## Assets
 
 - `asset.list` shows what there is. Its `asset` values go into components as they
   are. A path such as `models/crate.glb#mesh/Crate` names one of several assets
   in a file.
-- `material.create` makes a material for the component MeshRenderer.
+- A new project has no assets. `mesh.create` makes boxes, spheres, cylinders and
+  other shapes: a cube of 1 m is `{"path": "meshes/cube.mesh.json"}`. Their size
+  is that of the colliders with the same values.
+- `material.create` makes a material for the component MeshRenderer. Without one,
+  meshes are gray. To give one mesh several colors, use `overrides` of the
+  MeshRenderer.
+- `sound.create` makes effects and simple tunes from tones and noise. A jump:
+  `{"path": "audio/jump.sound.json", "sound": {"tones": [{"frequency": 300,
+  "end_frequency": 600, "duration": 0.15}]}}`. Then `Audio.play("audio/jump")`.
+- Text needs no font. There is one for when a UiText has none.
 - `asset.import` copies a model, texture, sound, font or environment into the
   project.
 - `environment.fetch_polyhaven` downloads a sky with its light from Poly Haven,
@@ -80,7 +91,7 @@ return Mover
 
 - Each entity has its own `self`. Values that belong to one object go there.
 - Global variables do not exist. A file that returns a table can be used by
-  others with `require`.
+  others: `local Board = require("scripts/board")`.
 - `docs.read` with "Lua: Callbacks" lists the functions that the engine calls, and
   `docs.search` finds everything else.
 
@@ -95,6 +106,32 @@ return Mover
 
 The game stands still between commands, and the same input always gives the same
 result.
+
+## Keys and buttons
+
+For actions and axes in `project.set_settings`, `input.press` and
+`Input.is_key_down`:
+
+- `A` to `Z`, `0` to `9`, `F1` to `F12`, `Keypad0` to `Keypad9`
+- `Up`, `Down`, `Left`, `Right`, `Space`, `Enter`, `Escape`, `Tab`, `Backspace`,
+  `Insert`, `Delete`, `Home`, `End`, `PageUp`, `PageDown`
+- `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `LeftAlt`, `RightAlt`,
+  `LeftSuper`, `RightSuper`, `CapsLock`, `ScrollLock`, `NumLock`, `PrintScreen`,
+  `Pause`, `Menu`
+- `Minus`, `Equal`, `LeftBracket`, `RightBracket`, `Backslash`, `Semicolon`,
+  `Apostrophe`, `Comma`, `Period`, `Slash`, `GraveAccent`. They are named after
+  their place on an American keyboard.
+- `KeypadDecimal`, `KeypadDivide`, `KeypadMultiply`, `KeypadSubtract`,
+  `KeypadAdd`, `KeypadEnter`, `KeypadEqual`
+- `MouseLeft`, `MouseRight`, `MouseMiddle`, `Mouse4`, `Mouse5`
+- `GamepadA`, `GamepadB`, `GamepadX`, `GamepadY`, `GamepadLeftBumper`,
+  `GamepadRightBumper`, `GamepadBack`, `GamepadStart`, `GamepadGuide`,
+  `GamepadLeftStick`, `GamepadRightStick`. The cross is `GamepadUp`,
+  `GamepadRight`, `GamepadDown` and `GamepadLeft`.
+
+For `analog` of an axis: `GamepadLeftX`, `GamepadLeftY`, `GamepadRightX`,
+`GamepadRightY`, `GamepadLeftTrigger` and `GamepadRightTrigger`. A stick gives 1
+to the right and up, so let `positive` of such an axis mean right or up, too.
 
 ## Testing
 

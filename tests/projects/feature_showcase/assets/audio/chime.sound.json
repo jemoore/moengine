@@ -1,0 +1,16 @@
+{
+  "tones": [
+    {
+      "note": "E5",
+      "volume": 0.2,
+      "wave": "sine"
+    },
+    {
+      "duration": 0.3,
+      "note": "A5",
+      "start": 0.1,
+      "volume": 0.2,
+      "wave": "sine"
+    }
+  ]
+}

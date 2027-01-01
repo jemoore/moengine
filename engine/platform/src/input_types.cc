@@ -5,6 +5,8 @@
 #include <format>
 #include <span>
 
+#include "moengine/core/suggest.h"
+
 namespace moengine {
 namespace {
 
@@ -154,7 +156,8 @@ StatusOr<T> Find(std::span<const std::string_view> names, std::string_view kind,
   const auto it = std::ranges::find(names, name);
   if (it == names.end()) {
     return Status(StatusCode::kNotFound,
-                  std::format("there is no {} \"{}\"", kind, name));
+                  std::format("there is no {} \"{}\"{}", kind, name,
+                              DidYouMean(name, names)));
   }
   return static_cast<T>(it - names.begin());
 }

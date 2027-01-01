@@ -108,7 +108,9 @@ StatusOr<Json> RunInBatch(const CommandRegistry& registry,
   if (command->kind == CommandKind::kAction ||
       command->kind == CommandKind::kEditWithFiles ||
       command->name == "edit.batch") {
-    return Status(StatusCode::kInvalidArgument, "not allowed in a batch");
+    return Status(StatusCode::kInvalidArgument,
+                  "not allowed in a batch, because it does more than edit the "
+                  "scene; call it by itself");
   }
   Json parameters = step.params;
   MO_RETURN_IF_ERROR(FillInResults(results, parameters));

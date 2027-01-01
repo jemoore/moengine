@@ -13,7 +13,7 @@
 
 #include "component_fields.h"
 #include "moengine/core/math.h"
-#include "moengine/reflect/suggest.h"
+#include "moengine/core/suggest.h"
 #include "moengine/scene/components.h"
 #include "moengine/script/script_value.h"
 

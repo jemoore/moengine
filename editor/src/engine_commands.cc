@@ -14,8 +14,8 @@
 #include "embedded/LuaReference.h"
 #include "moengine/core/json.h"
 #include "moengine/core/status.h"
+#include "moengine/core/suggest.h"
 #include "moengine/reflect/json_schema.h"
-#include "moengine/reflect/suggest.h"
 
 namespace moengine {
 namespace {

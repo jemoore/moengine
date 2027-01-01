@@ -10,9 +10,9 @@
 #include <vector>
 
 #include "moengine/core/math.h"
+#include "moengine/core/suggest.h"
 #include "moengine/reflect/fields.h"
 #include "moengine/reflect/references.h"
-#include "moengine/reflect/suggest.h"
 #include "moengine/script/function_registry.h"
 #include "moengine/script/script_json.h"
 

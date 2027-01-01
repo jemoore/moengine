@@ -143,7 +143,7 @@ TEST_F(AssetCommandsTest, CreatesAndChangesMaterials) {
                        {"fields", {{"roughness", 0.5}}}});
   const Json details =
       Run("asset.get", {{"asset", created["assets"][0]["asset"]["id"]}});
-  EXPECT_EQ(details["material"],
+  EXPECT_EQ(details["fields"],
             Json({{"base_color", {1, 0, 0, 1}}, {"roughness", 0.5}}));
   EXPECT_EQ(details["asset"], created["assets"][0]["asset"]);
   EXPECT_EQ(details["type"], "material");
@@ -159,8 +159,42 @@ TEST_F(AssetCommandsTest, CreatesAndChangesMaterials) {
   Run("material.create",
       {{"path", "materials/red.material.json"}, {"overwrite", true}});
   EXPECT_EQ(
-      Run("asset.get", {{"asset", "materials/red.material.json"}})["material"],
+      Run("asset.get", {{"asset", "materials/red.material.json"}})["fields"],
       Nothing());
+}
+
+TEST_F(AssetCommandsTest, CreatesAndChangesMeshesAndSounds) {
+  const Json mesh = Run(
+      "mesh.create", {{"path", "meshes/ball.mesh.json"},
+                      {"shape", {{"shape", "sphere"}, {"size", {2, 2, 2}}}}});
+  ASSERT_THAT(mesh["assets"], SizeIs(1));
+  EXPECT_EQ(mesh["assets"][0]["type"], "mesh");
+  const Json sound =
+      Run("sound.create", {{"path", "audio/jump.sound.json"},
+                           {"sound", {{"tones", {{{"note", "A4"}}}}}}});
+  EXPECT_EQ(sound["assets"][0]["type"], "audio");
+
+  Run("mesh.set",
+      {{"asset", "meshes/ball.mesh.json"}, {"fields", {{"segments", 8}}}});
+  EXPECT_EQ(
+      Run("asset.get", {{"asset", "meshes/ball.mesh.json"}})["fields"],
+      Json({{"shape", "sphere"}, {"size", {2.0, 2.0, 2.0}}, {"segments", 8}}));
+
+  // A file with a mistake is not written.
+  EXPECT_THAT(Fail("mesh.create",
+                   {{"path", "meshes/a.mesh.json"}, {"shape", {{"bevel", 1}}}}),
+              HasSubstr("bevel"));
+  EXPECT_FALSE(std::filesystem::exists(Asset("meshes/a.mesh.json")));
+  EXPECT_THAT(Fail("mesh.set", {{"asset", "meshes/ball.mesh.json"},
+                                {"fields", {{"shape", "ring"}}}}),
+              HasSubstr("ring"));
+  EXPECT_THAT(Fail("sound.create", {{"path", "audio/a.sound.json"}}),
+              HasSubstr("there are none"));
+  EXPECT_THAT(Fail("sound.set", {{"asset", "meshes/ball.mesh.json"},
+                                 {"fields", {{"length", 1}}}}),
+              HasSubstr("sound.create"));
+  EXPECT_THAT(Fail("mesh.create", {{"path", "meshes/a.glb"}}),
+              HasSubstr("ends with .mesh.json"));
 }
 
 // ---- Assets ----------------------------------------------------------------

@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "moengine/core/json.h"
-#include "moengine/reflect/suggest.h"
+#include "moengine/core/suggest.h"
 
 namespace moengine {
 namespace {

@@ -37,7 +37,8 @@ if(MOENGINE_BUILD_TESTS)
     COMMAND
       "${CMAKE_COMMAND}" "-DEDITOR=$<TARGET_FILE:moengine_editor_app>"
       "-DDIRECTORY=${CMAKE_CURRENT_BINARY_DIR}/test_project"
-      "-DREQUESTS=${CMAKE_CURRENT_SOURCE_DIR}/test_requests.jsonl" -P
+      "-DREQUESTS=${CMAKE_CURRENT_SOURCE_DIR}/test_requests.jsonl"
+      "-DSTATE_REQUESTS=${CMAKE_CURRENT_SOURCE_DIR}/test_state_requests.jsonl" -P
       "${CMAKE_CURRENT_SOURCE_DIR}/test_editor.cmake")
   set_tests_properties(apps.EditorSpeaksMcp PROPERTIES TIMEOUT 120)
 
