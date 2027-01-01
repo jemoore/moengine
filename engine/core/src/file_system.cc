@@ -42,16 +42,6 @@ Status FromError(std::string_view action, std::string_view path,
       code, std::format("cannot {} \"{}\": {}", action, path, error.message()));
 }
 
-// The system's native encoding differs on Windows, so convert explicitly.
-fs::path PathFromUtf8(std::string_view text) {
-  return fs::path(std::u8string(text.begin(), text.end()));
-}
-
-std::string Utf8FromPath(const fs::path& path) {
-  const std::u8string text = path.generic_u8string();
-  return std::string(text.begin(), text.end());
-}
-
 bool IsValidUtf8(std::string_view text) {
   size_t i = 0;
   while (i < text.size()) {
@@ -191,6 +181,15 @@ std::error_code ReplaceWith(const fs::path& from, const fs::path& to) {
 }
 
 }  // namespace
+
+fs::path PathFromUtf8(std::string_view text) {
+  return fs::path(std::u8string(text.begin(), text.end()));
+}
+
+std::string Utf8FromPath(const fs::path& path) {
+  const std::u8string text = path.generic_u8string();
+  return std::string(text.begin(), text.end());
+}
 
 std::string FileNameFor(std::string_view text) {
   constexpr size_t kMaxBytes = 100;  // Leaves room for endings.

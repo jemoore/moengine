@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "editor_window.h"
+#include "moengine/core/file_system.h"
 #include "moengine/core/job_system.h"
 #include "moengine/core/json.h"
 #include "moengine/core/log.h"
@@ -43,6 +44,9 @@ constexpr std::string_view kUsage = R"(Usage:
   moengine-editor run COMMAND [--project DIRECTORY] [--scene PATH] [--json PARAMETERS]
       Runs one command and prints its result. With --scene, opens that scene
       first, and saves it if the command changes it.
+  moengine-editor export [--project DIRECTORY] [--platform NAME] [--out DIRECTORY]
+      Makes a game that runs without the editor, for windows-x64, linux-x64 or
+      macos-arm64.
 The project is the current directory by default, if it has a project.json.
 Otherwise, project.create and project.open are the way to get one. With
 --no-outside-files, commands cannot open other projects or import files from
@@ -56,6 +60,9 @@ struct Arguments {
   std::string command;  // For "run".
   std::string scene;
   std::string json = "{}";
+  bool is_export = false;
+  std::string platform;  // For "export".
+  std::string out;
   int frames = 0;  // For tests: how many until the window closes.
   bool headless = false;
   std::string endpoint = kDefaultMcpEndpoint;
@@ -84,6 +91,10 @@ StatusOr<Arguments> ParseArguments(const std::vector<std::string>& texts) {
       arguments.no_network = true;
       continue;
     }
+    if (text == "export" && i == 0) {
+      arguments.is_export = true;
+      continue;
+    }
     if (text == "--mcp") {
       arguments.mcp = true;
       continue;
@@ -106,11 +117,33 @@ StatusOr<Arguments> ParseArguments(const std::vector<std::string>& texts) {
                                : text == "--scene"       ? &arguments.scene
                                : text == "--json"        ? &arguments.json
                                : text == "--endpoint"    ? &arguments.endpoint
+                               : text == "--platform"    ? &arguments.platform
+                               : text == "--out"         ? &arguments.out
                                : text == "run" && i == 0 ? &arguments.command
                                                          : nullptr;
     if (!value) return invalid("unknown argument \"" + text + "\"");
     if (++i == texts.size()) return invalid(text + " needs a value");
     *value = texts[i];
+  }
+  if (!arguments.is_export &&
+      (!arguments.platform.empty() || !arguments.out.empty())) {
+    return invalid("--platform and --out are for \"export\"");
+  }
+  if (arguments.is_export) {
+    if (!arguments.scene.empty() || arguments.json != "{}") {
+      return invalid("--scene and --json are for \"run\"");
+    }
+    arguments.command = "export.run";
+    Json parameters = {{"platform", arguments.platform}};
+    if (!arguments.out.empty()) {
+      // People mean the directory they are in, and not that of the project.
+      std::error_code error;
+      const std::filesystem::path out =
+          std::filesystem::absolute(PathFromUtf8(arguments.out), error);
+      if (error) return invalid("--out: " + error.message());
+      parameters["directory"] = Utf8FromPath(out);
+    }
+    arguments.json = parameters.dump();
   }
   const bool is_run = !arguments.command.empty();
   if (arguments.mcp != arguments.headless || (is_run && arguments.mcp)) {
@@ -175,6 +208,12 @@ std::string VulkanLibrary() {
   return "";
 }
 
+// Where the players for exported games are.
+std::filesystem::path TemplatesDirectory() {
+  const StatusOr<std::filesystem::path> directory = ExecutableDirectory();
+  return directory.ok() ? *directory / "templates" : std::filesystem::path();
+}
+
 Status Attach(const std::string& endpoint) {
   MO_ASSIGN_OR_RETURN(const std::unique_ptr<ProtocolOutput> output,
                       ProtocolOutput::TakeStandardOutput());
@@ -203,7 +242,8 @@ Status Run(const Arguments& arguments) {
        .interactive = has_window,
        .open_audio_device = has_window,
        .allow_outside_files = !arguments.no_outside_files,
-       .download = arguments.no_network ? HttpGet() : HttpGet(HttpsGet)});
+       .download = arguments.no_network ? HttpGet() : HttpGet(HttpsGet),
+       .templates = TemplatesDirectory()});
   // Without a project, one can be created or opened with a command.
   const auto open_project = [&]() -> Status {
     std::error_code error;

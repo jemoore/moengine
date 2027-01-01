@@ -37,4 +37,14 @@ if(MOENGINE_BUILD_TESTS)
       "-DREQUESTS=${CMAKE_CURRENT_SOURCE_DIR}/test_requests.jsonl" -P
       "${CMAKE_CURRENT_SOURCE_DIR}/test_editor.cmake")
   set_tests_properties(apps.EditorSpeaksMcp PROPERTIES TIMEOUT 120)
+
+  add_dependencies(moengine_editor_app moengine_player_template)
+  add_test(
+    NAME apps.EditorExportsTheShowcase
+    COMMAND
+      "${CMAKE_COMMAND}" "-DEDITOR=$<TARGET_FILE:moengine_editor_app>"
+      "-DPROJECT=${PROJECT_SOURCE_DIR}/tests/projects/feature_showcase"
+      "-DDIRECTORY=${CMAKE_CURRENT_BINARY_DIR}/test_export" -P
+      "${CMAKE_CURRENT_SOURCE_DIR}/test_export.cmake")
+  set_tests_properties(apps.EditorExportsTheShowcase PROPERTIES TIMEOUT 600)
 endif()

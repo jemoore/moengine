@@ -15,6 +15,7 @@
 #include <utility>
 
 #include "glfw_input.h"
+#include "moengine/core/file_system.h"
 
 namespace moengine {
 namespace {
@@ -88,9 +89,7 @@ struct Window::Callbacks {
     for (const char* const path :
          std::span(paths, static_cast<size_t>(std::max(count, 0)))) {
       // GLFW gives UTF-8 on every system.
-      const std::string_view text(path);
-      Of(window).dropped_files_.emplace_back(
-          std::u8string(text.begin(), text.end()));
+      Of(window).dropped_files_.push_back(PathFromUtf8(path));
     }
   }
 

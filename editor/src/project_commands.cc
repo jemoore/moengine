@@ -32,15 +32,6 @@ struct SettingsResult {
 struct SettingsRequest {
   Json settings = Json::object();
 };
-struct ProjectIssue {
-  std::string file;
-  bool is_error = false;
-  std::string message;
-};
-struct Validation {
-  bool is_valid = false;
-  std::vector<ProjectIssue> issues;
-};
 
 StatusOr<Json> SettingsJson(const Project& project) {
   MO_ASSIGN_OR_RETURN(const std::string text,
@@ -206,6 +197,12 @@ class Validator {
 
 }  // namespace
 
+StatusOr<Validation> ValidateProject(const Project& project,
+                                     EditorSession& session,
+                                     const TypeRegistry& types) {
+  return Validator(project, session, types).Run();
+}
+
 Status WriteNewProject(const std::filesystem::path& directory,
                        const std::string& name,
                        const ComponentRegistry& components) {
@@ -239,7 +236,7 @@ Status WriteNewProject(const std::filesystem::path& directory,
   }
   MO_ASSIGN_OR_RETURN(const FileSystem files, FileSystem::Open(directory));
   MO_RETURN_IF_ERROR(files.WriteFile(kFirstScene, scene_text));
-  MO_RETURN_IF_ERROR(files.WriteFile(".gitignore", ".moengine/\n"));
+  MO_RETURN_IF_ERROR(files.WriteFile(".gitignore", ".moengine/\n/export/\n"));
   // Last, because this is what makes it a project.
   return files.WriteFile("project.json", text);
 }
@@ -291,7 +288,7 @@ void RegisterSettingsCommands(CommandRegistry& registry,
       "Looks for mistakes in all files, such as references to assets that do "
       "not exist. Reads scenes as they were saved.",
       [&project, &types](EditorSession& session, const NoParameters&) {
-        return Validator(*project, session, types).Run();
+        return ValidateProject(*project, session, types);
       });
 }
 

@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "editor_ui_parts.h"
+#include "moengine/core/file_system.h"
 #include "moengine/editor/project.h"
 #include "ui_commands.h"
 #include "ui_context.h"
@@ -91,6 +92,9 @@ void EditorUi::Parts::DrawMenu(UiContext& context) {
       dialogs.SaveSceneAs(context);
     }
     ImGui::Separator();
+    if (ImGui::MenuItem("Export game", nullptr, false, session)) {
+      dialogs.Export(context);
+    }
     if (ImGui::MenuItem("Open project")) dialogs.ChooseProject(context);
     ImGui::EndMenu();
   }
@@ -212,10 +216,9 @@ Canvas EditorUi::Draw(const Frame& frame) {
 }
 
 void EditorUi::Drop(const std::filesystem::path& path) {
-  const std::u8string text = path.generic_u8string();
   std::error_code error;
   parts_->dropped.push_back(
-      {.path = std::string(text.begin(), text.end()),
+      {.path = Utf8FromPath(path),
        .is_directory = std::filesystem::is_directory(path, error)});
 }
 

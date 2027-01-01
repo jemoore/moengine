@@ -1,12 +1,13 @@
 #include "moengine/editor/image.h"
 
-#include <array>
 #include <cstddef>
 #include <cstdlib>
 #include <format>
 #include <limits>
 #include <memory>
 
+#include "crc32.h"
+#include "deflate.h"
 #include "moengine/assets/texture.h"
 #include "moengine/core/check.h"
 
@@ -65,25 +66,6 @@ uint32_t BigEndian(std::string_view bytes) {
     value = value << 8 | static_cast<uint8_t>(c);
   }
   return value;
-}
-
-uint32_t Crc32(std::string_view data) {
-  static constexpr std::array<uint32_t, 256> kTable = [] {
-    std::array<uint32_t, 256> table = {};
-    for (uint32_t i = 0; i < table.size(); ++i) {
-      uint32_t value = i;
-      for (int bit = 0; bit < 8; ++bit) {
-        value = value & 1 ? 0xEDB88320u ^ (value >> 1) : value >> 1;
-      }
-      table[i] = value;
-    }
-    return table;
-  }();
-  uint32_t crc = ~0u;
-  for (const char c : data) {
-    crc = kTable[(crc ^ static_cast<uint8_t>(c)) & 0xFF] ^ (crc >> 8);
-  }
-  return ~crc;
 }
 
 // stb_image skips the checksums, so a damaged file would give a wrong picture.
@@ -166,6 +148,23 @@ StatusOr<std::string> EncodePng(uint32_t width, uint32_t height,
                              static_cast<int>(width * 4)) != 0;
   if (!ok) return Status(StatusCode::kInternal, "cannot encode a PNG");
   return file;
+}
+
+std::string Deflate(std::string_view data) {
+  MO_CHECK(data.size() <= kMaxDeflateBytes, "too much to compress at once");
+  constexpr int kQuality = 8;
+  int size = 0;
+  // The library does not change the data, but wants to be able to.
+  auto* const input = reinterpret_cast<unsigned char*>(
+      const_cast<char*>(data.data()));  // NOLINT(*-const-cast)
+  const std::unique_ptr<unsigned char, decltype(&std::free)> output(
+      stbi_zlib_compress(input, static_cast<int>(data.size()), &size, kQuality),
+      &std::free);
+  // Two bytes before the compressed data, and a checksum after it.
+  constexpr int kExtra = 6;
+  if (!output || size < kExtra) return "";
+  return {reinterpret_cast<const char*>(output.get()) + 2,
+          static_cast<size_t>(size - kExtra)};
 }
 
 }  // namespace moengine

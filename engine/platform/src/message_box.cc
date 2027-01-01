@@ -5,7 +5,7 @@
 #ifdef _WIN32
 #include <windows.h>
 
-#include <filesystem>
+#include "moengine/core/file_system.h"
 #elif defined(__APPLE__)
 #include <CoreFoundation/CoreFoundation.h>
 
@@ -24,8 +24,7 @@ void ShowError(const std::string& title, const std::string& text) {
   std::cerr << title << ": " << text << std::endl;  // NOLINT: flushes.
 #ifdef _WIN32
   const auto to_wide = [](const std::string& utf8) {
-    return std::filesystem::path(std::u8string(utf8.begin(), utf8.end()))
-        .wstring();
+    return PathFromUtf8(utf8).wstring();
   };
   MessageBoxW(nullptr, to_wide(text).c_str(), to_wide(title).c_str(),
               MB_OK | MB_ICONERROR);

@@ -4,15 +4,17 @@ A 3D game engine in C++20 for Windows, Linux and macOS (Apple Silicon): a static
 library, an editor that AI agents can control fully, and a player for exported
 games. Requirements: `requirements.md`. Design: `docs/design/README.md`.
 
-**Status:** M0 to M6 are done; M7 (export) is next. `core`, `reflect`,
+**Status:** M0 to M6 are done; M7 (export) is under way: the editor exports
+games for the platform it runs on. `core`, `reflect`,
 `scene`, cooked files in `assets`, the main loop and `Game`, which puts
 everything together, in `runtime`, a window and input in `platform`, the GPU
 device in `renderer`, rigid bodies and characters in `physics`, sandboxed Lua
 scripts in `script`, sounds in `audio`, text and images in front of the scene in
 `ui`, the import cache, importers, the commands that edit scenes and the MCP
-server for agents in `editor/`, and the window with its panels in `editor_ui/`
-exist. `Renderer` draws lit scenes with soft shadows and ambient occlusion, and
-loads assets in the background. The plan and the exit criteria are in
+server for agents in `editor/`, the window with its panels in `editor_ui/`, and
+the player for exported games in `apps/player/` exist. `Renderer` draws lit
+scenes with soft shadows and ambient occlusion, and loads assets in the
+background. The plan and the exit criteria are in
 `docs/design/07-implementation-plan.md`.
 
 ## Commands
@@ -34,6 +36,7 @@ build/release/engine/renderer/moengine_render_benchmark   # GPU time per pass
 build/debug/editor/moengine_play tests/projects/feature_showcase   # play a project
 build/debug/apps/editor/moengine-editor --project tests/projects/feature_showcase   # the editor
 build/debug/apps/editor/moengine-editor --mcp-attach   # let an agent join that window
+build/debug/apps/editor/moengine-editor export --project tests/projects/feature_showcase --out build/export
 build/debug/apps/editor/moengine-editor --help   # run commands, or serve an agent
 python3 tools/graphics_probe.py      # full GPU check; opens a window, 10 minutes
 ```
@@ -52,6 +55,7 @@ without a Vulkan 1.3 driver; set `MOENGINE_REQUIRE_GPU=1` to make that a failure
 | `editor/` | The same, for code that must not be in exported games, such as importers |
 | `editor_ui/` | The same, for the editor's window. The only place for Dear ImGui |
 | `apps/editor/` | The program `moengine-editor` |
+| `apps/player/` | The program in exported games. Links nothing of the editor |
 | `shaders/`, `engine/*/tests/shaders/` | Slang sources, embedded by `moengine_target_shaders` |
 | `tests/projects/feature_showcase/` | A game that uses and checks every feature |
 | `cmake/dependencies.json` | Every third-party library, pinned by hash |

@@ -49,7 +49,12 @@
     }
   ],
   "buildPresets": [
-    { "name": "debug", "configurePreset": "debug" },
+    {
+      "name": "debug",
+      "displayName": "Shows the errors of all files, not only the first",
+      "configurePreset": "debug",
+      "nativeToolOptions": ["-k", "0"]
+    },
     { "name": "release", "configurePreset": "release" },
     { "name": "asan", "configurePreset": "asan" },
     { "name": "tsan", "configurePreset": "tsan" },

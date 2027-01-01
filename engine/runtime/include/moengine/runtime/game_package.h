@@ -28,7 +28,7 @@ class GamePackageWriter {
   // `path` is what scripts call it, such as "scenes/main.scene.json".
   Status AddScene(const std::string& path, std::string_view text);
   // `file` is a cooked file.
-  Status AddAsset(const AssetRef& asset, std::string_view file);
+  Status AddAsset(const AssetRef& asset, const PackedContent& file);
   // Call this once, at the end.
   Status Finish(const ProjectSettings& settings);
 

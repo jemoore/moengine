@@ -50,7 +50,7 @@ Status GamePackageWriter::AddScene(const std::string& path,
 }
 
 Status GamePackageWriter::AddAsset(const AssetRef& asset,
-                                   std::string_view file) {
+                                   const PackedContent& file) {
   MO_RETURN_IF_ERROR(
       writer_->Add(AssetName(asset.id), file).WithContext(asset.path));
   assets_.push_back(asset);

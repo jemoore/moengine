@@ -39,7 +39,7 @@ TEST_F(GamePackageTest, ReturnsWhatWasWritten) {
     ASSERT_EQ(writer.status(), OkStatus());
     EXPECT_EQ((*writer)->AddScene("scenes/main.scene.json", "scene"),
               OkStatus());
-    EXPECT_EQ((*writer)->AddAsset(asset, "cooked"), OkStatus());
+    EXPECT_EQ((*writer)->AddAsset(asset, *PackContent("cooked")), OkStatus());
     ProjectSettings settings;
     settings.name = "Tetris";
     settings.start_scene = "scenes/main.scene.json";
@@ -90,8 +90,9 @@ TEST_F(GamePackageTest, RefusesTheSameAssetTwice) {
   const auto writer = GamePackageWriter::Create(path_);
   ASSERT_EQ(writer.status(), OkStatus());
   const AssetRef asset{.id = AssetId::Random(), .path = "a.png"};
-  EXPECT_EQ((*writer)->AddAsset(asset, "x"), OkStatus());
-  EXPECT_THAT((*writer)->AddAsset(asset, "x").message(), HasSubstr("a.png"));
+  EXPECT_EQ((*writer)->AddAsset(asset, *PackContent("x")), OkStatus());
+  EXPECT_THAT((*writer)->AddAsset(asset, *PackContent("x")).message(),
+              HasSubstr("a.png"));
 }
 
 }  // namespace

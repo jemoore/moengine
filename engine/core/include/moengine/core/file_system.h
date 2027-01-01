@@ -18,6 +18,11 @@ namespace moengine {
 
 inline constexpr uintmax_t kDefaultMaxFileBytes = uintmax_t{1} << 30;
 
+// The encoding of paths differs between systems, so never convert them with
+// their own functions. The text has '/' as the separator.
+std::filesystem::path PathFromUtf8(std::string_view text);
+std::string Utf8FromPath(const std::filesystem::path& path);
+
 // Checks and normalizes a virtual path: relative, UTF-8, separated by '/'.
 // Removes "." and repeated slashes. Rejects "..", absolute paths, and names
 // that some supported platform cannot store, so projects stay portable.

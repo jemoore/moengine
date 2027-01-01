@@ -2,8 +2,8 @@
 
 A 3D game engine for Windows, Linux and macOS (Apple Silicon), written in C++20.
 
-Early development: games with graphics, physics, sound and Lua scripts run. The
-editor has no window yet, but AI agents can build scenes with it. See the
+Early development: people and AI agents can build games with graphics, physics,
+sound and Lua scripts in the editor, and export them. See the
 [design](docs/design/README.md) and the
 [implementation plan](docs/design/07-implementation-plan.md).
 
@@ -21,6 +21,14 @@ agent start this instead:
 
 ```sh
 build/debug/apps/editor/moengine-editor --mcp-attach
+```
+
+## Export a game
+
+Choose "Export game" in the editor's File menu, let an agent do it, or run this:
+
+```sh
+build/debug/apps/editor/moengine-editor export --project <directory>
 ```
 
 ## Build and test

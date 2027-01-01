@@ -107,8 +107,10 @@ Status PlayGame(const PlayerOptions& options) {
   const ProjectSettings& settings = options.package->settings();
   MO_ASSIGN_OR_RETURN(
       const std::unique_ptr<Window> window,
-      Window::Create(
-          {.title = settings.name, .vulkan_get_instance_proc_addr = vulkan}));
+      Window::Create({.title = settings.name,
+                      .size = settings.window.size,
+                      .vulkan_get_instance_proc_addr = vulkan}));
+  if (settings.window.fullscreen) window->SetFullscreen(true);
   MO_ASSIGN_OR_RETURN(const std::unique_ptr<Renderer> renderer,
                       parts->CreateRenderer(window.get()));
 
@@ -148,7 +150,8 @@ Status PlayGame(const PlayerOptions& options) {
     }
     const Clock::time_point now = Clock::now();
     MO_RETURN_IF_ERROR(game.Tick(now - last));
-    last = now;
+    // Loading the first scene is not time in the game.
+    last = frame == 0 ? Clock::now() : now;
     if (window->IsMinimized()) {
       // Drawing waits for the display, but there is nothing to draw.
       std::this_thread::sleep_for(std::chrono::milliseconds(10));

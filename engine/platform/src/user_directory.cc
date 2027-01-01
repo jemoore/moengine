@@ -1,7 +1,8 @@
 #include "moengine/platform/user_directory.h"
 
-#include <string>
 #include <system_error>
+
+#include "moengine/core/file_system.h"
 
 #ifdef _WIN32
 #include <shlobj.h>
@@ -72,7 +73,7 @@ StatusOr<std::filesystem::path> UserDirectory(std::string_view name) {
   if (directory.empty()) {
     return Status(StatusCode::kUnavailable, "the user has no directory");
   }
-  directory /= std::u8string(name.begin(), name.end());
+  directory /= PathFromUtf8(name);
   std::error_code error;
   std::filesystem::create_directories(directory, error);
   if (error) {

@@ -26,8 +26,9 @@ namespace {
 // Only for tests; players start games without arguments.
 constexpr std::string_view kUsage =
     R"(Usage: [--frames N [--headless]] [--log FILE]
-  --frames N   Ends after N frames, and fails if something went wrong.
-  --headless   Without window, sound and saved data.
+  --frames N   Ends after N frames, and fails if something went wrong. Does not
+               touch what the player has saved.
+  --headless   Without window and sound.
   --log FILE   Writes messages to this file, as JSON lines.
 )";
 
@@ -47,8 +48,7 @@ StatusOr<Arguments> ParseArguments(const std::vector<std::string>& texts) {
     if (text == "--headless") {
       arguments.headless = true;
     } else if (text == "--log" && i + 1 < texts.size()) {
-      const std::string& path = texts[++i];
-      arguments.log = std::u8string(path.begin(), path.end());
+      arguments.log = PathFromUtf8(texts[++i]);
     } else if (text == "--frames" && i + 1 < texts.size()) {
       const std::string& number = texts[++i];
       const auto [end, error] = std::from_chars(
@@ -113,6 +113,7 @@ Status Run(const Arguments& arguments, std::string& title) {
     options.vulkan_library = (*directory / kVulkanLibrary).string();
   }
   if (arguments.headless) return log_failure(TestGame(options));
+  if (arguments.frames > 0) return log_failure(PlayGame(options));
 
   // Without this directory, the game forgets everything at the end.
   const StatusOr<std::filesystem::path> user =

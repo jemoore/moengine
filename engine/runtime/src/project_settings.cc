@@ -95,13 +95,73 @@ Status ReadPhysics(const Json& json, ProjectSettings& settings) {
   return OkStatus();
 }
 
+Status ReadWindow(const Json& json, WindowSettings& window) {
+  MO_RETURN_IF_ERROR(CheckFields(json, "\"window\"", {"size", "fullscreen"}));
+  if (json.contains("size")) {
+    constexpr int kMin = 64;
+    constexpr int kMax = 16'384;
+    const Json& size = json["size"];
+    const auto is_length = [](const Json& number) {
+      return number.is_number_integer() && number >= kMin && number <= kMax;
+    };
+    if (!size.is_array() || size.size() != 2 ||
+        !std::ranges::all_of(size, is_length)) {
+      return Invalid(std::format(
+          "\"size\" must be a list of 2 whole numbers from {} to {}", kMin,
+          kMax));
+    }
+    window.size = {.width = size[0].get<int>(), .height = size[1].get<int>()};
+  }
+  if (json.contains("fullscreen")) {
+    if (!json["fullscreen"].is_boolean()) {
+      return Invalid("\"fullscreen\" must be true or false");
+    }
+    window.fullscreen = json["fullscreen"].get<bool>();
+  }
+  return OkStatus();
+}
+
+// What Apple allows, with at least two parts.
+bool IsIdentifier(std::string_view text) {
+  const auto is_allowed = [](char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+           (c >= '0' && c <= '9') || c == '-' || c == '.';
+  };
+  return std::ranges::all_of(text, is_allowed) && text.size() <= 155 &&
+         text.find('.') != std::string_view::npos && !text.starts_with('.') &&
+         !text.ends_with('.') && text.find("..") == std::string_view::npos;
+}
+
+Status ReadExport(const Json& json, ExportSettings& exporting) {
+  MO_RETURN_IF_ERROR(CheckFields(json, "\"export\"",
+                                 {"icon", "identifier", "always_include"}));
+  MO_RETURN_IF_ERROR(ReadText(json, "icon", exporting.icon));
+  MO_RETURN_IF_ERROR(ReadText(json, "identifier", exporting.identifier));
+  if (!exporting.identifier.empty() && !IsIdentifier(exporting.identifier)) {
+    return Invalid(
+        "\"identifier\" must be like \"com.example.tetris\", with letters, "
+        "digits, dots and hyphens");
+  }
+  if (!json.contains("always_include")) return OkStatus();
+  if (!json["always_include"].is_array()) {
+    return Invalid("\"always_include\" must be a list");
+  }
+  for (const Json& path : json["always_include"]) {
+    if (!path.is_string() || path.get_ref<const std::string&>().empty()) {
+      return Invalid("\"always_include\" must have paths");
+    }
+    exporting.always_include.push_back(path.get<std::string>());
+  }
+  return OkStatus();
+}
+
 }  // namespace
 
 StatusOr<ProjectSettings> ReadProjectSettings(std::string_view text) {
   MO_ASSIGN_OR_RETURN(const Json json, ParseJson(text));
-  MO_RETURN_IF_ERROR(CheckFields(
-      json, "the project",
-      {"format", "name", "version", "start_scene", "input", "physics"}));
+  MO_RETURN_IF_ERROR(CheckFields(json, "the project",
+                                 {"format", "name", "version", "start_scene",
+                                  "input", "physics", "window", "export"}));
   if (!json.contains("format") || json["format"] != kFormat) {
     return Invalid(std::format("\"format\" must be \"{}\"", kFormat));
   }
@@ -119,6 +179,14 @@ StatusOr<ProjectSettings> ReadProjectSettings(std::string_view text) {
   if (json.contains("physics")) {
     MO_RETURN_IF_ERROR(
         ReadPhysics(json["physics"], settings).WithContext("physics"));
+  }
+  if (json.contains("window")) {
+    MO_RETURN_IF_ERROR(
+        ReadWindow(json["window"], settings.window).WithContext("window"));
+  }
+  if (json.contains("export")) {
+    MO_RETURN_IF_ERROR(
+        ReadExport(json["export"], settings.exporting).WithContext("export"));
   }
   return settings;
 }
@@ -145,7 +213,15 @@ StatusOr<std::string> WriteProjectSettings(const ProjectSettings& settings) {
        {"physics",
         {{"gravity", Json::array({gravity.x, gravity.y, gravity.z})},
          {"layers", std::move(layers)},
-         {"no_collision", std::move(pairs)}}}},
+         {"no_collision", std::move(pairs)}}},
+       {"window",
+        {{"size", Json::array({settings.window.size.width,
+                               settings.window.size.height})},
+         {"fullscreen", settings.window.fullscreen}}},
+       {"export",
+        {{"icon", settings.exporting.icon},
+         {"identifier", settings.exporting.identifier},
+         {"always_include", settings.exporting.always_include}}}},
       JsonStyle::kPretty);
 }
 
