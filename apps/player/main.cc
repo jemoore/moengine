@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <exception>
 #include <filesystem>
+#include <format>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -14,6 +15,7 @@
 #include "moengine/core/file_system.h"
 #include "moengine/core/log.h"
 #include "moengine/core/status.h"
+#include "moengine/platform/crash_reporter.h"
 #include "moengine/platform/executable.h"
 #include "moengine/platform/message_box.h"
 #include "moengine/platform/user_directory.h"
@@ -121,6 +123,12 @@ Status Run(const Arguments& arguments, std::string& title) {
   if (user.ok()) {
     options.user_directory = *user;
     AddLogFile(logger, *user / "logs" / "game.log");
+    const StatusOr<std::shared_ptr<CrashReporter>> crashes =
+        CrashReporter::Create(
+            *user / "logs",
+            std::format("{} {}, moengine {}", title,
+                        (*package)->settings().version, MOENGINE_VERSION));
+    if (crashes.ok()) logger.AddSink(*crashes);
   } else {
     logger.Error("player", user.status().message());
   }

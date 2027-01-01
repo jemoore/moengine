@@ -53,6 +53,8 @@ class Editor {
     // How often changes that are not saved are copied, see
     // EditorSession::SaveRecoveryCopy.
     std::chrono::milliseconds recovery_interval = std::chrono::minutes(2);
+    // Called whenever a project was opened. May be missing.
+    std::function<void(const Project& project)> on_open;
   };
 
   explicit Editor(Options options);

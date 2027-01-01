@@ -25,6 +25,8 @@
 #include "moengine/editor/log_history.h"
 #include "moengine/editor/mcp_endpoint.h"
 #include "moengine/editor/mcp_server.h"
+#include "moengine/editor/project.h"
+#include "moengine/platform/crash_reporter.h"
 #include "moengine/platform/executable.h"
 #include "moengine/renderer/renderer.h"
 #include "protocol_output.h"
@@ -234,6 +236,10 @@ Status Run(const Arguments& arguments) {
   Logger logger;
   logger.AddSink(log);
   logger.AddSink(std::make_shared<ConsoleLogSink>());
+  // Reports are about a project, so there is no place for them without one.
+  const StatusOr<std::shared_ptr<CrashReporter>> crashes =
+      CrashReporter::Create({}, "moengine-editor " MOENGINE_VERSION);
+  if (crashes.ok()) logger.AddSink(*crashes);
   JobSystem jobs(JobSystem::DefaultWorkerCount());
   const bool has_window = arguments.command.empty() && !arguments.mcp;
   Editor editor(
@@ -249,7 +255,13 @@ Status Run(const Arguments& arguments) {
        .open_audio_device = has_window,
        .allow_outside_files = !arguments.no_outside_files,
        .download = arguments.no_network ? HttpGet() : HttpGet(HttpsGet),
-       .templates = TemplatesDirectory()});
+       .templates = TemplatesDirectory(),
+       .on_open =
+           [&](const Project& project) {
+             if (!crashes.ok()) return;
+             (*crashes)->SetDirectory(project.files().root() / ".moengine" /
+                                      "logs");
+           }});
   // Without a project, one can be created or opened with a command.
   const auto open_project = [&]() -> Status {
     std::error_code error;

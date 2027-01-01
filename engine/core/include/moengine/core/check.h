@@ -8,6 +8,15 @@
 
 #include <string_view>
 
+namespace moengine {
+
+// Gets the text of a failed check before the program ends, for a report about
+// the crash. This is for the whole process, as a crash is. Null for none.
+using CheckObserver = void (*)(std::string_view text);
+void SetCheckObserver(CheckObserver observer);
+
+}  // namespace moengine
+
 namespace moengine::internal {
 
 // Prints the failure to stderr and aborts.

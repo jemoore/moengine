@@ -273,6 +273,24 @@ TEST_F(EditorTest, KeepsCopiesOfWhatIsNotSaved) {
   EXPECT_EQ(copies(), 1u);
 }
 
+TEST_F(EditorTest, TellsWhichProjectIsOpen) {
+  std::vector<std::string> names;
+  Editor editor({.logger = &logger_,
+                 .log = &log_,
+                 .jobs = &jobs_,
+                 .create_renderer = {},
+                 .on_open = [&](const Project& project) {
+                   names.push_back(project.settings().name);
+                 }});
+  Create("a");
+  Create("b");
+  EXPECT_FALSE(editor.OpenProject(directory_.path() / "none").ok());
+  for (const char* const name : {"a", "b"}) {
+    ASSERT_EQ(editor.OpenProject(directory_.path() / name), OkStatus());
+  }
+  EXPECT_THAT(names, ElementsAre("a", "b"));
+}
+
 TEST_F(EditorTest, ReportsOnceThatItCannotKeepCopies) {
   Editor eager({.logger = &logger_,
                 .log = &log_,

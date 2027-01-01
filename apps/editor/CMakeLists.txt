@@ -4,6 +4,8 @@ set_target_properties(moengine_editor_app PROPERTIES OUTPUT_NAME moengine-editor
 target_link_libraries(
   moengine_editor_app PRIVATE moengine::editor moengine::editor_ui
                               moengine_options)
+target_compile_definitions(moengine_editor_app
+                           PRIVATE MOENGINE_VERSION="${PROJECT_VERSION}")
 if(MSVC)
   target_sources(moengine_editor_app
                  PRIVATE "${PROJECT_SOURCE_DIR}/apps/windows.manifest")

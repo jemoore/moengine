@@ -211,7 +211,7 @@ All writes, whatever their source, pass through one function, `SetFields`. It ch
 | GPU device lost | The editor saves a recovery copy of the scene. Show a message, exit cleanly |
 
 - Logs are structured (time, level, category, message, fields), go to console and rotating files, and are readable by agent tools.
-- On a crash, a minimal handler writes the stack addresses, build ID and last log lines to a local file. Nothing is uploaded.
+- On a crash, `CrashReporter` writes the reason, the stack addresses, the version and the last log entries to a local file: for games in `logs` beside the saved data, and for the editor in `.moengine/logs` of the project. Nothing is uploaded. To get names of functions from the report of an exported game, use `addr2line`, `atos` or the PDB with an unstripped build of that version. Builds with sanitizers leave this to them.
 
 ## 8. Threading
 

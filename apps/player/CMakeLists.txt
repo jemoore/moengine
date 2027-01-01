@@ -2,6 +2,8 @@
 add_executable(moengine_player main.cc)
 set_target_properties(moengine_player PROPERTIES OUTPUT_NAME moengine-player)
 target_link_libraries(moengine_player PRIVATE moengine::runtime moengine_options)
+target_compile_definitions(moengine_player
+                           PRIVATE MOENGINE_VERSION="${PROJECT_VERSION}")
 if(MOENGINE_SANITIZERS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # Each export packs the player, which takes minutes with the hundreds of MB of
   # debug information. Reports still have the names of functions.
