@@ -26,6 +26,13 @@ elseif(NOT APPLE)
   target_link_options(moengine_player PRIVATE -static-libgcc -static-libstdc++)
 endif()
 
+# Names of functions are of no use to players, and take a third of the space.
+if(APPLE)
+  target_link_options(moengine_player PRIVATE "$<$<CONFIG:Release>:-Wl,-S,-x>")
+elseif(NOT WIN32)
+  target_link_options(moengine_player PRIVATE "$<$<CONFIG:Release>:-Wl,-s>")
+endif()
+
 # What the editor needs to export games for this platform: a directory with the
 # player and what it needs, see editor/src/game_export.h. Those for the others
 # come from other computers.

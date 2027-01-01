@@ -185,6 +185,7 @@ From M6, the editor can fetch HDRIs by Poly Haven name through their public API 
 | macOS arm64 (Apple Silicon) | `.app` with MoltenVK bundled; ad hoc signed, or Developer ID signed and notarized when credentials are set |
 
 - Player binaries for all platforms are built by CI and installed as **export templates**, so one computer can export for all three. macOS signing and notarization still require a Mac.
+- Games need nothing but the system and a graphics driver. The C++ runtime is a part of the player on Windows and Linux. The player for Linux is built on Ubuntu 22.04, so it needs glibc 2.35 or newer.
 - The project's icon (a PNG file) becomes an `.icns` file, a resource of the `.exe`, a `.png` beside the Linux program, and a texture in the package for the window. Our own code writes the icon, the version information and the manifest into the `.exe`, so this works on any system. The manifest makes Windows use UTF-8 and the real resolution of the display.
 - **Signing** is a parameter of each export, not a setting of the project, because certificates belong to a person and a computer. Secrets stay in the keychain of macOS or the certificate store of Windows; the editor only gets names. It uses `codesign` and `notarytool` on a Mac, and PowerShell on Windows.
 - Without a certificate, a Mac still signs the app ad hoc. An app that was exported elsewhere has no valid signature, and the export warns of that.

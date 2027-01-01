@@ -66,7 +66,8 @@ GitHub Actions, on every pull request:
 | Address and undefined-behavior sanitizers | Linux, macOS |
 | Thread sanitizer | Linux |
 | Render tests, and drawing to a window | Linux and Windows using lavapipe, a software Vulkan driver; macOS with MoltenVK |
-| Export and smoke test | All |
+| Export of the showcase, run by the editor | All |
+| Export templates, and games exported with them on machines without development tools (`.github/workflows/exports.yml`) | Ubuntu 22.04 and 24.04, Debian 12, Fedora, Windows Server Core, macOS |
 
 Nightly: long fuzzing runs, a one-hour soak test watching memory, performance benchmarks.
 

@@ -21,6 +21,12 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
+      "name": "template",
+      "displayName": "Only the player for exported games",
+      "inherits": "release",
+      "cacheVariables": { "MOENGINE_BUILD_TESTS": "OFF" }
+    },
+    {
       "name": "asan",
       "displayName": "Address and undefined behavior sanitizers",
       "inherits": "base",
@@ -56,6 +62,11 @@
       "nativeToolOptions": ["-k", "0"]
     },
     { "name": "release", "configurePreset": "release" },
+    {
+      "name": "template",
+      "configurePreset": "template",
+      "targets": ["moengine_player_template"]
+    },
     { "name": "asan", "configurePreset": "asan" },
     { "name": "tsan", "configurePreset": "tsan" },
     { "name": "coverage", "configurePreset": "coverage" }
@@ -93,6 +104,13 @@
         { "type": "configure", "name": "release" },
         { "type": "build", "name": "release" },
         { "type": "test", "name": "release" }
+      ]
+    },
+    {
+      "name": "template",
+      "steps": [
+        { "type": "configure", "name": "template" },
+        { "type": "build", "name": "template" }
       ]
     },
     {
