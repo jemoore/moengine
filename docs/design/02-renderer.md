@@ -27,6 +27,7 @@ NVRHI wraps an existing Vulkan device; it does not create one, open a window or 
 - NVRHI expects register types at fixed offsets: textures 0, samplers 128, constant buffers 256, writable resources 384. `slangc` is passed matching `-fvk-*-shift` options. A test reflects each compiled shader and checks its bindings against the C++ layout.
 - NVRHI's comparison samplers are fixed to "less than". With reversed depth, the result is therefore 1 where a point is **in shadow**, and shaders use `1 - result`.
 - NVRHI state structures hold plain pointers. Keep the handles of pipelines, framebuffers and binding sets alive until the state has been set.
+- NVRHI keeps what commands use until the GPU has done them, except for images that are only cleared or resolved. `cmake/Dependencies.cmake` corrects that, and `graphics_device_test.cc` shows whether it is still needed after an update.
 - NVRHI flips the viewport so that clip space has +Y up. Shaders and projection matrices must not flip again.
 - Structures shared with C++ live in one header, with size and offset assertions on the C++ side.
 - Editor builds can recompile changed shaders while running. If compilation fails, the previous version stays active.
