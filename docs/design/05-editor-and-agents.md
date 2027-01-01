@@ -79,7 +79,7 @@ The goal: "build me Tetris" works without human help. An agent has to be able to
 | Observe | `view.screenshot`, `log.read`, `profile.read` |
 | Editing | `edit.undo`, `edit.redo`, `edit.history`, `edit.batch` |
 | Test | `test.run` |
-| Ship | `export.run`, `export.smoke_test` |
+| Ship | `export.platforms`, `export.run`, `export.smoke_test` |
 
 - `play.step(frames)` advances exactly that many fixed steps and returns new errors and log lines. Combined with `input.sequence`, results are repeatable.
 - `play.query` and `play.entity` return entities, their components and the values in their scripts as JSON. Checking state is more dependable than judging a screenshot.

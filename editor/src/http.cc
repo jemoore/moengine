@@ -64,12 +64,6 @@ Status CurlStatus(int code) {
   }
 }
 
-// The path of a file in `files`, for a program.
-std::string PathText(const FileSystem& files, std::string_view name) {
-  const std::u8string path = (files.root() / name).generic_u8string();
-  return {path.begin(), path.end()};
-}
-
 }  // namespace
 
 Status StatusFromHttpHeaders(std::string_view headers) {
@@ -115,9 +109,9 @@ StatusOr<std::string> HttpsGet(const std::string& url, size_t max_bytes) {
       "--user-agent",
       kUserAgent,
       "--output",
-      PathText(files, kFile),
+      Utf8FromPath(files.root() / kFile),
       "--dump-header",
-      PathText(files, kHeaders),
+      Utf8FromPath(files.root() / kHeaders),
       "--url",
       url,
   };

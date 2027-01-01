@@ -5,7 +5,9 @@
 #include <utility>
 #include <vector>
 
+#include "export_commands.h"
 #include "moengine/core/check.h"
+#include "moengine/core/file_system.h"
 #include "moengine/editor/asset_commands.h"
 #include "moengine/editor/engine_commands.h"
 #include "moengine/editor/play_commands.h"
@@ -34,7 +36,7 @@ struct ProjectOpened {
 };
 
 StatusOr<std::filesystem::path> AbsolutePath(const std::string& text) {
-  std::filesystem::path path(std::u8string(text.begin(), text.end()));
+  std::filesystem::path path = PathFromUtf8(text);
   if (!path.is_absolute()) {
     return Status(StatusCode::kInvalidArgument,
                   "`directory` must be an absolute path");
@@ -62,6 +64,10 @@ Editor::Editor(Options options) : options_(std::move(options)) {
   RegisterTestCommands(
       commands_, project_, *options_.log, options_.test_time_limit,
       [this] { return CreatePlayMode(/*is_for_tests=*/true); });
+  RegisterExportCommands(commands_, project_,
+                         {.jobs = options_.jobs,
+                          .templates = options_.templates,
+                          .allow_outside_files = options_.allow_outside_files});
   RegisterProjectCommands();
 }
 
@@ -197,8 +203,7 @@ void Editor::RegisterProjectCommands() {
           const std::filesystem::path& directory) -> StatusOr<ProjectOpened> {
     ProjectOpened result;
     MO_ASSIGN_OR_RETURN(result.warnings, OpenWithScene(directory));
-    const std::u8string path = project_->files().root().generic_u8string();
-    result.directory = std::string(path.begin(), path.end());
+    result.directory = Utf8FromPath(project_->files().root());
     result.name = project_->settings().name;
     result.scene = session_->scene_path();
     MO_ASSIGN_OR_RETURN(result.scenes, project_->ListScenes());

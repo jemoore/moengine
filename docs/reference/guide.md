@@ -135,3 +135,19 @@ return Tests
   default.
 - `t:has_quit()` tells whether a script has ended the game.
 - A test also fails if the game logs an error.
+
+## Exporting
+
+`export.run` makes a game that runs without the editor, in the directory
+"export" of the project: a program, and an archive of it to give to others. It
+fails if the project has errors, and runs the game for two seconds to see that it
+works. `export.platforms` lists what it can export for.
+
+- The name, version, icon and window come from `project.set_settings`. Saved data
+  is stored by the name of the game, so a new name means an empty save.
+- Only the scenes and assets that the game needs are included: what the start
+  scene refers to, and every path in a script, even if it is only the beginning
+  of one as in `"audio/step" .. number`. Look at `left_out` in the result. If a
+  script needs something in it, add that to "always_include" of the setting
+  "export": `{"export": {"always_include": ["audio/music"]}}`.
+- `export.smoke_test` runs the exported game again, for as long as you like.

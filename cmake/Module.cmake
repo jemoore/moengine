@@ -33,12 +33,12 @@ function(moengine_add_module name)
     # Tests may use the module's internal headers.
     target_include_directories(${target}_tests
                                PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-    # Only to notice tests that hang. The fuzz tests take a minute in debug builds
-    # on busy CI machines.
+    # Only to notice tests that hang. Those that export and run games take minutes
+    # with the thread sanitizer and software rendering on busy CI machines.
     gtest_discover_tests(
       ${target}_tests
       TEST_PREFIX "${name}."
       DISCOVERY_TIMEOUT ${MOENGINE_DISCOVERY_TIMEOUT}
-      PROPERTIES TIMEOUT 180)
+      PROPERTIES TIMEOUT 600)
   endif()
 endfunction()

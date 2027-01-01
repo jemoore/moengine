@@ -46,6 +46,8 @@ class Editor {
     // For environment.fetch_polyhaven, such as HttpsGet. Nothing else uses the
     // network. Without it, nothing does.
     HttpGet download;
+    // The export templates, see ExportGame. Empty if there are none.
+    std::filesystem::path templates;
     // When test.run stops. Agents often give up on a command after a minute.
     std::chrono::milliseconds test_time_limit = std::chrono::seconds(45);
   };

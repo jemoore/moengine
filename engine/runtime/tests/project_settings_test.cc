@@ -16,7 +16,10 @@ constexpr const char* kComplete = R"({
   "start_scene": "scenes/main.scene.json",
   "input": {"actions": {"jump": ["Space"]}},
   "physics": {"gravity": [0, -5, 1], "layers": ["player", "enemy"],
-              "no_collision": [["player", "enemy"], ["enemy", "enemy"]]}})";
+              "no_collision": [["player", "enemy"], ["enemy", "enemy"]]},
+  "window": {"size": [800, 600], "fullscreen": true},
+  "export": {"icon": "icon.png", "identifier": "com.example.tetris",
+             "always_include": ["audio"]}})";
 
 TEST(ProjectSettingsTest, ReadsWhatWasWritten) {
   ProjectSettings settings = ReadProjectSettings(kComplete).value();
@@ -32,6 +35,11 @@ TEST(ProjectSettingsTest, ReadsWhatWasWritten) {
     EXPECT_TRUE(settings.layers.Collide(1, 1));
     EXPECT_FALSE(settings.layers.Collide(1, 2));
     EXPECT_FALSE(settings.layers.Collide(2, 2));
+    EXPECT_EQ(settings.window.size, (WindowSize{800, 600}));
+    EXPECT_TRUE(settings.window.fullscreen);
+    EXPECT_EQ(settings.exporting.icon, "icon.png");
+    EXPECT_EQ(settings.exporting.identifier, "com.example.tetris");
+    EXPECT_THAT(settings.exporting.always_include, ElementsAre("audio"));
     settings = ReadProjectSettings(*WriteProjectSettings(settings)).value();
   }
 }
@@ -72,6 +80,24 @@ TEST(ProjectSettingsTest, ReportsMistakes) {
         message_for(std::string(R"("name": "A", "physics": )") + physics),
         HasSubstr("physics"))
         << physics;
+  }
+  for (const char* const window :
+       {"1", R"({"size": 1})", R"({"size": [800]})", R"({"size": [800, 1]})",
+        R"({"size": [800, 99999]})", R"({"size": [800, 600.5]})",
+        R"({"fullscreen": 1})", R"({"width": 1})"}) {
+    EXPECT_THAT(message_for(std::string(R"("name": "A", "window": )") + window),
+                HasSubstr("window"))
+        << window;
+  }
+  for (const char* const exporting :
+       {"1", R"({"icon": 1})", R"({"identifier": "tetris"})",
+        R"({"identifier": "a..b"})", R"({"identifier": ".a.b"})",
+        R"({"identifier": "com.my_game"})", R"({"always_include": "a"})",
+        R"({"always_include": [1]})", R"({"always_include": [""]})"}) {
+    EXPECT_THAT(
+        message_for(std::string(R"("name": "A", "export": )") + exporting),
+        HasSubstr("export"))
+        << exporting;
   }
 }
 

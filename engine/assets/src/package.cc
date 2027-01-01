@@ -118,37 +118,51 @@ StatusOr<std::unique_ptr<PackageWriter>> PackageWriter::Create(
   return writer;
 }
 
+StatusOr<PackedContent> PackContent(std::string_view content) {
+  if (content.size() > kMaxPackedFileBytes) {
+    return Status(StatusCode::kResourceExhausted, "a file is larger than 1 GB");
+  }
+  PackedContent packed;
+  MO_ASSIGN_OR_RETURN(packed.stored, Compress(content));
+  packed.size = content.size();
+  if (packed.stored.empty()) {
+    packed.stored = content;
+  } else {
+    packed.compression = PackedFile::Compression::kZstd;
+  }
+  packed.hash = HashContent(packed.stored);
+  return packed;
+}
+
 Status PackageWriter::Add(const std::string& name, std::string_view content) {
+  const StatusOr<PackedContent> packed = PackContent(content);
+  if (!packed.ok()) return packed.status().WithContext(name);
+  return Add(name, *packed);
+}
+
+Status PackageWriter::Add(const std::string& name,
+                          const PackedContent& content) {
   const StatusOr<std::string> normal = NormalizeVirtualPath(name);
   if (!normal.ok()) return normal.status();
   if (*normal != name || name.empty()) {
     return Status(StatusCode::kInvalidArgument,
                   std::format("\"{}\" is no name for a file", name));
   }
-  if (files_.contains(name)) {
+  const auto [it, is_new] =
+      files_.try_emplace(name, PackedFile{.offset = offset_,
+                                          .stored_size = content.stored.size(),
+                                          .size = content.size,
+                                          .compression = content.compression,
+                                          .hash = content.hash});
+  if (!is_new) {
     return Status(StatusCode::kAlreadyExists,
                   std::format("the package already has \"{}\"", name));
   }
-  if (content.size() > kMaxPackedFileBytes) {
-    return Status(StatusCode::kResourceExhausted,
-                  std::format("\"{}\" is larger than 1 GB", name));
-  }
-  MO_ASSIGN_OR_RETURN(const std::string compressed, Compress(content));
-  const bool is_smaller = !compressed.empty();
-  const std::string_view stored = is_smaller ? compressed : content;
-  stream_.write(stored.data(), static_cast<std::streamsize>(stored.size()));
+  stream_ << content.stored;
   if (!stream_) {
     return Status(StatusCode::kUnavailable, "cannot write the package");
   }
-  files_.emplace(
-      name,
-      PackedFile{.offset = offset_,
-                 .stored_size = stored.size(),
-                 .size = content.size(),
-                 .compression = is_smaller ? PackedFile::Compression::kZstd
-                                           : PackedFile::Compression::kNone,
-                 .hash = HashContent(stored)});
-  offset_ += stored.size();
+  offset_ += content.stored.size();
   return OkStatus();
 }
 

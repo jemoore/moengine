@@ -7,6 +7,8 @@
 
 #ifdef _WIN32
 #include <windows.h>
+
+#include "moengine/core/file_system.h"
 #else
 #include <fcntl.h>
 #include <spawn.h>
@@ -36,10 +38,6 @@ struct HandleCloser {
   void operator()(HANDLE handle) const { CloseHandle(handle); }
 };
 using UniqueHandle = std::unique_ptr<void, HandleCloser>;
-
-std::filesystem::path PathFromUtf8(const std::string& text) {
-  return std::u8string(text.begin(), text.end());
-}
 
 // So that the program gets the same text: a program receives all arguments as
 // one string and separates them itself, by these rules.

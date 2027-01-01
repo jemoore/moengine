@@ -29,6 +29,12 @@ Everything outside `.moengine/` belongs in version control. The cache can be del
     "gravity": [0, -9.81, 0],
     "layers": ["player", "enemy"],
     "no_collision": [["enemy", "enemy"]]
+  },
+  "window": { "size": [1280, 720], "fullscreen": false },
+  "export": {
+    "icon": "icon.png",
+    "identifier": "com.example.tetris",
+    "always_include": ["audio/steps"]
   }
 }
 ```
@@ -62,7 +68,7 @@ source file + .meta  ──import──▶  cooked file in cache  ──load─�
 | Texture | PNG, JPEG | RGBA8 with mips; sRGB or linear by use |
 | Environment | `.hdr` | Outputs in 02 §6 |
 | Material | `.material.json` or glTF | Parameters and texture IDs |
-| Prefab, scene | JSON | Same schema in a compact binary encoding |
+| Prefab, scene | JSON | The same JSON. Packages compress it, so a binary encoding would save little |
 | Script | `.lua` | Original bytes, syntax checked |
 | Audio | WAV, FLAC, MP3, OGG | Original bytes, validated |
 | Font | TTF, OTF | Original bytes, validated |
@@ -163,11 +169,14 @@ From M6, the editor can fetch HDRIs by Poly Haven name through their public API 
 `moengine-editor export --project my_game --platform macos-arm64 --out dist/`, or the same through the UI or an agent.
 
 1. **Validate:** missing references, script syntax, start scene, unsaved changes. Any error stops the export.
-2. **Collect:** every asset reachable from the start scene and scripts. Lua may build asset paths at runtime, so folders can be listed as `always_include` in `project.json`. String literals in scripts that match asset paths are included automatically.
-3. **Cook** what is missing from the cache.
-4. **Pack** into `game.mopak`.
-5. **Assemble** with the prebuilt player for the platform; set name, icon and version.
-6. **Smoke test** when exporting for the current platform: run the result headless for 120 steps and require a clean exit with no errors.
+2. **Collect:** the start scene, `always_include` from `project.json`, and everything reachable from them.
+   - Scenes, prefabs and materials refer to assets by ID.
+   - Scripts refer to assets and scenes by path. Each string literal that is a path counts, also in properties of scripts in scenes. Scripts may make up paths at runtime, so a literal with a `/` that only begins some paths, such as `"audio/step" .. n` or `"audio/step%d.wav"`, includes all of them.
+   - This cannot find everything. The result lists what was left out, so that a person or an agent can add it to `always_include`. Without that list, the mistake would only show when a player gets that far.
+3. **Assemble** the prebuilt player for the platform, with name and version.
+4. **Pack** scenes and cooked assets into `game.mopak`, and everything into an archive.
+5. **Smoke test** when exporting for the current platform: run the result headless for 120 frames, draw one picture if there is a GPU, and require that no error is logged.
+6. **Replace** the last export. Until then, everything happens in a temporary directory, so a failed export leaves the last one alone. A directory that no export has made is never replaced.
 
 | Platform | Output |
 |---|---|
@@ -177,9 +186,16 @@ From M6, the editor can fetch HDRIs by Poly Haven name through their public API 
 
 - Player binaries for all platforms are built by CI and installed as **export templates**, so one computer can export for all three. macOS signing and notarization still require a Mac.
 - Windows and Linux players need the user's GPU driver to provide Vulkan 1.3. If it doesn't, the player shows a message saying so.
-- The player links only the `moengine` library. CI checks its symbols for editor, ImGui, importer and MCP code and fails if it finds any.
-- Exports are reproducible: same inputs, same package bytes.
+- A template is a directory named like its platform, with the player, what it needs, and a `template.json` with the version of the engine, which must be that of the editor. Building the editor also makes the template for the current platform.
+- The player links only the `moengine` library. A test looks for texts of the editor, ImGui, importers and MCP in it, and fails if it finds any.
+- Exports are reproducible: same inputs, same bytes of the package and the archive. Archives have no times in them.
+- ZIP files end at 4 GB. Larger games have to be distributed as the directory.
+- Players start games without arguments. `--frames N`, `--headless` and `--log FILE` exist for tests, which never touch saved data.
+- If a game cannot start, the player shows a message of the operating system and writes `logs/game.log` into the user's directory.
 
-**Package format.** Header (magic, version, index hash), an index of asset IDs to offset, size, compression and hash, then zstd-compressed chunks. The index is checked at start and each chunk when read. Damage produces a clear error. This detects corruption; it is not copy protection or encryption.
+**Package format.** Header (magic, version, place and hash of the index), the files, each compressed with zstd if that makes it smaller, and an index with the name, place, sizes, compression and hash of each file. The index is at the end, so that files can be written as they come. It is checked at start and each file when read. Damage produces a clear error. This detects corruption; it is not copy protection or encryption.
 
-**User data** goes to the platform's standard place (`%APPDATA%`, `~/Library/Application Support`, `$XDG_DATA_HOME`), never beside the executable. `Save` writes `save.json` there, at most once a second and when the game ends. A damaged file is kept as `save.damaged.json`, and the game starts with empty data and an error in the log. A file that cannot be read at all is never replaced.
+- Files are `project.json`, `assets.json` with the ID and path of each asset, `assets/<ID>` for cooked assets, and `files/<path>` for scenes.
+- A file has at most 1 GB before compression, so a malicious package cannot ask for more.
+
+**User data** goes to the platform's standard place (`%APPDATA%`, `~/Library/Application Support`, `$XDG_DATA_HOME`), in a directory named like the game, never beside the executable. `Save` writes `save.json` there, at most once a second and when the game ends. A damaged file is kept as `save.damaged.json`, and the game starts with empty data and an error in the log. A file that cannot be read at all is never replaced.

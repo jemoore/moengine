@@ -1,6 +1,7 @@
 moengine_add_module(
   editor
   SOURCES
+  src/archive.cc
   src/asset_commands.cc
   src/asset_files.cc
   src/asset_meta.cc
@@ -14,12 +15,16 @@ moengine_add_module(
   src/engine_importers.cc
   src/environment_builder.cc
   src/environment_importer.cc
+  src/export_commands.cc
+  src/game_export.cc
+  src/game_files.cc
   src/gltf_importer.cc
   src/hdr_image.cc
   src/http.cc
   src/image.cc
   src/importer.cc
   src/log_history.cc
+  src/lua_strings.cc
   src/material_importer.cc
   src/mcp_endpoint.cc
   src/mcp_server.cc
@@ -43,6 +48,7 @@ moengine_add_module(
   src/texture_importer.cc
   src/view_commands.cc
   TESTS
+  tests/archive_test.cc
   tests/asset_commands_test.cc
   tests/asset_meta_test.cc
   tests/asset_pipeline_test.cc
@@ -52,7 +58,9 @@ moengine_add_module(
   tests/environment_test.cc
   tests/every_tool_test.cc
   tests/engine_commands_test.cc
+  tests/export_commands_test.cc
   tests/feature_showcase_test.cc
+  tests/game_files_test.cc
   tests/gltf_importer_test.cc
   tests/gltf_samples_picture_test.cc
   tests/gltf_samples_test.cc
@@ -102,6 +110,7 @@ if(MOENGINE_BUILD_TESTS)
 
   target_link_libraries(moengine_editor_tests
                         PRIVATE stb moengine_renderer_test_support)
+  add_dependencies(moengine_editor_tests moengine_player_template)
   # For temp_dir.h.
   target_include_directories(moengine_editor_tests
                              PRIVATE "${PROJECT_SOURCE_DIR}/engine/core/tests")
@@ -112,11 +121,14 @@ if(MOENGINE_BUILD_TESTS)
       MOENGINE_SHOWCASE_DIRECTORY="${PROJECT_SOURCE_DIR}/tests/projects/feature_showcase"
       MOENGINE_CLIPS_DIRECTORY="${PROJECT_SOURCE_DIR}/engine/audio/tests/clips"
       MOENGINE_FONTS_DIRECTORY="${roboto_SOURCE_DIR}"
+      MOENGINE_VERSION="${PROJECT_VERSION}"
+      MOENGINE_TEMPLATES_DIRECTORY="${MOENGINE_TEMPLATES_DIRECTORY}"
   )
 endif()
 
-# Without optimization, importing one HDRI would take minutes.
+# Without optimization, importing one HDRI would take minutes, and compressing an
+# exported game some seconds.
 if(NOT MSVC)
-  set_source_files_properties(src/environment_builder.cc
+  set_source_files_properties(src/environment_builder.cc src/image.cc
                               PROPERTIES COMPILE_OPTIONS -O2)
 endif()

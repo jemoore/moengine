@@ -1,5 +1,5 @@
-// Opening and saving scenes and projects, and the question what to do with
-// changes that would be lost.
+// Opening, saving and exporting scenes and projects, and the question what to
+// do with changes that would be lost.
 
 #ifndef MOENGINE_EDITOR_UI_SRC_DIALOGS_H_
 #define MOENGINE_EDITOR_UI_SRC_DIALOGS_H_
@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "export_form.h"
 #include "ui_context.h"
 
 namespace moengine {
@@ -25,6 +26,7 @@ class Dialogs {
   void ChooseProject(UiContext& context);
   // Afterwards, `should_close` is true, unless the user cancels.
   void Close(UiContext& context);
+  void Export(UiContext& context);
   bool should_close() const { return should_close_; }
   bool is_open() const { return dialog_ != Dialog::kNone; }
 
@@ -32,7 +34,15 @@ class Dialogs {
   void Draw(UiContext& context);
 
  private:
-  enum class Dialog { kNone, kUnsaved, kNewScene, kOpenScene, kSaveAs, kStart };
+  enum class Dialog {
+    kNone,
+    kUnsaved,
+    kNewScene,
+    kOpenScene,
+    kSaveAs,
+    kStart,
+    kExport
+  };
   using Action = std::function<void(UiContext&)>;
 
   void Show(Dialog dialog);
@@ -42,7 +52,7 @@ class Dialogs {
   // Then saves, and does what waits for that.
   void AskForPath(const UiContext& context);
 
-  void DrawCancel();
+  void DrawCancel(const char* label = "Cancel");
   void DrawUnsaved(UiContext& context);
   void DrawOpenScene(UiContext& context);
   void DrawPath(UiContext& context, bool is_first);
@@ -62,6 +72,7 @@ class Dialogs {
   std::string no_scenes_;  // Why there are none.
   std::string project_directory_;
   std::string project_name_;
+  ExportForm export_;
 };
 
 }  // namespace moengine

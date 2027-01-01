@@ -77,6 +77,13 @@ void Dialogs::OpenProject(UiContext& context, const std::string& directory) {
             });
 }
 
+void Dialogs::Export(UiContext& context) {
+  if (!context.editor.session()) return;
+  when_saved_ = nullptr;
+  export_.Begin(context);
+  Show(Dialog::kExport);
+}
+
 void Dialogs::Close(UiContext& context) {
   WhenSaved(context, [this](UiContext&) { should_close_ = true; });
 }
@@ -128,6 +135,7 @@ void Dialogs::Draw(UiContext& context) {
                             : dialog_ == Dialog::kNewScene  ? "New scene"
                             : dialog_ == Dialog::kOpenScene ? "Open scene"
                             : dialog_ == Dialog::kSaveAs    ? "Save scene as"
+                            : dialog_ == Dialog::kExport    ? "Export game"
                                                             : "Project";
   const bool was_new = std::exchange(is_new_, false);
   if (was_new) {
@@ -156,6 +164,11 @@ void Dialogs::Draw(UiContext& context) {
     case Dialog::kStart:
       DrawStart(context);
       break;
+    case Dialog::kExport:
+      export_.Draw(context);
+      ImGui::SameLine();
+      DrawCancel("Close");
+      break;
   }
   if (!context.commands.error().empty()) {
     // The menu, which shows it otherwise, is behind this.
@@ -166,8 +179,8 @@ void Dialogs::Draw(UiContext& context) {
   ImGui::EndPopup();
 }
 
-void Dialogs::DrawCancel() {
-  if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+void Dialogs::DrawCancel(const char* label) {
+  if (ImGui::Button(label) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
     when_saved_ = nullptr;
     Show(Dialog::kNone);
   }

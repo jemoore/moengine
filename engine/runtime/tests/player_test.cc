@@ -35,13 +35,15 @@ class PlayerTest : public testing::Test {
 
   // Writes the scene and plays it as a test.
   Status PlayTest() {
+    // Keeps the driver loaded, see test_gpu.cc. Without a GPU, TestGame fails.
+    (void)CreateTestDevice({});
     const auto path = directory_.path() / kGamePackageName;
     const auto writer = GamePackageWriter::Create(path);
     MO_RETURN_IF_ERROR(writer.status());
     MO_ASSIGN_OR_RETURN(const std::string scene, WriteScene(*scene_));
     MO_RETURN_IF_ERROR((*writer)->AddScene("main.scene.json", scene));
     for (const auto& [asset, file] : assets_) {
-      MO_RETURN_IF_ERROR((*writer)->AddAsset(asset, file));
+      MO_RETURN_IF_ERROR((*writer)->AddAsset(asset, *PackContent(file)));
     }
     ProjectSettings settings;
     settings.start_scene = "main.scene.json";

@@ -315,17 +315,16 @@ std::vector<std::string> CompanionsOf(const std::string& gltf) {
 
 StatusOr<std::vector<NewFile>> ReadOutsideFiles(const std::string& from,
                                                 const std::string& to) {
-  const std::filesystem::path path(std::u8string(from.begin(), from.end()));
+  const std::filesystem::path path = PathFromUtf8(from);
   if (!path.is_absolute()) {
     return Invalid("`from` must be an absolute path");
   }
   MO_ASSIGN_OR_RETURN(const FileSystem outside,
                       FileSystem::Open(path.parent_path()));
-  const std::u8string name = path.filename().u8string();
   std::vector<NewFile> files(1);
   files[0].path = to;
   MO_ASSIGN_OR_RETURN(files[0].content,
-                      outside.ReadFile(std::string(name.begin(), name.end())));
+                      outside.ReadFile(Utf8FromPath(path.filename())));
   if (!to.ends_with(".gltf")) return files;
   const std::string directory = to.substr(0, to.rfind('/') + 1);
   for (const std::string& companion : CompanionsOf(files[0].content)) {

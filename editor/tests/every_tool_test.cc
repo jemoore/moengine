@@ -94,7 +94,8 @@ class EveryToolTest : public testing::Test {
                         return CreateTestRenderer(std::move(options));
                       },
                   .interactive = true,
-                  .download = NoDownload}};
+                  .download = NoDownload,
+                  .templates = MOENGINE_TEMPLATES_DIRECTORY}};
   McpServer server_{editor_.commands(),
                     [this](std::string_view command, const Json& parameters,
                            std::string_view author) {
@@ -217,6 +218,12 @@ TEST_F(EveryToolTest, WorksAndCanBeUndone) {
   Call("log.read");
   Call("play.stop");
   Call("scene.create", {{"path", "scenes/second.scene.json"}});
+
+  // The game for players.
+  Call("scene.save");
+  Call("export.platforms");
+  Call("export.run");
+  EXPECT_TRUE(Call("export.smoke_test", {{"frames", 1}})["passed"]);
 
   // Pictures need a GPU. This is the last one, so that all others run without.
   const Json tools = Ask("tools/list", Json::object());

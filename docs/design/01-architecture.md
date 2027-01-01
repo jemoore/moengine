@@ -14,10 +14,10 @@ Dependencies point downward only. CI fails if a module includes a header from a 
         └───────────────┬─────────────────┘
                         ▼
  moengine (static lib), made of:
-   runtime    main loop, project loading, system order
+   runtime    main loop, project settings, system order, the player
    script     Lua VM, bindings
    renderer   physics   audio   ui
-   assets     handles, loading, cooked formats
+   assets     handles, loading, cooked formats, packages
    scene      entities, components, prefabs, serialization
    reflect    type and function registries
    platform   window, input, standard folders, processes

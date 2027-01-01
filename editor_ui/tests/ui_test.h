@@ -133,7 +133,8 @@ class EditorUiTest : public testing::Test {
                   .log = &log_,
                   .jobs = &jobs_,
                   .create_renderer = {},
-                  .interactive = true}};
+                  .interactive = true,
+                  .templates = MOENGINE_TEMPLATES_DIRECTORY}};
   EditorUi ui_{
       {.editor = &editor_,
        .log = &log_,

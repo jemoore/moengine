@@ -168,6 +168,34 @@ TEST_F(DialogsTest, OpensDroppedProjects) {
   EXPECT_EQ(editor_.project()->settings().name, "Test");
 }
 
+TEST_F(DialogsTest, ExportsTheGame) {
+  Create("new");
+  Choose("File", "Export game");
+  ASSERT_TRUE(IsShown("Save and export"));
+  Click("Save and export");
+  Frames(5);
+  EXPECT_EQ(ui_.parts().commands.error(), "");
+  EXPECT_FALSE(editor_.session()->is_modified());
+  EXPECT_TRUE(IsShown("Exported to"));
+  EXPECT_TRUE(
+      std::filesystem::exists(editor_.project()->files().root() / "export"));
+  // Nothing has to be saved now.
+  EXPECT_TRUE(IsShown("Export"));
+  Click("Close");
+  EXPECT_FALSE(ui_.parts().dialogs.is_open());
+}
+
+TEST_F(DialogsTest, SaysWhyItCannotExport) {
+  Run("project.set_settings",
+      {{"settings", {{"start_scene", "gone.scene.json"}}}});
+  Choose("File", "Export game");
+  Click("Export");
+  Frames(5);
+  EXPECT_THAT(ui_.parts().commands.error(), HasSubstr("the start scene"));
+  EXPECT_FALSE(IsShown("Exported to"));
+  EXPECT_TRUE(IsShown("Export"));  // To try again.
+}
+
 // Without a project.
 class StartTest : public EditorUiTest {
  protected:

@@ -32,6 +32,17 @@ struct PackedFile {
   ContentHash hash;  // Of the stored bytes.
 };
 
+// The content of a file as a package stores it.
+struct PackedContent {
+  std::string stored;
+  uint64_t size = 0;
+  PackedFile::Compression compression = PackedFile::Compression::kNone;
+  ContentHash hash;
+};
+// Compresses a file, which takes the longest when writing a package. May be
+// called from any thread.
+StatusOr<PackedContent> PackContent(std::string_view content);
+
 // Writes a package. The same files in the same order give the same bytes, on
 // every platform.
 class PackageWriter {
@@ -44,6 +55,7 @@ class PackageWriter {
 
   // `name` is a virtual path as NormalizeVirtualPath returns it. Fails if the
   // package already has this file.
+  Status Add(const std::string& name, const PackedContent& content);
   Status Add(const std::string& name, std::string_view content);
 
   // Call this once, at the end.
