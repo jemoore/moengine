@@ -63,6 +63,11 @@ class NoticesTest(unittest.TestCase):
         self.assertNotIn("testing", text)
         self.assertNotIn("\r", text)
 
+    def test_shows_credits(self):
+        manifest = {"used": {**self.ENTRY, "credit": "Thanks to them."}}
+        text = notices.render(manifest, {"used": "Terms"})
+        self.assertIn("Thanks to them.\n\n```text\nTerms", text)
+
 
 class LicenseExcerptTest(unittest.TestCase):
     def test_reads_only_the_first_lines(self):

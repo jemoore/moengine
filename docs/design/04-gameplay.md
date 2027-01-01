@@ -75,7 +75,7 @@ A small overlay for scores, messages and menus:
 - Elements are drawn in the order of the hierarchy, later ones in front. An entity's image is behind its text. The transforms of entities do not matter.
 - UTF-8 text with a bundled default font, Roboto, which also fills in for letters that another font lacks. It has Latin, Greek and Cyrillic letters. Right-to-left and complex scripts are not supported in version 1, and lines break only at `\n`.
 - Letters are drawn once for each size and kept in one image of 2048 by 2048 pixels. When it is full, it starts again with what is on the screen. If that is too much, some letters are missing and a warning is logged.
-- stb_truetype trusts its input, so a font is refused unless its list of tables and all checksums are right. This finds damage. It does not protect from a font that was made to do harm, so fonts must come from the makers of the game.
+- FreeType draws TrueType and OpenType fonts (`.ttf`, `.otf`), without hinting. A variable font has its default shape. A font is refused unless its list of tables and all checksums are right, because damage would otherwise show only as wrong shapes. Fuzz tests draw with fonts that are wrong but have right checksums.
 - Clickable areas through `Ui.is_hovered(entity)` and `Ui.is_clicked(entity)`. An element counts even if another one is in front of it.
 - Without a window, the screen is 1920 by 1080.
 

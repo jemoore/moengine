@@ -126,6 +126,16 @@
     "license_file": "LICENSE",
     "shipped": false
   },
+  "freetype": {
+    "repository": "freetype/freetype",
+    "version": "2.15.0",
+    "commit": "37515cf56ba3349656049edbed89ffc6f6466f2d",
+    "sha256": "9efee8b0508e142f38d1c7e2e192d3e5041aa4bbf6c2ab1a901518211f76a914",
+    "license": "FTL",
+    "license_file": "docs/FTL.TXT",
+    "credit": "Portions of this software are copyright © 2026 The FreeType Project (https://freetype.org). All rights reserved.",
+    "shipped": true
+  },
   "stb": {
     "repository": "nothings/stb",
     "version": "2186693",

@@ -47,6 +47,32 @@ TEST(FontTest, DrawsShapes) {
   EXPECT_EQ(font->Draw(font->FindGlyph(U' '), 100).width, 0);
 }
 
+TEST(FontTest, DrawsOpenTypeFonts) {
+  const auto font = Font::Open(ReadOpenTypeFont());
+  ASSERT_EQ(font.status(), OkStatus());
+  const auto expected = OpenRoboto("Regular");
+  EXPECT_FLOAT_EQ((*font)->line_height(), expected->line_height());
+  for (const char32_t letter : {U'A', U'I', U'o'}) {
+    const GlyphImage image = (*font)->Draw((*font)->FindGlyph(letter), 60);
+    const GlyphImage other = expected->Draw(expected->FindGlyph(letter), 60);
+    EXPECT_EQ(image.left, other.left);
+    EXPECT_EQ(image.top, other.top);
+    ASSERT_EQ(image.width, other.width);
+    ASSERT_EQ(image.height, other.height);
+    for (size_t i = 0; i < image.coverage.size(); ++i) {
+      // Its points are rounded, and its curves are of another kind.
+      EXPECT_NEAR(image.coverage[i], other.coverage[i], 24);
+    }
+  }
+}
+
+TEST(FontTest, DrawsNothingThatIsTooLarge) {
+  const auto font = OpenRoboto("Regular");
+  const int glyph = font->FindGlyph(U'I');
+  EXPECT_GT(font->Draw(glyph, 4096).height, 2500);
+  EXPECT_EQ(font->Draw(font->FindGlyph(U'\uffff') + 100'000, 20).width, 0);
+}
+
 TEST(CheckFontFileTest, RefusesDamagedFonts) {
   const std::string file = ReadRoboto("Regular");
   EXPECT_EQ(CheckFontFile(file), OkStatus());
