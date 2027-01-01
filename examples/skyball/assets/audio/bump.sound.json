@@ -1,0 +1,16 @@
+{
+  "tones": [
+    {
+      "attack": 0.005,
+      "duration": 0.12,
+      "end_frequency": 720,
+      "fade": 1,
+      "frequency": 180,
+      "note": "",
+      "release": 0.02,
+      "start": 0,
+      "volume": 0.25,
+      "wave": "square"
+    }
+  ]
+}

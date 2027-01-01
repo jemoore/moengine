@@ -1,0 +1,52 @@
+{
+  "tones": [
+    {
+      "attack": 0.005,
+      "duration": 0.3,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "G4",
+      "release": 0.02,
+      "start": 0.25,
+      "volume": 0.3,
+      "wave": "triangle"
+    },
+    {
+      "attack": 0.005,
+      "duration": 0.3,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "C5",
+      "release": 0.02,
+      "start": 0.34,
+      "volume": 0.3,
+      "wave": "triangle"
+    },
+    {
+      "attack": 0.005,
+      "duration": 0.3,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "E5",
+      "release": 0.02,
+      "start": 0.43,
+      "volume": 0.3,
+      "wave": "triangle"
+    },
+    {
+      "attack": 0.005,
+      "duration": 0.3,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "G5",
+      "release": 0.02,
+      "start": 0.52,
+      "volume": 0.3,
+      "wave": "triangle"
+    }
+  ]
+}

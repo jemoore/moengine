@@ -1,0 +1,42 @@
+{
+  "entities": [
+    {
+      "components": {
+        "BoxCollider": {
+          "friction": 1
+        },
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "50dfcf5a-08b1-4a19-938a-ea81afc7f65d",
+              "path": "materials/lift.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "e497f33f-10d3-43f5-8fe4-844ed127dc7b",
+            "path": "meshes/box.mesh.json"
+          }
+        },
+        "RigidBody": {
+          "type": "kinematic"
+        },
+        "Script": {
+          "scripts": [
+            {
+              "properties": {},
+              "script": {
+                "id": "c4d5c245-de58-4a79-99e8-16a19c3afd93",
+                "path": "scripts/mover.lua"
+              }
+            }
+          ]
+        }
+      },
+      "id": "e28ae1e0-8285-4d49-b3e3-ce3a707360ad",
+      "name": "lift",
+      "parent": null
+    }
+  ],
+  "format": "moengine.prefab",
+  "version": 1
+}

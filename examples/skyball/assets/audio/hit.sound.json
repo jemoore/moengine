@@ -1,0 +1,28 @@
+{
+  "tones": [
+    {
+      "attack": 0.005,
+      "duration": 0.12,
+      "end_frequency": 70,
+      "fade": 1,
+      "frequency": 160,
+      "note": "",
+      "release": 0.02,
+      "start": 0,
+      "volume": 0.7,
+      "wave": "sine"
+    },
+    {
+      "attack": 0.005,
+      "duration": 0.04,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 2500,
+      "note": "",
+      "release": 0.02,
+      "start": 0,
+      "volume": 0.15,
+      "wave": "noise"
+    }
+  ]
+}

@@ -73,7 +73,7 @@ Nightly: long fuzzing runs, a one-hour soak test watching memory, performance be
 
 Checked at M1: lavapipe supports every feature we require so far, and GitHub's hosted macOS runners give MoltenVK a usable Metal device. `tools/install_software_vulkan.py` installs lavapipe on the Windows runners. Software rendering can't measure performance, so benchmarks need real hardware.
 
-Sanitizer reports from inside a graphics driver are suppressed in `engine/renderer/tests/sanitizer_suppressions.cc`, as narrowly as possible and with a reason.
+Sanitizer reports from inside a graphics driver are suppressed in `engine/renderer/tests/sanitizer_suppressions.cc`, as narrowly as possible and with a reason. The tests of the games in `examples/` do not run with sanitizers or while measuring coverage, which make them too slow; those of the showcase do.
 
 ## 5. Code style and review
 

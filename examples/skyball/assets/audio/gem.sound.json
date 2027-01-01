@@ -1,0 +1,28 @@
+{
+  "tones": [
+    {
+      "attack": 0.005,
+      "duration": 0.12,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "E6",
+      "release": 0.02,
+      "start": 0,
+      "volume": 0.3,
+      "wave": "sine"
+    },
+    {
+      "attack": 0.005,
+      "duration": 0.3,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "B6",
+      "release": 0.02,
+      "start": 0.07,
+      "volume": 0.3,
+      "wave": "sine"
+    }
+  ]
+}

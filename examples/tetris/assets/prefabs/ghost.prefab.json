@@ -1,0 +1,26 @@
+{
+  "entities": [
+    {
+      "components": {
+        "MeshRenderer": {
+          "cast_shadows": false,
+          "materials": [
+            {
+              "id": "66fb50ca-ab0d-4912-88b9-3eb394431e93",
+              "path": "materials/ghost.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "135004bf-1311-4f3f-84d4-e93d07368a54",
+            "path": "meshes/block.mesh.json"
+          }
+        }
+      },
+      "id": "b4bc644d-bbed-4b7d-a6a0-02eaaac0301e",
+      "name": "ghost",
+      "parent": null
+    }
+  ],
+  "format": "moengine.prefab",
+  "version": 1
+}

@@ -1,0 +1,35 @@
+{
+  "entities": [
+    {
+      "components": {
+        "BoxCollider": {
+          "size": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "489530d6-6bfe-4527-8450-a34c63c54577",
+              "path": "materials/wood.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "7a5fc4df-38d8-4904-b813-f91f6a7c3c87",
+            "path": "meshes/crate.mesh.json"
+          }
+        },
+        "RigidBody": {
+          "mass": 0.3
+        }
+      },
+      "id": "cd162f4e-4d18-4b68-bb55-e3dabf633dd6",
+      "name": "crate",
+      "parent": null
+    }
+  ],
+  "format": "moengine.prefab",
+  "version": 1
+}

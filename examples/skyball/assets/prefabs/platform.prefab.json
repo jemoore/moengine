@@ -1,0 +1,28 @@
+{
+  "entities": [
+    {
+      "components": {
+        "BoxCollider": {
+          "friction": 1
+        },
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "f99ec85e-bb02-4370-875c-ea9fc6f8344c",
+              "path": "materials/stone.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "e497f33f-10d3-43f5-8fe4-844ed127dc7b",
+            "path": "meshes/box.mesh.json"
+          }
+        }
+      },
+      "id": "10f32e40-b6b5-4201-a5b4-d33fbc2bfc3b",
+      "name": "platform",
+      "parent": null
+    }
+  ],
+  "format": "moengine.prefab",
+  "version": 1
+}

@@ -1,0 +1,77 @@
+{
+  "export": {
+    "always_include": [],
+    "icon": "",
+    "identifier": ""
+  },
+  "format": "moengine.project",
+  "input": {
+    "actions": {
+      "down": [
+        "Down",
+        "S",
+        "GamepadDown"
+      ],
+      "drop": [
+        "Space",
+        "GamepadY"
+      ],
+      "hold": [
+        "C",
+        "LeftShift",
+        "GamepadX"
+      ],
+      "left": [
+        "Left",
+        "A",
+        "GamepadLeft"
+      ],
+      "pause": [
+        "P",
+        "Escape",
+        "GamepadStart"
+      ],
+      "restart": [
+        "R",
+        "Enter",
+        "GamepadBack"
+      ],
+      "right": [
+        "Right",
+        "D",
+        "GamepadRight"
+      ],
+      "rotate": [
+        "Up",
+        "W",
+        "X",
+        "GamepadA"
+      ],
+      "rotate_back": [
+        "Z",
+        "GamepadB"
+      ]
+    },
+    "axes": {},
+    "dead_zone": 0.15000000596046448
+  },
+  "name": "Tetris",
+  "physics": {
+    "gravity": [
+      0.0,
+      -9.8100004196167,
+      0.0
+    ],
+    "layers": [],
+    "no_collision": []
+  },
+  "start_scene": "scenes/main.scene.json",
+  "version": "1.0.0",
+  "window": {
+    "fullscreen": false,
+    "size": [
+      1280,
+      720
+    ]
+  }
+}

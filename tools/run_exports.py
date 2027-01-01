@@ -3,6 +3,7 @@
 
 Usage: run_exports.py <directory with archives> [--image NAME] [--setup COMMAND]
 
+The directory has one for each game, from `moengine-editor export --out`.
 Unpacks each archive for this platform and runs the game for some seconds. It
 must end without an error. With --image, it runs in a new container with only
 what that image has. With --setup, runs that command there first, which has to
@@ -71,7 +72,7 @@ def main() -> int:
     options = parser.parse_args()
     platform = {"darwin": "macos-arm64", "win32": "windows-x64"}.get(
         sys.platform, "linux-x64")
-    archives = sorted((options.exports / platform).glob("*-" + platform + ".*"))
+    archives = sorted(options.exports.glob(f"*/{platform}/*-{platform}.*"))
     if not archives:
         print(f"There are no games for {platform} in {options.exports}.")
         return 1

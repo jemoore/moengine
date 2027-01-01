@@ -100,6 +100,8 @@ Packaging, templates, export for all platforms, signing hooks. Then the real tes
 - An agent builds Tetris from a one-line request with MCP tools only, no help, including movement, rotation, line clearing, scoring, game over, restart, and its own tests.
 - The same agent builds a second, different game, a 3D physics game, showing the tools aren't tuned to Tetris.
 
+**State:** both games are in `examples/`. They were built with MCP tools only, but by the agent that also wrote the engine, so "no help" is still to be shown by an agent that doesn't know it. Building them showed what was missing: meshes and sounds in a new project, and the names of keys.
+
 ### M8 Release 1.0
 Soak and performance runs, security pass over all parsers, API review and freeze, documentation, notices.
 

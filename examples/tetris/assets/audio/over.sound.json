@@ -1,0 +1,40 @@
+{
+  "tones": [
+    {
+      "attack": 0.005,
+      "duration": 0.25,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "G4",
+      "release": 0.02,
+      "start": 0,
+      "volume": 0.2,
+      "wave": "sawtooth"
+    },
+    {
+      "attack": 0.005,
+      "duration": 0.25,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "E4",
+      "release": 0.02,
+      "start": 0.22,
+      "volume": 0.2,
+      "wave": "sawtooth"
+    },
+    {
+      "attack": 0.005,
+      "duration": 0.7,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "C4",
+      "release": 0.02,
+      "start": 0.44,
+      "volume": 0.25,
+      "wave": "sawtooth"
+    }
+  ]
+}
