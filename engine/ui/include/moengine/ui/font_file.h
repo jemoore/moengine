@@ -9,8 +9,8 @@
 
 namespace moengine {
 
-// Fails unless this is an undamaged TrueType or OpenType font. The library that
-// draws fonts trusts them, so nothing else may be given to it.
+// Fails unless this is an undamaged TrueType or OpenType font that can be
+// drawn.
 Status CheckFontFile(std::string_view file);
 
 }  // namespace moengine

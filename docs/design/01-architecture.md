@@ -66,7 +66,7 @@ docs/{design,reference}/      reference/ is generated
 | nlohmann/json | 3.12.0 | core, editor | JSON |
 | xxHash | 0.8.4 | assets | Content hashing |
 | zstd | 1.6.0 | assets | Compression of exported packages |
-| stb_truetype | commit `2186693` | ui | Font rasterization |
+| FreeType | 2.15.0 | ui | Font rasterization. Built without compressed, variable and colored fonts and without hinting. FTL license, which needs a credit in the notices. Replaced stb_truetype before 1.0, which does no checks and so cannot be given fonts of strangers |
 | Roboto | 2.138 | ui | The default font. Apache-2.0, unlike most free fonts, whose license (OFL) we have not allowed |
 | fastgltf | 1.0.3 | editor | glTF parsing |
 | simdjson, simdutf | 5.3.0, 9.3.3 | editor | Needed by fastgltf |
@@ -231,5 +231,5 @@ Only the main thread touches `Scene` and Lua. The renderer sees only the copied 
 Projects, assets and packages may come from strangers.
 
 - All file access goes through a virtual file system rooted at the project. Absolute paths, `..` and symlinks that leave the root are rejected.
-- File parsers check sizes and offsets before allocating, and have fuzz tests (06 §2). The exception is fonts, see 04 §5.
+- File parsers check sizes and offsets before allocating, and have fuzz tests (06 §2).
 - Lua is sandboxed (04 §6). The agent interface has its own limits (05 §6).

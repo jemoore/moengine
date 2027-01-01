@@ -68,12 +68,23 @@ foreach(name IN ITEMS stb xxhash)
   add_library(${name} INTERFACE)
   target_include_directories(${name} SYSTEM INTERFACE "${${name}_SOURCE_DIR}")
 endforeach()
-add_library(stb_truetype STATIC EXCLUDE_FROM_ALL
-            "${CMAKE_CURRENT_LIST_DIR}/stb_truetype.c")
-target_link_libraries(stb_truetype PUBLIC stb)
-if(UNIX)
-  target_link_libraries(stb_truetype PRIVATE m)
-endif()
+# Only the parts that draw TrueType and OpenType fonts, not the whole project.
+moengine_declare_dependency(freetype SOURCE_SUBDIR none)
+FetchContent_MakeAvailable(freetype)
+add_library(freetype STATIC EXCLUDE_FROM_ALL)
+foreach(source IN ITEMS base/ftbase base/ftinit base/ftsystem base/ftdebug
+                        cff/cff psaux/psaux pshinter/pshinter psnames/psnames
+                        sfnt/sfnt smooth/smooth truetype/truetype)
+  target_sources(freetype PRIVATE "${freetype_SOURCE_DIR}/src/${source}.c")
+endforeach()
+target_include_directories(
+  freetype SYSTEM PUBLIC "${freetype_SOURCE_DIR}/include"
+                         "${CMAKE_CURRENT_LIST_DIR}/freetype")
+target_compile_definitions(
+  freetype
+  PUBLIC FT_CONFIG_OPTIONS_H=<freetype_options.h>
+         FT_CONFIG_MODULES_H=<freetype_modules.h>
+  PRIVATE FT2_BUILD_LIBRARY)
 # MikkTSpace rotates bits with a shift by 32, which is undefined, whenever its
 # random number ends in five zeros. Compile a copy where the shift is by 0, which
 # is what processors do anyway, so that tangents stay the same as elsewhere.

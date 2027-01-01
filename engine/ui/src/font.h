@@ -9,7 +9,11 @@
 #include <vector>
 
 #include "moengine/core/status.h"
-#include "stb_truetype.h"
+
+// From FreeType. NOLINTBEGIN(readability-identifier-naming)
+struct FT_FaceRec_;
+struct FT_LibraryRec_;
+// NOLINTEND(readability-identifier-naming)
 
 namespace moengine {
 
@@ -23,9 +27,11 @@ struct GlyphImage {
   std::vector<uint8_t> coverage;  // Row by row, from the top.
 };
 
+// Only for one thread at a time, because FreeType keeps the last glyph.
 class Font {
  public:
   static StatusOr<std::unique_ptr<const Font>> Open(std::string file);
+  ~Font();
   Font(const Font&) = delete;
   Font& operator=(const Font&) = delete;
 
@@ -40,13 +46,15 @@ class Font {
   // Added to the advance of `left` if `right` follows.
   float Kerning(int left, int right) const;
 
+  // `size` is from more than 0 to 4096 pixels. Nothing larger is drawn.
   GlyphImage Draw(int glyph, float size) const;
 
  private:
   explicit Font(std::string file) : file_(std::move(file)) {}
 
   const std::string file_;
-  stbtt_fontinfo info_ = {};
+  FT_LibraryRec_* library_ = nullptr;
+  FT_FaceRec_* face_ = nullptr;
   float scale_ = 0;  // From units of the file to a size of 1.
   float ascent_ = 0;
   float descent_ = 0;

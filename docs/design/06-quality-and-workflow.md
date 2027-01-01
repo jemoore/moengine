@@ -20,7 +20,7 @@ All use GoogleTest and run through CTest.
 | Editor | Every command: success, invalid input, undo, redo | Some |
 | UI | Main editor workflows driven through ImGui's input queue: gizmo drag, inspector edit, play and stop | Yes |
 | Export | Export, launch, step, exit cleanly | Yes |
-| Fuzz | Scenes and prefabs, cooked formats and packages with right checksums, glTF import, PNG, JPEG and HDR images, sounds, JSON-RPC messages | No |
+| Fuzz | Scenes and prefabs, cooked formats and packages with right checksums, glTF import, PNG, JPEG and HDR images, sounds, fonts, JSON-RPC messages | No |
 | Performance | Benchmark scenes against the budgets in 02 §10 | Yes |
 
 **Sample models.** 25 models from the Khronos glTF samples are in `editor/tests/gltf_samples/`. A text file for each describes the expected import: hierarchy, components, materials, and for meshes triangles, area, bounds and average vertex data. When they were added, a separate program that reads the files on its own confirmed the values. Golden images of the models are in `engine/renderer/tests/golden/gltf/`. Many of these models show whether they are drawn correctly, for example with a check mark next to a sample.

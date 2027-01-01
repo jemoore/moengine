@@ -22,6 +22,7 @@ ALLOWED = {
     "Apache-2.0",
     "BSD-2-Clause",
     "BSD-3-Clause",
+    "FTL",
     "MIT",
     "Unlicense",
     "Zlib",
@@ -74,10 +75,12 @@ def render(manifest: dict, texts: dict[str, str]) -> str:
             continue
         lines = texts[name].replace("\r\n", "\n").strip().split("\n")
         text = "\n".join(line.rstrip() for line in lines)
+        # What a license wants to be said in addition to its text.
+        credit = f"{entry['credit']}\n\n" if "credit" in entry else ""
         parts.append(
             f"\n## {name} {entry['version']}\n\n"
             f"<https://github.com/{entry['repository']}> "
-            f"({entry['license']})\n\n```text\n{text}\n```\n"
+            f"({entry['license']})\n\n{credit}```text\n{text}\n```\n"
         )
     return "".join(parts)
 

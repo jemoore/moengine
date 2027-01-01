@@ -8,5 +8,6 @@
 *.ogg binary
 *.wav binary
 *.ttf binary
+*.otf binary
 *.bin binary
 *.gltf -text
