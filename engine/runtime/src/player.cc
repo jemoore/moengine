@@ -97,6 +97,25 @@ class Parts {
   std::optional<FileSystem> user_files_;
 };
 
+void ShowIcon(const GamePackage& package, Window& window, Logger& logger) {
+  const StatusOr<Texture> icon = package.ReadIcon();
+  if (!icon.ok()) {
+    if (icon.status().code() != StatusCode::kNotFound) {
+      logger.Warning("player", icon.status().message());
+    }
+    return;
+  }
+  constexpr uint32_t kSmallest = 16;
+  std::vector<WindowIcon> sizes;
+  for (uint32_t level = 0; level < icon->mips.size(); ++level) {
+    const uint32_t size = MipSize(icon->width, level);
+    if (size < kSmallest) break;
+    sizes.push_back(
+        {.size = static_cast<int>(size), .pixels = icon->mips[level]});
+  }
+  window.SetIcon(sizes);
+}
+
 }  // namespace
 
 Status PlayGame(const PlayerOptions& options) {
@@ -110,6 +129,7 @@ Status PlayGame(const PlayerOptions& options) {
       Window::Create({.title = settings.name,
                       .size = settings.window.size,
                       .vulkan_get_instance_proc_addr = vulkan}));
+  ShowIcon(*options.package, *window, *options.logger);
   if (settings.window.fullscreen) window->SetFullscreen(true);
   MO_ASSIGN_OR_RETURN(const std::unique_ptr<Renderer> renderer,
                       parts->CreateRenderer(window.get()));

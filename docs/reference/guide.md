@@ -151,3 +151,10 @@ works. `export.platforms` lists what it can export for.
   script needs something in it, add that to "always_include" of the setting
   "export": `{"export": {"always_include": ["audio/music"]}}`.
 - `export.smoke_test` runs the exported game again, for as long as you like.
+- The setting "icon" of "export" is a square PNG file in the project, best with
+  1024 x 1024 pixels: `{"export": {"icon": "icon.png"}}`.
+- Systems warn players of downloaded games that are not signed. That needs a
+  certificate, which only the user can get: from Apple for macOS, and from a
+  certificate authority for Windows. Each system can only sign its own games. Set
+  `certificate`, and for macOS `notary_profile`, if the user has told you them.
+- An app for macOS has to be exported on a Mac to be started by others.

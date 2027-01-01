@@ -9,12 +9,11 @@
 #include <bit>
 #include <cstddef>
 #include <format>
-#include <span>
-#include <string_view>
 #include <tuple>
 #include <utility>
 
 #include "glfw_input.h"
+#include "moengine/core/check.h"
 #include "moengine/core/file_system.h"
 
 namespace moengine {
@@ -209,6 +208,24 @@ std::vector<std::filesystem::path> Window::TakeDroppedFiles() {
 
 void Window::SetTitle(const std::string& title) {
   glfwSetWindowTitle(window_, title.c_str());
+}
+
+void Window::SetIcon([[maybe_unused]] std::span<const WindowIcon> icons) {
+#ifndef __APPLE__
+  std::vector<GLFWimage> images;
+  images.reserve(icons.size());
+  for (const WindowIcon& icon : icons) {
+    const auto size = static_cast<size_t>(std::max(icon.size, 0));
+    MO_CHECK(size > 0 && icon.pixels.size() == size * size * 4,
+             "the icon has the wrong size");
+    // GLFW copies the pixels, and does not change them.
+    auto* const pixels = reinterpret_cast<unsigned char*>(
+        const_cast<char*>(icon.pixels.data()));  // NOLINT(*-const-cast)
+    images.push_back(
+        {.width = icon.size, .height = icon.size, .pixels = pixels});
+  }
+  glfwSetWindowIcon(window_, static_cast<int>(images.size()), images.data());
+#endif
 }
 
 bool Window::ShouldClose() const { return glfwWindowShouldClose(window_); }

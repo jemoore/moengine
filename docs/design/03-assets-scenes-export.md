@@ -180,11 +180,15 @@ From M6, the editor can fetch HDRIs by Poly Haven name through their public API 
 
 | Platform | Output |
 |---|---|
-| Windows x64 | Folder and `.zip`: renamed player `.exe`, `game.mopak`, notices |
+| Windows x64 | Folder and `.zip`: renamed player `.exe` with icon and version, `game.mopak`, notices |
 | Linux x64 | Folder and `.tar.gz`; built on an older distribution for broad glibc compatibility |
 | macOS arm64 (Apple Silicon) | `.app` with MoltenVK bundled; ad hoc signed, or Developer ID signed and notarized when credentials are set |
 
 - Player binaries for all platforms are built by CI and installed as **export templates**, so one computer can export for all three. macOS signing and notarization still require a Mac.
+- The project's icon (a PNG file) becomes an `.icns` file, a resource of the `.exe`, a `.png` beside the Linux program, and a texture in the package for the window. Our own code writes the icon, the version information and the manifest into the `.exe`, so this works on any system. The manifest makes Windows use UTF-8 and the real resolution of the display.
+- **Signing** is a parameter of each export, not a setting of the project, because certificates belong to a person and a computer. Secrets stay in the keychain of macOS or the certificate store of Windows; the editor only gets names. It uses `codesign` and `notarytool` on a Mac, and PowerShell on Windows.
+- Without a certificate, a Mac still signs the app ad hoc. An app that was exported elsewhere has no valid signature, and the export warns of that.
+- The program in an app has a plain ASCII name if the game's has other letters. Otherwise `codesign` makes a signature that is not valid.
 - Windows and Linux players need the user's GPU driver to provide Vulkan 1.3. If it doesn't, the player shows a message saying so.
 - A template is a directory named like its platform, with the player, what it needs, and a `template.json` with the version of the engine, which must be that of the editor. Building the editor also makes the template for the current platform.
 - The player links only the `moengine` library. A test looks for texts of the editor, ImGui, importers and MCP in it, and fails if it finds any.

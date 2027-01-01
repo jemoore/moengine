@@ -37,6 +37,9 @@ endif()
 if(MOENGINE_BUILD_TESTS)
   # For its constants.
   target_link_libraries(moengine_platform_tests PRIVATE glfw)
+  # For temp_dir.h.
+  target_include_directories(moengine_platform_tests
+                             PRIVATE "${PROJECT_SOURCE_DIR}/engine/core/tests")
   target_compile_definitions(moengine_platform_tests PRIVATE
     GLFW_INCLUDE_NONE
     MOENGINE_CMAKE="${CMAKE_COMMAND}"

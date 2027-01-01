@@ -8,7 +8,9 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "moengine/core/math.h"
@@ -38,6 +40,12 @@ enum class CursorShape : uint8_t {
   kResizeDiagonalDown,  // From the top left to the bottom right.
   kResizeDiagonalUp,
   kNotAllowed,
+};
+
+struct WindowIcon {
+  int size = 0;  // Width and height.
+  // Red, green, blue and alpha of each pixel, row by row from the top.
+  std::string_view pixels;
 };
 
 // All methods must be called on the main thread.
@@ -79,6 +87,10 @@ class Window {
   std::vector<std::filesystem::path> TakeDroppedFiles();
 
   void SetTitle(const std::string& title);
+
+  // Square pictures of different sizes, of which the system chooses. Does
+  // nothing on macOS, where the app has the icon, and on some Linux desktops.
+  void SetIcon(std::span<const WindowIcon> icons);
 
   // Whether the user wants to close it. It stays open until it is destroyed.
   bool ShouldClose() const;

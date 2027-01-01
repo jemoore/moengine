@@ -4,7 +4,10 @@ set_target_properties(moengine_editor_app PROPERTIES OUTPUT_NAME moengine-editor
 target_link_libraries(
   moengine_editor_app PRIVATE moengine::editor moengine::editor_ui
                               moengine_options)
-
+if(MSVC)
+  target_sources(moengine_editor_app
+                 PRIVATE "${PROJECT_SOURCE_DIR}/apps/windows.manifest")
+endif()
 
 # macOS has no Vulkan of its own.
 if(APPLE)

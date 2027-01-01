@@ -1,7 +1,8 @@
 #include "moengine/platform/program.h"
 
-#include <filesystem>
+#include <cstddef>
 #include <memory>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -38,6 +39,39 @@ struct HandleCloser {
   void operator()(HANDLE handle) const { CloseHandle(handle); }
 };
 using UniqueHandle = std::unique_ptr<void, HandleCloser>;
+
+// Says which handles a new program inherits. Without it, that would be all that
+// any part of this program has marked as such.
+class AttributeList {
+ public:
+  AttributeList() = default;
+  ~AttributeList() {
+    if (is_initialized_) DeleteProcThreadAttributeList(get());
+  }
+  AttributeList(const AttributeList&) = delete;
+  AttributeList& operator=(const AttributeList&) = delete;
+
+  // `handles` must exist until the program was started.
+  bool SetInheritedHandles(std::span<HANDLE> handles) {
+    SIZE_T size = 0;
+    // Only tells the size.
+    InitializeProcThreadAttributeList(nullptr, 1, 0, &size);
+    memory_.resize(size);
+    is_initialized_ =
+        size > 0 && InitializeProcThreadAttributeList(get(), 1, 0, &size) != 0;
+    return is_initialized_ &&
+           UpdateProcThreadAttribute(
+               get(), 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handles.data(),
+               handles.size_bytes(), nullptr, nullptr) != 0;
+  }
+  LPPROC_THREAD_ATTRIBUTE_LIST get() {
+    return reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(memory_.data());
+  }
+
+ private:
+  std::vector<std::byte> memory_;
+  bool is_initialized_ = false;
+};
 
 // So that the program gets the same text: a program receives all arguments as
 // one string and separates them itself, by these rules.
@@ -83,7 +117,8 @@ StatusOr<std::filesystem::path> FindSystemProgram(const std::string& name) {
 
 StatusOr<int> RunProgram(const std::string& program,
                          std::span<const std::string> arguments,
-                         std::chrono::milliseconds time_limit) {
+                         std::chrono::milliseconds time_limit,
+                         const std::filesystem::path& output) {
   MO_ASSIGN_OR_RETURN(const std::filesystem::path path,
                       FindSystemProgram(program));
   std::wstring command = Quoted(path.wstring());
@@ -91,13 +126,38 @@ StatusOr<int> RunProgram(const std::string& program,
     command += L' ';
     command += Quoted(PathFromUtf8(argument).wstring());
   }
-  STARTUPINFOW startup = {};
-  startup.cb = sizeof(startup);
+  // It inherits nothing but the file, so it cannot disturb the messages for
+  // agents.
+  STARTUPINFOEXW startup = {};
+  startup.StartupInfo.cb = sizeof(startup);
+  UniqueHandle file;
+  AttributeList attributes;
+  HANDLE inherited[1] = {};
+  if (!output.empty()) {
+    SECURITY_ATTRIBUTES inheritable = {.nLength = sizeof(inheritable),
+                                       .lpSecurityDescriptor = nullptr,
+                                       .bInheritHandle = TRUE};
+    const HANDLE handle = CreateFileW(
+        output.c_str(), GENERIC_WRITE, FILE_SHARE_READ, &inheritable,
+        CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) {
+      return Status(StatusCode::kUnavailable, "cannot write what it prints");
+    }
+    file.reset(handle);
+    inherited[0] = handle;
+    if (!attributes.SetInheritedHandles(inherited)) {
+      return Status(StatusCode::kUnavailable, "cannot start " + program);
+    }
+    startup.lpAttributeList = attributes.get();
+    startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    startup.StartupInfo.hStdOutput = handle;
+    startup.StartupInfo.hStdError = handle;
+  }
   PROCESS_INFORMATION process = {};
-  // It inherits nothing, so it cannot disturb the messages for agents.
   if (!CreateProcessW(path.c_str(), command.data(), nullptr, nullptr,
-                      /*bInheritHandles=*/FALSE, CREATE_NO_WINDOW, nullptr,
-                      nullptr, &startup, &process)) {
+                      /*bInheritHandles=*/file != nullptr,
+                      CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT, nullptr,
+                      nullptr, &startup.StartupInfo, &process)) {
     const DWORD error = GetLastError();
     const bool is_missing =
         error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
@@ -126,7 +186,8 @@ StatusOr<int> RunProgram(const std::string& program,
 
 StatusOr<int> RunProgram(const std::string& program,
                          std::span<const std::string> arguments,
-                         std::chrono::milliseconds time_limit) {
+                         std::chrono::milliseconds time_limit,
+                         const std::filesystem::path& output) {
   using Clock = std::chrono::steady_clock;
   // The function wants text that it could change, but does not.
   std::vector<std::string> texts = {program};
@@ -147,6 +208,15 @@ StatusOr<int> RunProgram(const std::string& program,
       if (error != 0) break;
       error = posix_spawn_file_actions_addopen(&actions, file, "/dev/null",
                                                O_RDWR, 0);
+    }
+    if (error == 0 && !output.empty()) {
+      error = posix_spawn_file_actions_addopen(
+          &actions, STDOUT_FILENO, output.c_str(), O_WRONLY | O_CREAT | O_TRUNC,
+          0600);
+    }
+    if (error == 0 && !output.empty()) {
+      error = posix_spawn_file_actions_adddup2(&actions, STDOUT_FILENO,
+                                               STDERR_FILENO);
     }
 #ifdef __APPLE__
     char* const* const variables = *_NSGetEnviron();
