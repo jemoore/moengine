@@ -4,8 +4,9 @@ A 3D game engine in C++20 for Windows, Linux and macOS (Apple Silicon): a static
 library, an editor that AI agents can control fully, and a player for exported
 games. Requirements: `requirements.md`. Design: `docs/design/README.md`.
 
-**Status:** M0 to M6 are done; M7 (export) is under way: the editor exports
-games for the platform it runs on. `core`, `reflect`,
+**Status:** M0 to M6 are done; M7 (export) is almost done: the editor exports
+games for all platforms, and what is left is that an agent without knowledge of
+the engine builds a game. `core`, `reflect`,
 `scene`, cooked files in `assets`, the main loop and `Game`, which puts
 everything together, in `runtime`, a window and input in `platform`, the GPU
 device in `renderer`, rigid bodies and characters in `physics`, sandboxed Lua
@@ -59,6 +60,7 @@ without a Vulkan 1.3 driver; set `MOENGINE_REQUIRE_GPU=1` to make that a failure
 | `apps/player/` | The program in exported games. Links nothing of the editor |
 | `shaders/`, `engine/*/tests/shaders/` | Slang sources, embedded by `moengine_target_shaders` |
 | `tests/projects/feature_showcase/` | A game that uses and checks every feature |
+| `examples/` | Games built only with the tools for agents. Their tests run with ours |
 | `cmake/dependencies.json` | Every third-party library, pinned by hash |
 | `tools/` | Checks |
 | `docs/design/` | Design. Update it in the same change when a decision changes |

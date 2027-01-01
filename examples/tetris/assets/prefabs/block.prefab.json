@@ -1,0 +1,25 @@
+{
+  "entities": [
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "3dc82908-eace-48e3-afcb-ae8e21351776",
+              "path": "materials/block.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "135004bf-1311-4f3f-84d4-e93d07368a54",
+            "path": "meshes/block.mesh.json"
+          }
+        }
+      },
+      "id": "2d9ac5ab-bfa6-4d4a-af25-956334b77b88",
+      "name": "block",
+      "parent": null
+    }
+  ],
+  "format": "moengine.prefab",
+  "version": 1
+}

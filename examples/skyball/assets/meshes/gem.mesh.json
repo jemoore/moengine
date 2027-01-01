@@ -1,0 +1,10 @@
+{
+  "segments": 4,
+  "shape": "sphere",
+  "size": [
+    0.6,
+    0.9,
+    0.6
+  ],
+  "smooth": false
+}

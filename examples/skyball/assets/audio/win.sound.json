@@ -1,0 +1,76 @@
+{
+  "tones": [
+    {
+      "attack": 0.005,
+      "duration": 0.5,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "C5",
+      "release": 0.02,
+      "start": 0,
+      "volume": 0.3,
+      "wave": "triangle"
+    },
+    {
+      "attack": 0.005,
+      "duration": 0.5,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "E5",
+      "release": 0.02,
+      "start": 0.13,
+      "volume": 0.3,
+      "wave": "triangle"
+    },
+    {
+      "attack": 0.005,
+      "duration": 0.5,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "G5",
+      "release": 0.02,
+      "start": 0.26,
+      "volume": 0.3,
+      "wave": "triangle"
+    },
+    {
+      "attack": 0.005,
+      "duration": 0.5,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "C6",
+      "release": 0.02,
+      "start": 0.39,
+      "volume": 0.3,
+      "wave": "triangle"
+    },
+    {
+      "attack": 0.005,
+      "duration": 0.5,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "G5",
+      "release": 0.02,
+      "start": 0.52,
+      "volume": 0.3,
+      "wave": "triangle"
+    },
+    {
+      "attack": 0.005,
+      "duration": 0.9,
+      "end_frequency": null,
+      "fade": 1,
+      "frequency": 440,
+      "note": "C6",
+      "release": 0.02,
+      "start": 0.65,
+      "volume": 0.3,
+      "wave": "triangle"
+    }
+  ]
+}

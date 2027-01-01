@@ -23,6 +23,8 @@ agent start this instead:
 build/debug/apps/editor/moengine-editor --mcp-attach
 ```
 
+[`examples/`](examples/README.md) has two games that were built this way.
+
 ## Export a game
 
 Choose "Export game" in the editor's File menu, let an agent do it, or run this:

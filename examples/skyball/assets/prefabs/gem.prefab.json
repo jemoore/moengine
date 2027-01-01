@@ -1,0 +1,43 @@
+{
+  "entities": [
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "bac2c79f-d703-4c82-9c43-95edf5c8e48e",
+              "path": "materials/gem.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6f2003a9-5bca-401d-8422-ea9033216adc",
+            "path": "meshes/gem.mesh.json"
+          }
+        },
+        "Script": {
+          "scripts": [
+            {
+              "properties": {},
+              "script": {
+                "id": "de0e288e-04f7-4e69-8da9-955d7a243803",
+                "path": "scripts/gem.lua"
+              }
+            }
+          ]
+        },
+        "SphereCollider": {
+          "is_trigger": true,
+          "radius": 0.7
+        }
+      },
+      "id": "7adedacc-79fb-4432-b6d5-1790cfbe626e",
+      "name": "gem",
+      "parent": null,
+      "tags": [
+        "gem"
+      ]
+    }
+  ],
+  "format": "moengine.prefab",
+  "version": 1
+}

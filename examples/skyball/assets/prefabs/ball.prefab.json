@@ -1,0 +1,93 @@
+{
+  "entities": [
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "8da4054c-7050-4cf4-82e2-c1fc6ca03954",
+              "path": "materials/marble.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "ac8a5211-3fc4-4b3a-9810-5754e3983286",
+            "path": "meshes/marble.mesh.json"
+          }
+        },
+        "RigidBody": {
+          "angular_damping": 0.3,
+          "continuous": true,
+          "linear_damping": 0.7
+        },
+        "Script": {
+          "scripts": [
+            {
+              "properties": {},
+              "script": {
+                "id": "aab35997-5381-4850-8169-52223075fc72",
+                "path": "scripts/ball.lua"
+              }
+            }
+          ]
+        },
+        "SphereCollider": {
+          "friction": 1
+        }
+      },
+      "id": "78703885-008f-4a55-a4c8-c91e42258879",
+      "name": "ball",
+      "parent": null,
+      "tags": [
+        "player"
+      ]
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "82921ffa-051b-44f3-bcc2-45bedfbe60b9",
+              "path": "materials/gold.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "7ad8537e-94e1-4949-898e-cbd5c35cc1f7",
+            "path": "meshes/stripe.mesh.json"
+          }
+        }
+      },
+      "id": "174aa664-2f14-4135-a726-8571d860b6a3",
+      "name": "stripe",
+      "parent": "78703885-008f-4a55-a4c8-c91e42258879"
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "82921ffa-051b-44f3-bcc2-45bedfbe60b9",
+              "path": "materials/gold.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "7ad8537e-94e1-4949-898e-cbd5c35cc1f7",
+            "path": "meshes/stripe.mesh.json"
+          }
+        },
+        "Transform": {
+          "rotation": [
+            0.70710677,
+            0,
+            0,
+            0.70710677
+          ]
+        }
+      },
+      "id": "736b7919-4baf-4f1f-945d-86e56ddca40a",
+      "name": "stripe2",
+      "parent": "78703885-008f-4a55-a4c8-c91e42258879"
+    }
+  ],
+  "format": "moengine.prefab",
+  "version": 1
+}

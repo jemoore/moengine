@@ -1,0 +1,75 @@
+{
+  "entities": [
+    {
+      "components": {
+        "BoxCollider": {
+          "is_trigger": true,
+          "size": [
+            2.2,
+            2.6,
+            0.8
+          ]
+        },
+        "Script": {
+          "scripts": [
+            {
+              "properties": {},
+              "script": {
+                "id": "a2bcc810-086e-419c-83ee-9710f427e254",
+                "path": "scripts/goal.lua"
+              }
+            }
+          ]
+        }
+      },
+      "id": "8ebe598f-5320-4289-9fd3-2e9580dc0396",
+      "name": "goal",
+      "parent": null
+    },
+    {
+      "components": {
+        "PointLight": {
+          "color": [
+            0.1,
+            1,
+            0.4
+          ],
+          "intensity": 0,
+          "range": 8
+        }
+      },
+      "id": "045ee09e-be6d-4c4b-97b9-64afa9935c09",
+      "name": "light",
+      "parent": "8ebe598f-5320-4289-9fd3-2e9580dc0396"
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "fb8a2557-a9f8-4375-ae41-a28131371baf",
+              "path": "materials/glow.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "98c7723d-b501-4766-9777-c84325e6685e",
+            "path": "meshes/gate.mesh.json"
+          }
+        },
+        "Transform": {
+          "rotation": [
+            0.70710677,
+            0,
+            0,
+            0.70710677
+          ]
+        }
+      },
+      "id": "2ba97933-ddfd-4dc6-8b84-647da04d197e",
+      "name": "gate",
+      "parent": "8ebe598f-5320-4289-9fd3-2e9580dc0396"
+    }
+  ],
+  "format": "moengine.prefab",
+  "version": 1
+}

@@ -1,0 +1,43 @@
+{
+  "entities": [
+    {
+      "components": {
+        "MeshCollider": {
+          "convex": true,
+          "mesh": {
+            "id": "ef587350-3e4d-443a-8dac-d5c23868656e",
+            "path": "meshes/drum.mesh.json"
+          }
+        },
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "a9fed048-fbfc-42c9-a8af-904a24cf8a10",
+              "path": "materials/bumper.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "ef587350-3e4d-443a-8dac-d5c23868656e",
+            "path": "meshes/drum.mesh.json"
+          }
+        },
+        "Script": {
+          "scripts": [
+            {
+              "properties": {},
+              "script": {
+                "id": "22146cce-3389-4e30-9539-fab9aa6b6bfc",
+                "path": "scripts/bumper.lua"
+              }
+            }
+          ]
+        }
+      },
+      "id": "69179bdb-f488-4539-8e46-c9908c404c9e",
+      "name": "bumper",
+      "parent": null
+    }
+  ],
+  "format": "moengine.prefab",
+  "version": 1
+}

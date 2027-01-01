@@ -1,0 +1,438 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Camera": {
+          "fov": 0.95
+        },
+        "Script": {
+          "scripts": [
+            {
+              "properties": {},
+              "script": {
+                "id": "c1844648-8df7-4907-b258-01d12c15b46b",
+                "path": "scripts/follow.lua"
+              }
+            }
+          ]
+        }
+      },
+      "id": "3af0ef63-f9c0-409e-bc7d-74add7b6da4a",
+      "name": "camera",
+      "parent": null
+    },
+    {
+      "components": {
+        "DirectionalLight": {
+          "intensity": 2,
+          "shadow_distance": 60
+        },
+        "Transform": {
+          "rotation": [
+            -0.4030582,
+            -0.272532,
+            -0.12708376,
+            0.86436105
+          ]
+        }
+      },
+      "id": "cabbf26d-3c1d-48ba-932d-e80d6481a777",
+      "name": "sun",
+      "parent": null
+    },
+    {
+      "components": {
+        "Environment": {
+          "hdri": {
+            "id": "a15b6f3d-0370-458d-8f1a-ef49f01be552",
+            "path": "environments/sky.hdr"
+          },
+          "intensity": 0.6
+        }
+      },
+      "id": "fe2530d9-eebe-4e3c-8d72-10c8eb7db577",
+      "name": "sky",
+      "parent": null
+    },
+    {
+      "components": {
+        "Script": {
+          "scripts": [
+            {
+              "properties": {
+                "next": "scenes/level3",
+                "title": "LEVEL 2"
+              },
+              "script": {
+                "id": "3aeb741a-7fda-4cef-8a34-f52dfd1b8302",
+                "path": "scripts/level.lua"
+              }
+            }
+          ]
+        }
+      },
+      "id": "412fdf5b-9e67-4048-ad61-8299be09e080",
+      "name": "level",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "offset": [
+            32,
+            24
+          ],
+          "size": 40
+        }
+      },
+      "id": "aa501758-323d-448c-8909-5fa3dedee052",
+      "name": "stats",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "offset": [
+            0,
+            -290
+          ],
+          "size": 110
+        }
+      },
+      "id": "7ef746e3-26bb-4f83-9160-49d6596e69ca",
+      "name": "message",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "offset": [
+            0,
+            -200
+          ],
+          "size": 40
+        }
+      },
+      "id": "dfcd68be-fed2-4c8b-b9a9-131f59e9c21b",
+      "name": "hint",
+      "parent": null
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0.6,
+            1
+          ]
+        }
+      },
+      "id": "7f00f3ca-13f2-431b-9459-750ba0e0fc67",
+      "name": "ball",
+      "parent": null,
+      "prefab": {
+        "id": "e1f6653f-a22a-464b-a7a3-007ff2342e7f",
+        "path": "prefabs/ball.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            -0.5,
+            0
+          ],
+          "scale": [
+            6,
+            1,
+            6
+          ]
+        }
+      },
+      "id": "f97a09a1-3dba-49dd-a361-96900083b750",
+      "name": "platform",
+      "parent": null,
+      "prefab": {
+        "id": "c68a4f13-fb30-4a87-9e2e-685bf7a2a72a",
+        "path": "prefabs/platform.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Script": {
+          "scripts": [
+            {
+              "properties": {
+                "seconds": 5,
+                "wait": 3,
+                "way": [
+                  0,
+                  0,
+                  -8
+                ]
+              },
+              "script": {
+                "id": "c4d5c245-de58-4a79-99e8-16a19c3afd93",
+                "path": "scripts/mover.lua"
+              }
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            0,
+            -0.25,
+            -5
+          ],
+          "scale": [
+            3,
+            0.5,
+            3
+          ]
+        }
+      },
+      "id": "77992d2f-5272-4233-8c02-9056946e37dc",
+      "name": "ferry",
+      "parent": null,
+      "prefab": {
+        "id": "dffad804-6d36-4483-b964-8610a2da81ad",
+        "path": "prefabs/lift.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            -0.5,
+            -18
+          ],
+          "scale": [
+            6,
+            1,
+            6
+          ]
+        }
+      },
+      "id": "8ca885ff-f8d6-4b98-b61a-de77fd66d595",
+      "name": "platform",
+      "parent": null,
+      "prefab": {
+        "id": "c68a4f13-fb30-4a87-9e2e-685bf7a2a72a",
+        "path": "prefabs/platform.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            6,
+            -0.5,
+            -18
+          ],
+          "scale": [
+            2.5,
+            1,
+            2.5
+          ]
+        }
+      },
+      "id": "b742d8d9-228c-4af7-b040-e431cb19490c",
+      "name": "platform",
+      "parent": null,
+      "prefab": {
+        "id": "c68a4f13-fb30-4a87-9e2e-685bf7a2a72a",
+        "path": "prefabs/platform.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            10.5,
+            0,
+            -18
+          ],
+          "scale": [
+            2.5,
+            1,
+            2.5
+          ]
+        }
+      },
+      "id": "b00c118e-3aca-45ad-9ce4-23df66dcbf23",
+      "name": "platform",
+      "parent": null,
+      "prefab": {
+        "id": "c68a4f13-fb30-4a87-9e2e-685bf7a2a72a",
+        "path": "prefabs/platform.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            10.5,
+            0.5,
+            -26
+          ],
+          "scale": [
+            7,
+            1,
+            8
+          ]
+        }
+      },
+      "id": "9f16ff99-8cd6-4c97-9ac1-a4153e286c21",
+      "name": "platform",
+      "parent": null,
+      "prefab": {
+        "id": "c68a4f13-fb30-4a87-9e2e-685bf7a2a72a",
+        "path": "prefabs/platform.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            8.8,
+            1.5,
+            -24
+          ],
+          "scale": [
+            1.2,
+            1,
+            1.2
+          ]
+        }
+      },
+      "id": "90b6421d-8c09-4a40-8e42-85b9f921484e",
+      "name": "bumper",
+      "parent": null,
+      "prefab": {
+        "id": "b134c654-a809-40a6-a5ff-bc6de532cc4d",
+        "path": "prefabs/bumper.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            12.2,
+            1.5,
+            -25.5
+          ],
+          "scale": [
+            1.2,
+            1,
+            1.2
+          ]
+        }
+      },
+      "id": "ce5a658d-9907-459d-9730-c972de0c8c51",
+      "name": "bumper",
+      "parent": null,
+      "prefab": {
+        "id": "b134c654-a809-40a6-a5ff-bc6de532cc4d",
+        "path": "prefabs/bumper.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            10.5,
+            2.3,
+            -28.5
+          ]
+        }
+      },
+      "id": "e63c3158-a344-43a3-9ce1-1888b3256701",
+      "name": "goal",
+      "parent": null,
+      "prefab": {
+        "id": "d0647585-f1ae-4a78-982c-b287aab2121b",
+        "path": "prefabs/goal.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0.8,
+            -9
+          ]
+        }
+      },
+      "id": "f6a64df4-a689-4c48-8ae3-c1ef7da325ce",
+      "name": "gem",
+      "parent": null,
+      "prefab": {
+        "id": "10e40bda-8afc-424b-a5c6-7c25598792ae",
+        "path": "prefabs/gem.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            6,
+            0.8,
+            -18
+          ]
+        }
+      },
+      "id": "7b1b3b3c-9efe-4fbc-a3ec-fbfb25cf6a37",
+      "name": "gem",
+      "parent": null,
+      "prefab": {
+        "id": "10e40bda-8afc-424b-a5c6-7c25598792ae",
+        "path": "prefabs/gem.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            10.5,
+            1.3,
+            -18
+          ]
+        }
+      },
+      "id": "09fa3896-62ff-43f7-870d-0865591669ad",
+      "name": "gem",
+      "parent": null,
+      "prefab": {
+        "id": "10e40bda-8afc-424b-a5c6-7c25598792ae",
+        "path": "prefabs/gem.prefab.json"
+      }
+    },
+    {
+      "components": {
+        "Transform": {
+          "position": [
+            13,
+            1.8,
+            -28.5
+          ]
+        }
+      },
+      "id": "2f986362-cd3a-4882-bfa1-e4a5585e2fba",
+      "name": "gem",
+      "parent": null,
+      "prefab": {
+        "id": "10e40bda-8afc-424b-a5c6-7c25598792ae",
+        "path": "prefabs/gem.prefab.json"
+      }
+    }
+  ],
+  "format": "moengine.scene",
+  "version": 1
+}

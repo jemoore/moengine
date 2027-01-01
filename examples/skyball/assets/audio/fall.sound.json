@@ -1,0 +1,16 @@
+{
+  "tones": [
+    {
+      "attack": 0.005,
+      "duration": 0.5,
+      "end_frequency": 90,
+      "fade": 1,
+      "frequency": 420,
+      "note": "",
+      "release": 0.02,
+      "start": 0,
+      "volume": 0.2,
+      "wave": "sawtooth"
+    }
+  ]
+}

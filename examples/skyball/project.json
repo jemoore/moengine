@@ -1,0 +1,74 @@
+{
+  "export": {
+    "always_include": [],
+    "icon": "",
+    "identifier": ""
+  },
+  "format": "moengine.project",
+  "input": {
+    "actions": {
+      "continue": [
+        "Enter",
+        "Space",
+        "GamepadStart",
+        "GamepadA"
+      ],
+      "jump": [
+        "Space",
+        "GamepadA"
+      ],
+      "restart": [
+        "R",
+        "GamepadBack"
+      ]
+    },
+    "axes": {
+      "move_forward": {
+        "analog": [
+          "GamepadLeftY"
+        ],
+        "negative": [
+          "S",
+          "Down"
+        ],
+        "positive": [
+          "W",
+          "Up"
+        ]
+      },
+      "move_x": {
+        "analog": [
+          "GamepadLeftX"
+        ],
+        "negative": [
+          "A",
+          "Left"
+        ],
+        "positive": [
+          "D",
+          "Right"
+        ]
+      }
+    },
+    "dead_zone": 0.15000000596046448
+  },
+  "name": "Skyball",
+  "physics": {
+    "gravity": [
+      0.0,
+      -9.8100004196167,
+      0.0
+    ],
+    "layers": [],
+    "no_collision": []
+  },
+  "start_scene": "scenes/main.scene.json",
+  "version": "1.0.0",
+  "window": {
+    "fullscreen": false,
+    "size": [
+      1280,
+      720
+    ]
+  }
+}

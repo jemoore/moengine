@@ -1,0 +1,480 @@
+{
+  "entities": [
+    {
+      "components": {
+        "Camera": {
+          "fov": 0.5
+        },
+        "Transform": {
+          "position": [
+            5.5,
+            10.5,
+            43.86
+          ]
+        }
+      },
+      "id": "90a255c9-1ce7-4c72-92ad-10173b624d35",
+      "name": "camera",
+      "parent": null
+    },
+    {
+      "components": {
+        "DirectionalLight": {
+          "intensity": 2.5
+        },
+        "Transform": {
+          "rotation": [
+            -0.33391288,
+            -0.20338671,
+            -0.074026704,
+            0.9174181
+          ]
+        }
+      },
+      "id": "f0f62c30-2d9a-4e73-b3db-42b8f7bfa7e3",
+      "name": "sun",
+      "parent": null
+    },
+    {
+      "components": {
+        "Environment": {
+          "intensity": 0.6,
+          "sky_visible": false
+        }
+      },
+      "id": "cc36708c-2163-4c37-a2a6-4ca43bfea9c0",
+      "name": "sky",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "10cd2b78-f3e7-458f-80a3-aa19816a9d3b",
+              "path": "materials/frame.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6f70fa3b-719f-4b44-af4c-d02d358d2d25",
+            "path": "meshes/cube.mesh.json"
+          }
+        },
+        "Transform": {
+          "position": [
+            5.5,
+            0,
+            0
+          ],
+          "scale": [
+            11,
+            1,
+            1.4
+          ]
+        }
+      },
+      "id": "c496ec79-6669-4b05-823f-5e2d9df7ebef",
+      "name": "floor",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "10cd2b78-f3e7-458f-80a3-aa19816a9d3b",
+              "path": "materials/frame.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6f70fa3b-719f-4b44-af4c-d02d358d2d25",
+            "path": "meshes/cube.mesh.json"
+          }
+        },
+        "Transform": {
+          "position": [
+            0.25,
+            10.25,
+            0
+          ],
+          "scale": [
+            0.5,
+            20.5,
+            1.4
+          ]
+        }
+      },
+      "id": "fee68252-33c3-4f7e-bb11-2b13dbb3466d",
+      "name": "wall_left",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "10cd2b78-f3e7-458f-80a3-aa19816a9d3b",
+              "path": "materials/frame.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6f70fa3b-719f-4b44-af4c-d02d358d2d25",
+            "path": "meshes/cube.mesh.json"
+          }
+        },
+        "Transform": {
+          "position": [
+            10.75,
+            10.25,
+            0
+          ],
+          "scale": [
+            0.5,
+            20.5,
+            1.4
+          ]
+        }
+      },
+      "id": "a50c047f-68fb-4693-a86b-176ac40c3b65",
+      "name": "wall_right",
+      "parent": null
+    },
+    {
+      "components": {
+        "MeshRenderer": {
+          "materials": [
+            {
+              "id": "9cb19f1a-0a24-41a9-b634-6033ce04599d",
+              "path": "materials/back.material.json"
+            }
+          ],
+          "mesh": {
+            "id": "6f70fa3b-719f-4b44-af4c-d02d358d2d25",
+            "path": "meshes/cube.mesh.json"
+          }
+        },
+        "Transform": {
+          "position": [
+            5.5,
+            10.25,
+            -0.9
+          ],
+          "scale": [
+            10.5,
+            20.5,
+            0.5
+          ]
+        }
+      },
+      "id": "65b441c1-c739-45f4-93e6-93e69ff1309c",
+      "name": "back",
+      "parent": null
+    },
+    {
+      "components": {
+        "Script": {
+          "scripts": [
+            {
+              "properties": {},
+              "script": {
+                "id": "cc09ffaa-cb5e-4aa5-a1f1-50f007efead9",
+                "path": "scripts/game.lua"
+              }
+            }
+          ]
+        }
+      },
+      "id": "c376f298-e0fd-4cfb-91c0-b535a8f82589",
+      "name": "stage",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "color": [
+            0.35,
+            0.42,
+            0.6,
+            1
+          ],
+          "offset": [
+            420,
+            -460
+          ],
+          "size": 34,
+          "text": "NEXT"
+        }
+      },
+      "id": "2360c12b-3e31-4bcc-8d72-9a430786dbb1",
+      "name": "next_label",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "color": [
+            0.35,
+            0.42,
+            0.6,
+            1
+          ],
+          "offset": [
+            -420,
+            -460
+          ],
+          "size": 34,
+          "text": "HOLD"
+        }
+      },
+      "id": "9a52e79d-efd7-4ae9-9c52-5ac62ffee9aa",
+      "name": "hold_label",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "color": [
+            0.35,
+            0.42,
+            0.6,
+            1
+          ],
+          "offset": [
+            -420,
+            -120
+          ],
+          "size": 34,
+          "text": "SCORE"
+        }
+      },
+      "id": "4981990e-c331-4807-b61e-1e7afddb92f2",
+      "name": "score_label",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "offset": [
+            -420,
+            -75
+          ],
+          "size": 54,
+          "text": "0"
+        }
+      },
+      "id": "564a578f-8f2e-4d37-8ced-8c2d1a8ea0a8",
+      "name": "score_text",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "color": [
+            0.35,
+            0.42,
+            0.6,
+            1
+          ],
+          "offset": [
+            -420,
+            10
+          ],
+          "size": 34,
+          "text": "BEST"
+        }
+      },
+      "id": "dcc0a7c5-1a92-4c02-8f6c-ade0126c4b5a",
+      "name": "best_label",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "offset": [
+            -420,
+            55
+          ],
+          "size": 54,
+          "text": "0"
+        }
+      },
+      "id": "0100d126-10e8-4c3e-975c-e07eff91013a",
+      "name": "best_text",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "color": [
+            0.35,
+            0.42,
+            0.6,
+            1
+          ],
+          "offset": [
+            -420,
+            140
+          ],
+          "size": 34,
+          "text": "LEVEL"
+        }
+      },
+      "id": "f71875dd-fbe3-458d-9c6e-0420193521ad",
+      "name": "level_label",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "offset": [
+            -420,
+            185
+          ],
+          "size": 54,
+          "text": "1"
+        }
+      },
+      "id": "7bc47e1c-49b6-4b38-86f5-d21ea9be5f58",
+      "name": "level_text",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "color": [
+            0.35,
+            0.42,
+            0.6,
+            1
+          ],
+          "offset": [
+            -420,
+            270
+          ],
+          "size": 34,
+          "text": "LINES"
+        }
+      },
+      "id": "ca30440b-bb04-4f7f-bcec-86019726d4b1",
+      "name": "lines_label",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "offset": [
+            -420,
+            315
+          ],
+          "size": 54,
+          "text": "0"
+        }
+      },
+      "id": "a9c3a0f7-413c-4cd8-8ad1-115d855d6389",
+      "name": "lines_text",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "anchor": "center",
+          "color": [
+            0.35,
+            0.42,
+            0.6,
+            1
+          ],
+          "offset": [
+            560,
+            420
+          ],
+          "size": 24,
+          "text": "Arrows  move, turn, drop\nSpace  drop at once\nC  hold      P  pause"
+        }
+      },
+      "id": "2d2d4f36-c927-43e9-a0c2-309e4d8d2fae",
+      "name": "keys",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiImage": {
+          "anchor": "center",
+          "color": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "size": [
+            490,
+            200
+          ]
+        }
+      },
+      "id": "f1748d55-9522-43d8-afeb-c90acf482270",
+      "name": "shade",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "offset": [
+            0,
+            -30
+          ],
+          "size": 80
+        }
+      },
+      "id": "0dd38b1f-04be-4477-91ee-a65bf7a6948c",
+      "name": "title_text",
+      "parent": null
+    },
+    {
+      "components": {
+        "UiText": {
+          "align": "center",
+          "anchor": "center",
+          "color": [
+            0.7,
+            0.75,
+            0.9,
+            1
+          ],
+          "offset": [
+            0,
+            45
+          ],
+          "size": 30
+        }
+      },
+      "id": "3f1052ef-199b-4697-b038-e5a9044049f2",
+      "name": "hint_text",
+      "parent": null
+    }
+  ],
+  "format": "moengine.scene",
+  "version": 1
+}

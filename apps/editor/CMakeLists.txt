@@ -51,4 +51,19 @@ if(MOENGINE_BUILD_TESTS)
       "-DDIRECTORY=${CMAKE_CURRENT_BINARY_DIR}/test_export" -P
       "${CMAKE_CURRENT_SOURCE_DIR}/test_export.cmake")
   set_tests_properties(apps.EditorExportsTheShowcase PROPERTIES TIMEOUT 600)
+
+  # Sanitizers and measuring coverage make them take longer than one run of tests
+  # may. The showcase covers the same parts of the engine in those builds.
+  if(NOT MOENGINE_SANITIZERS AND NOT MOENGINE_COVERAGE)
+    foreach(game IN ITEMS tetris skyball)
+      add_test(
+        NAME apps.Example.${game}
+        COMMAND
+          "${CMAKE_COMMAND}" "-DEDITOR=$<TARGET_FILE:moengine_editor_app>"
+          "-DPROJECT=${PROJECT_SOURCE_DIR}/examples/${game}"
+          "-DDIRECTORY=${CMAKE_CURRENT_BINARY_DIR}/test_${game}" -P
+          "${CMAKE_CURRENT_SOURCE_DIR}/test_game.cmake")
+      set_tests_properties(apps.Example.${game} PROPERTIES TIMEOUT 900)
+    endforeach()
+  endif()
 endif()
