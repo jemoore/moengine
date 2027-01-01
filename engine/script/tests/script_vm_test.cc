@@ -334,6 +334,28 @@ TEST_F(ScriptVmTest, ScriptsCannotCatchTheLimit) {
   EXPECT_EQ(Eval("1"), ScriptValue(1));
 }
 
+TEST_F(ScriptVmTest, StopsSearchesForPatterns) {
+  options_.instruction_limit = 1'000'000;
+  for (const std::string call :
+       {"string.find(text, pattern)", "string.match(text, pattern)",
+        "string.gsub(text, pattern, '')",
+        "for x in string.gmatch(text, pattern) do end",
+        "pcall(string.find, text, pattern)",
+        "coroutine.wrap(function() string.find(text, pattern) end)()"}) {
+    const StatusOr<ScriptValue> result =
+        Run("local text = string.rep('a', 1000)\n"
+            "local pattern = string.rep('a-', 30) .. 'b'\n" +
+            call + "\nwhile true do end");
+    EXPECT_EQ(result.status().code(), StatusCode::kResourceExhausted) << call;
+    EXPECT_THAT(result.status().message(), StartsWith("test.lua:3:")) << call;
+  }
+  // Long searches that come to an end still work.
+  EXPECT_EQ(Eval("#string.gsub(string.rep('ab', 100000), 'a', 'cc')"),
+            ScriptValue(int64_t{300'000}));
+  EXPECT_EQ(Eval("string.find(string.rep('a', 100000) .. 'b', 'b')"),
+            ScriptValue(int64_t{100'001}));
+}
+
 TEST_F(ScriptVmTest, LibraryCannotRunForYears) {
   EXPECT_THAT(Error("string.rep('', 1 << 60)"), HasSubstr("repetitions"));
   EXPECT_THAT(Error("table.move({}, 1, 1 << 60, 2)"), HasSubstr("elements"));
