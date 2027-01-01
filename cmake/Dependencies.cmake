@@ -304,6 +304,43 @@ set(lua_sources
     ltablib ltm lundump lutf8lib lvm lzio)
 list(TRANSFORM lua_sources PREPEND "${lua_SOURCE_DIR}/")
 list(TRANSFORM lua_sources APPEND ".c")
+# The search for a pattern can take years, and Lua calls no hook during it, so the
+# limits of scripts would not stop it. Compile a copy that calls the hook after
+# every 1000 steps, as Lua does after 1000 instructions of a script.
+file(READ "${lua_SOURCE_DIR}/lstrlib.c" source)
+string(REPLACE "  int matchdepth;  /* control" "  int steps;
+  int matchdepth;  /* control" declared "${source}")
+string(REPLACE "  ms->src_init = s;
+" "  ms->steps = 0;
+  ms->src_init = s;
+" prepared "${declared}")
+string(
+  REPLACE
+    "  if (l_unlikely(ms->matchdepth-- == 0))
+"
+    "  if (l_unlikely(++ms->steps == 1000)) {
+    lua_Hook hook = lua_gethook(ms->L);
+    ms->steps = 0;
+    if (hook) {
+      luaL_checkstack(ms->L, LUA_MINSTACK, \"too many captures\");
+      hook(ms->L, NULL);
+    }
+  }
+  if (l_unlikely(ms->matchdepth-- == 0))
+"
+    fixed
+    "${prepared}")
+if(declared STREQUAL source OR prepared STREQUAL declared OR fixed STREQUAL
+                                                          prepared)
+  message(FATAL_ERROR "Lua has changed. Is this fix still needed?")
+endif()
+file(
+  CONFIGURE
+  OUTPUT "${PROJECT_BINARY_DIR}/lstrlib_fixed.c"
+  CONTENT "/* Changed by moengine: see cmake/Dependencies.cmake. */\n@fixed@"
+  @ONLY)
+list(REMOVE_ITEM lua_sources "${lua_SOURCE_DIR}/lstrlib.c")
+list(APPEND lua_sources "${PROJECT_BINARY_DIR}/lstrlib_fixed.c")
 add_library(lua STATIC EXCLUDE_FROM_ALL ${lua_sources})
 target_include_directories(lua SYSTEM PUBLIC "${lua_SOURCE_DIR}")
 set(lua_config "${CMAKE_CURRENT_LIST_DIR}/lua_config.h")

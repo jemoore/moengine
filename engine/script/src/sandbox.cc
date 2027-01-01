@@ -35,7 +35,15 @@ void OnCount(lua_State* lua, lua_Debug* /*info*/) {
       return;
     }
     state.out_of_time = true;
-    luaL_where(lua, 0);
+    // A library function has no line, so name that of the script that called
+    // it.
+    lua_Debug function;
+    int level = 0;
+    while (lua_getstack(lua, level, &function) != 0 &&
+           lua_getinfo(lua, "l", &function) != 0 && function.currentline < 0) {
+      ++level;
+    }
+    luaL_where(lua, level);
     lua_pushliteral(lua, "the script runs too long; is there an endless loop?");
     lua_concat(lua, 2);
     RunSafely<RememberLimitMessage>(lua);

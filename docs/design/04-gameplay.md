@@ -132,7 +132,7 @@ A script file returns a table, which acts as a class. Each `Script` component en
 - Limits for each call from the engine: 256 MB of memory, 50 million instructions, and 10 seconds for scripts that spend their time in slow library functions. They are configurable, and `pcall` cannot get around them. The error names the line.
 - Global variables are errors, because a misspelled name would otherwise be a new variable. Scripts share data through modules.
 - Finalizers (`__gc`) are refused, since they would run at any time. `table` functions refuse tables with `__len`, which could make them run forever.
-- One thing can still take long: searching a long text for a pattern with many repetitions, since limits only apply when a library function is done.
+- Lua checks limits only between instructions of a script, and a search for a pattern can take years. So we compile a copy of `lstrlib.c` that also checks them during a search.
 
 **Binding rules**
 
