@@ -50,6 +50,9 @@ class Editor {
     std::filesystem::path templates;
     // When test.run stops. Agents often give up on a command after a minute.
     std::chrono::milliseconds test_time_limit = std::chrono::seconds(45);
+    // How often changes that are not saved are copied, see
+    // EditorSession::SaveRecoveryCopy.
+    std::chrono::milliseconds recovery_interval = std::chrono::minutes(2);
   };
 
   explicit Editor(Options options);
@@ -91,6 +94,8 @@ class Editor {
   // warnings.
   StatusOr<std::vector<std::string>> OpenWithScene(
       const std::filesystem::path& directory);
+  // Called often. Without a window, commands are the only occasion.
+  void SaveRecoveryCopyIfDue();
   // Fails if changes would be lost, unless they may be.
   Status CheckDiscard(bool discard_changes) const;
   void RegisterProjectCommands();
@@ -105,6 +110,10 @@ class Editor {
   Renderer* renderer_ = nullptr;  // See UseRenderer.
   std::unique_ptr<PlayMode> play_;
   std::unique_ptr<EditorSession> session_;
+
+  std::chrono::steady_clock::time_point last_recovery_copy_ =
+      std::chrono::steady_clock::now();
+  bool reported_recovery_ = false;  // That it does not work.
 };
 
 }  // namespace moengine

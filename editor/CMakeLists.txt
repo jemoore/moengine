@@ -40,6 +40,7 @@ moengine_add_module(
   src/prefab_commands.cc
   src/project.cc
   src/project_commands.cc
+  src/recovery.cc
   src/scene_commands.cc
   src/scene_editor.cc
   src/scene_edits.cc
@@ -84,6 +85,7 @@ moengine_add_module(
   tests/play_commands_test.cc
   tests/poly_haven_test.cc
   tests/project_test.cc
+  tests/recovery_test.cc
   tests/shape_test.cc
   tests/signing_test.cc
   tests/sound_test.cc

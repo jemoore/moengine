@@ -68,7 +68,7 @@ The goal: "build me Tetris" works without human help. An agent has to be able to
 |---|---|
 | Learn | `engine.describe` (a guide, all components, their fields), `docs.read`, `docs.search` (including the Lua API) |
 | Project | `project.create`, `project.open`, `project.get_settings`, `project.set_settings`, `project.validate` |
-| Scenes | `scene.state`, `scene.create`, `scene.open`, `scene.save`, `scene.tree`, `scene.query` |
+| Scenes | `scene.state`, `scene.create`, `scene.open`, `scene.save`, `scene.restore`, `scene.delete_copy`, `scene.tree`, `scene.query` |
 | Entities | `entity.create`, `entity.get`, `entity.update`, `entity.duplicate`, `entity.delete`, `entity.reparent` |
 | Components | `component.add`, `component.set`, `component.remove` |
 | Prefabs | `prefab.create`, `prefab.instantiate`, `prefab.apply_overrides`, `prefab.revert_overrides`, `prefab.unpack` |

@@ -208,7 +208,7 @@ All writes, whatever their source, pass through one function, `SetFields`. It ch
 | Missing asset | Visible placeholder (magenta material, silent sound), one log entry |
 | No audio device | Continue silently, retry when devices change |
 | Window minimized or resized | Skip rendering or rebuild the swapchain |
-| GPU device lost | Save editor recovery file, show a message, exit cleanly |
+| GPU device lost | The editor saves a recovery copy of the scene. Show a message, exit cleanly |
 
 - Logs are structured (time, level, category, message, fields), go to console and rotating files, and are readable by agent tools.
 - On a crash, a minimal handler writes the stack addresses, build ID and last log lines to a local file. Nothing is uploaded.

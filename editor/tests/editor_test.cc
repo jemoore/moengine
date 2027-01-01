@@ -3,6 +3,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <memory>
@@ -15,6 +16,7 @@
 #include "moengine/core/log.h"
 #include "moengine/core/status.h"
 #include "moengine/editor/log_history.h"
+#include "moengine/editor/recovery.h"
 #include "temp_dir.h"
 #include "test_gpu.h"
 
@@ -235,6 +237,66 @@ TEST_F(EditorTest, FindsMissingIcons) {
               ElementsAre(HasSubstr("did you mean \"assets/icon.png\"?")));
   set_icon("assets/icon.png");
   EXPECT_THAT(Issues(), IsEmpty());
+}
+
+TEST_F(EditorTest, KeepsCopiesOfWhatIsNotSaved) {
+  Create("a");
+  const Json open = {{"directory", Text(directory_.path() / "a")}};
+  const auto copies = [&] {
+    return ListRecoveryCopies(editor_.project()->files())->size();
+  };
+  Run("project.open", open);
+  Run("entity.create", {{"name", "a"}});
+  EXPECT_EQ(copies(), 0u);  // It is not time yet.
+
+  Editor eager({.logger = &logger_,
+                .log = &log_,
+                .jobs = &jobs_,
+                .create_renderer = {},
+                .recovery_interval = std::chrono::milliseconds(0)});
+  ASSERT_EQ(eager.Run("project.open", open, "test").status(), OkStatus());
+  EXPECT_EQ(copies(), 0u);
+  ASSERT_EQ(eager.Run("entity.create", {{"name", "a"}}, "test").status(),
+            OkStatus());
+  EXPECT_EQ(copies(), 1u);
+
+  // Another project replaces this one only if the user agrees.
+  Json discard = open;
+  discard["discard_changes"] = true;
+  ASSERT_EQ(eager.Run("project.open", discard, "test").status(), OkStatus());
+  EXPECT_EQ(copies(), 0u);
+
+  // In a window, time passes without commands.
+  eager.session()->editor().Create("b", kNullEntity).value();
+  eager.session()->Commit("test", "test");
+  eager.Update(std::chrono::milliseconds(10));
+  EXPECT_EQ(copies(), 1u);
+}
+
+TEST_F(EditorTest, ReportsOnceThatItCannotKeepCopies) {
+  Editor eager({.logger = &logger_,
+                .log = &log_,
+                .jobs = &jobs_,
+                .create_renderer = {},
+                .recovery_interval = std::chrono::milliseconds(0)});
+  const auto log = std::make_shared<LogHistory>(100);
+  logger_.AddSink(log);
+  Create("a");
+  // A file is where the directory should be.
+  std::filesystem::create_directories(directory_.path() / "a/.moengine");
+  WriteRaw(directory_.path() / "a/.moengine/recovery", "");
+  ASSERT_EQ(eager.OpenProject(directory_.path() / "a"), OkStatus());
+  for (int i = 0; i < 3; ++i) {
+    EXPECT_EQ(eager.Run("entity.create", Json::object(), "test").status(),
+              OkStatus());
+  }
+  const LogHistory::Page page = log->Read({}, 100);
+  EXPECT_EQ(std::ranges::count_if(page.entries,
+                                  [](const LogHistory::Numbered& numbered) {
+                                    return numbered.entry.message.starts_with(
+                                        "cannot keep a copy");
+                                  }),
+            1);
 }
 
 TEST_F(EditorTest, CanBeLimitedToOneProject) {

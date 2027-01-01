@@ -195,7 +195,13 @@ Status OpenFirstScene(Editor& editor, Logger& logger) {
   if (scene.empty()) return OkStatus();
   const StatusOr<Json> opened =
       editor.Run("scene.open", {{"path", scene}}, "person");
-  if (!opened.ok()) logger.Error("editor", opened.status().ToString());
+  if (!opened.ok()) {
+    logger.Error("editor", opened.status().ToString());
+    return OkStatus();
+  }
+  for (const Json& warning : (*opened)["warnings"]) {
+    logger.Warning("editor", warning.get<std::string>());
+  }
   return OkStatus();
 }
 
@@ -279,9 +285,16 @@ Status Run(const Arguments& arguments) {
                        std::string_view author) {
                      return editor.Run(command, parameters, author);
                    });
-  return ServeMcp([&](std::string_view text) { return server.Handle(text); },
-                  *std::cin.rdbuf(),
-                  [&](std::string_view text) { return output->Write(text); });
+  const Status served =
+      ServeMcp([&](std::string_view text) { return server.Handle(text); },
+               *std::cin.rdbuf(),
+               [&](std::string_view text) { return output->Write(text); });
+  // An agent that is gone has not said that its changes may be lost.
+  if (EditorSession* const session = editor.session()) {
+    const Status saved = session->SaveRecoveryCopy();
+    if (!saved.ok()) logger.Error("editor", saved.ToString());
+  }
+  return served;
 }
 
 int Main(const std::vector<std::string>& texts) {

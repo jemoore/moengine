@@ -68,10 +68,26 @@ struct SceneSaveRequest {
 struct SceneSaved {
   std::string path;
 };
+struct SceneCopy {
+  std::string copy;
+  std::string scene;
+  std::string time;
+};
 struct SceneState {
   std::string path;
   bool is_modified = false;
   int entity_count = 0;
+  std::vector<SceneCopy> recovery_copies;
+};
+struct SceneRestoreRequest {
+  std::string copy;
+  bool discard_changes = false;
+};
+struct SceneDeleteCopyRequest {
+  std::string copy;
+};
+struct SceneCopyDeleted {
+  std::string copy;
 };
 
 Status CheckDiscard(const EditorSession& session, bool discard_changes) {
@@ -82,9 +98,21 @@ Status CheckDiscard(const EditorSession& session, bool discard_changes) {
 }
 
 SceneState StateOf(const EditorSession& session) {
-  return {.path = session.scene_path(),
-          .is_modified = session.is_modified(),
-          .entity_count = static_cast<int>(session.scene().size())};
+  SceneState state = {.path = session.scene_path(),
+                      .is_modified = session.is_modified(),
+                      .entity_count = static_cast<int>(session.scene().size()),
+                      .recovery_copies = {}};
+  const StatusOr<std::vector<RecoveryCopy>> copies =
+      session.ListRecoveryCopies();
+  // The rest is still true.
+  if (!copies.ok()) return state;
+  state.recovery_copies.reserve(copies->size());
+  for (const RecoveryCopy& copy : *copies) {
+    state.recovery_copies.push_back({.copy = copy.id.ToString(),
+                                     .scene = copy.scene,
+                                     .time = FormatRecoveryTime(copy.time)});
+  }
+  return state;
 }
 
 StatusOr<SceneState> CreateScene(EditorSession& session,
@@ -102,6 +130,24 @@ StatusOr<SceneOpened> OpenScene(EditorSession& session,
   return SceneOpened{.path = session.scene_path(),
                      .entity_count = static_cast<int>(session.scene().size()),
                      .warnings = std::move(warnings)};
+}
+
+StatusOr<SceneOpened> RestoreScene(EditorSession& session,
+                                   const SceneRestoreRequest& request) {
+  MO_RETURN_IF_ERROR(CheckDiscard(session, request.discard_changes));
+  MO_ASSIGN_OR_RETURN(const Uuid id, Uuid::Parse(request.copy));
+  MO_ASSIGN_OR_RETURN(std::vector<std::string> warnings,
+                      session.RestoreRecoveryCopy(id));
+  return SceneOpened{.path = session.scene_path(),
+                     .entity_count = static_cast<int>(session.scene().size()),
+                     .warnings = std::move(warnings)};
+}
+
+StatusOr<SceneCopyDeleted> DeleteSceneCopy(
+    EditorSession& session, const SceneDeleteCopyRequest& request) {
+  MO_ASSIGN_OR_RETURN(const Uuid id, Uuid::Parse(request.copy));
+  MO_RETURN_IF_ERROR(session.DeleteRecoveryCopy(id));
+  return SceneCopyDeleted{.copy = id.ToString()};
 }
 
 StatusOr<SceneSaved> SaveScene(EditorSession& session,
@@ -306,11 +352,33 @@ constexpr double kMaxIndex = 1e6;
 
 void RegisterSceneFileCommands(CommandRegistry& registry) {
   TypeRegistry& types = registry.types();
+  types.Struct<SceneCopy>("SceneCopy")
+      .Field("copy", &SceneCopy::copy)
+      .Doc("Its ID, for scene.restore and scene.delete_copy.")
+      .Field("scene", &SceneCopy::scene)
+      .Doc("Empty if the scene had no file yet.")
+      .Field("time", &SceneCopy::time);
   types.Struct<SceneState>("SceneState")
       .Field("path", &SceneState::path)
       .Doc("Empty if the scene has no file yet.")
       .Field("is_modified", &SceneState::is_modified)
-      .Field("entity_count", &SceneState::entity_count);
+      .Field("entity_count", &SceneState::entity_count)
+      .Field("recovery_copies", &SceneState::recovery_copies)
+      .Doc(
+          "Changes to any scene that were not saved when the editor ended "
+          "unexpectedly.");
+  types.Struct<SceneRestoreRequest>("SceneRestoreRequest")
+      .Field("copy", &SceneRestoreRequest::copy)
+      .Doc("An ID from \"recovery_copies\" of scene.state.")
+      .Required()
+      .Field("discard_changes", &SceneRestoreRequest::discard_changes)
+      .Doc("Allows losing changes to the open scene.");
+  types.Struct<SceneDeleteCopyRequest>("SceneDeleteCopyRequest")
+      .Field("copy", &SceneDeleteCopyRequest::copy)
+      .Doc("An ID from \"recovery_copies\" of scene.state.")
+      .Required();
+  types.Struct<SceneCopyDeleted>("SceneCopyDeleted")
+      .Field("copy", &SceneCopyDeleted::copy);
   types.Struct<SceneCreateRequest>("SceneCreateRequest")
       .Field("path", &SceneCreateRequest::path)
       .Doc("Such as scenes/main.scene.json.")
@@ -355,6 +423,15 @@ void RegisterSceneFileCommands(CommandRegistry& registry) {
       "Opens a scene for editing. Clears the undo history.", OpenScene);
   registry.Add<SceneSaveRequest, SceneSaved>(
       "scene.save", CommandKind::kAction, "Saves the open scene.", SaveScene);
+  registry.Add<SceneRestoreRequest, SceneOpened>(
+      "scene.restore", CommandKind::kAction,
+      "Opens a scene with the changes that were not saved when the editor "
+      "ended unexpectedly. Use scene.save to keep them.",
+      RestoreScene);
+  registry.Add<SceneDeleteCopyRequest, SceneCopyDeleted>(
+      "scene.delete_copy", CommandKind::kAction,
+      "Deletes a recovery copy that is not needed. This cannot be undone.",
+      DeleteSceneCopy);
 }
 
 void RegisterQueryCommands(CommandRegistry& registry) {

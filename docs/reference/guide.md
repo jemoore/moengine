@@ -30,7 +30,8 @@ How to build a game with the editor's commands.
    used as parent with `{"$result": 0, "field": "entity"}`.
 4. `scene.tree` and `entity.get` show what is there.
 5. `scene.save`. Changes to the scene are not saved before that. Files such as
-   scripts and materials are written at once.
+   scripts and materials are written at once. If the editor ended unexpectedly,
+   `scene.state` lists copies of what was not saved.
 6. `project.set_settings` says which keys mean what, which scene is the first, and
    which physics layers there are. See "Keys and buttons".
 7. `project.validate` finds mistakes such as missing assets.

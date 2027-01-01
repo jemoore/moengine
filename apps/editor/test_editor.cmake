@@ -69,6 +69,23 @@ if(NOT result EQUAL 0 OR NOT output MATCHES "scenes/main.scene.json")
   message(FATAL_ERROR "The first scene is not open: ${output}${errors}")
 endif()
 
+# The agent has left without saving, so the next one can restore its changes.
+file(GLOB copies RELATIVE "${DIRECTORY}/.moengine/recovery"
+     "${DIRECTORY}/.moengine/recovery/*.json")
+list(LENGTH copies count)
+if(NOT count EQUAL 1)
+  message(FATAL_ERROR "Expected one recovery copy, not ${count}")
+endif()
+string(REPLACE ".json" "" copy "${copies}")
+execute_process(
+  COMMAND "${EDITOR}" run scene.state --project "${DIRECTORY}"
+  OUTPUT_VARIABLE output
+  RESULT_VARIABLE result)
+string(JSON listed ERROR_VARIABLE error GET "${output}" recovery_copies 0 copy)
+if(NOT result EQUAL 0 OR NOT listed STREQUAL copy)
+  message(FATAL_ERROR "The copy ${copy} is not listed: ${output}")
+endif()
+
 # Without a project, one can be created.
 file(REMOVE_RECURSE "${DIRECTORY}_new")
 execute_process(

@@ -138,7 +138,7 @@ From M6, the editor can fetch HDRIs by Poly Haven name through their public API 
 - `name` and `tags` are stored beside the ID and not as a component. Entities are written parents first, in the order of the hierarchy, but may be read in any order.
 - A reference to an entity that no longer exists is kept, with a warning.
 - Unknown components are kept and written back, with a warning, so opening a project in the wrong version doesn't destroy data.
-- Saving writes a temporary file and renames it. The editor also saves a recovery copy every two minutes while there are unsaved changes.
+- Saving writes a temporary file and renames it. While there are unsaved changes, the editor also keeps a recovery copy in `.moengine/recovery/`, which is at most two minutes old. It is written again when the GPU is lost or when an agent disconnects, and deleted once the scene is saved or the changes are discarded. What is left from before is offered when the project is opened, and agents find it with `scene.state`.
 
 **Prefabs** use the same format, with `"format": "moengine.prefab"` and a single root. An instance in a scene stores the prefab and what differs from it:
 
