@@ -194,7 +194,7 @@ Functions of a script that the engine calls.
 - `Physics.set_layer_collision(a: string, b: string, enabled: boolean)`  
   Whether colliders in two layers can touch each other. A new scene starts with the settings of the project.
 - `Physics.sphere_cast(origin: Vec3, radius: number, direction: Vec3, distance: number, options?: table) -> table?`  
-  The first collider that a moving sphere hits, or nil. Otherwise like Physics.raycast.
+  The first collider that a moving sphere hits, or nil. The radius and the distance are at most 10000. Otherwise like Physics.raycast.
 
 ### Quat
 

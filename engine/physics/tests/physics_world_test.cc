@@ -545,8 +545,12 @@ TEST_F(PhysicsWorldTest, ReportsTooManyBodies) {
   EXPECT_THAT(Messages(), HasSubstr("too many bodies"));
 }
 
-TEST_F(PhysicsWorldTest, SurvivesAnyTransform) {
-  std::mt19937 random(1);  // NOLINT(bugprone-random-generator-seed)
+class AnyNumbersTest : public PhysicsWorldTest,
+                       public testing::WithParamInterface<unsigned> {};
+INSTANTIATE_TEST_SUITE_P(Seeds, AnyNumbersTest, testing::Range(1u, 31u));
+
+TEST_P(AnyNumbersTest, DoNoHarm) {
+  std::mt19937 random(GetParam());
   const float values[] = {0,     1,         -1,   1e-30f, 1e30f, -1e6f,
                           1e-4f, kInfinity, kNan, 3e38f,  0.5f,  1e5f};
   const auto pick = [&] { return values[random() % std::size(values)]; };
@@ -583,6 +587,78 @@ TEST_F(PhysicsWorldTest, SurvivesAnyTransform) {
                        {pick(), pick(), pick(), pick()});
     world().OverlapSphere({pick(), pick(), pick()}, pick());
   }
+}
+
+// A body at its highest speed is created again when its collider changes.
+TEST_F(PhysicsWorldTest, KeepsTheHighestSpeed) {
+  std::mt19937 random(1);  // NOLINT(bugprone-random-generator-seed)
+  std::uniform_real_distribution<float> any(-1, 1);
+  const Entity body = AddBody({0, 0, 0}, SphereCollider(),
+                              {.linear_damping = 0, .gravity_scale = 0});
+  Step(1);
+  for (int i = 0; i < 300; ++i) {
+    const Vec3 direction(any(random), any(random), any(random));
+    ASSERT_EQ(world().SetVelocity(body, direction * 1e6f), OkStatus());
+    ASSERT_EQ(world().SetAngularVelocity(body, direction * 1e6f), OkStatus());
+    scene_.Set(body, SphereCollider{.radius = 1 + 0.1f * any(random)});
+    Move(body, {0, 0, 0});
+    Step(1);
+    ASSERT_NEAR(glm::length(VelocityOf(body)), 500, 0.1f);
+  }
+}
+
+// It touches many triangles at the start. Because of rounding, Jolt also
+// reports some that are less deep inside than those before.
+TEST_F(PhysicsWorldTest, CastsSpheresFromInsideOfMeshes) {
+  std::mt19937 random(1);  // NOLINT(bugprone-random-generator-seed)
+  std::uniform_real_distribution<float> any(-1, 1);
+  const AssetRef cube{AssetId::Random()};
+  files_[cube.id] = CubeFile(1);
+  const Entity mesh = Add({0, 0, 0});
+  scene_.Set(mesh, MeshCollider{.mesh = cube});
+  for (int i = 0; i < 200; ++i) {
+    const Vec3 position = Vec3(any(random), any(random), any(random)) * 10.0f;
+    const Quat rotation(1, any(random), any(random), any(random));
+    scene_.Edit<Transform>(mesh, [&](Transform& t) {
+      t.position = position;
+      t.rotation = glm::normalize(rotation);
+    });
+    const auto hit = world().SphereCast(position, 1, {1, 0, 0}, 3);
+    ASSERT_TRUE(hit);
+    EXPECT_EQ(hit->distance, 0);
+  }
+}
+
+// Where squares of distances no longer fit in 32 bits.
+TEST_F(PhysicsWorldTest, CastsSpheresAgainstHugeMeshes) {
+  std::mt19937 random(1);  // NOLINT(bugprone-random-generator-seed)
+  std::uniform_real_distribution<float> any(-1, 1);
+  const AssetRef cube{AssetId::Random()};
+  files_[cube.id] = CubeFile(1);
+  const Entity mesh = Add({0, 0, 0});
+  scene_.Set(mesh, MeshCollider{.mesh = cube});
+  Scale(mesh, Vec3(1e5f));
+  for (int i = 0; i < 2000; ++i) {
+    const Vec3 origin(any(random), any(random), any(random));
+    const Vec3 direction(any(random), any(random), any(random));
+    world().SphereCast(origin * 3e5f, 1000, direction, 1e6f);
+  }
+  const auto hit = world().SphereCast({0, 50'100, 0}, 10, {0, -1, 0}, 1000);
+  ASSERT_TRUE(hit);
+  EXPECT_NEAR(hit->distance, 90, 0.1f);
+}
+
+TEST_F(PhysicsWorldTest, LimitsTheSizeOfScaledMeshes) {
+  const AssetRef cube{AssetId::Random()};
+  files_[cube.id] = CubeFile(1000);
+  const Entity large = Add({0, 0, 0});
+  scene_.Set(large, MeshCollider{.mesh = cube});
+  Scale(large, {1, 100, 1});
+  Step(1);
+  EXPECT_THAT(log_->Entries(), SizeIs(0));
+  Scale(large, {1, 1000, 1});
+  Step(1);
+  EXPECT_THAT(Messages(), HasSubstr("size must be"));
 }
 
 // ---- Events ----------------------------------------------------------------

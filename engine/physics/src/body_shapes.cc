@@ -127,7 +127,10 @@ StatusOr<ShapeRef> BodyShapes::BuildUnplaced(const ColliderRecord& collider,
       if (!IsInRange(scale.x) || !IsInRange(scale.y) || !IsInRange(scale.z)) {
         return wrong_size;
       }
-      return ShapeRef(new JPH::ScaledShape(*mesh, ToJolt(signed_scale)));
+      ShapeRef scaled(new JPH::ScaledShape(*mesh, ToJolt(signed_scale)));
+      const Vec3 extent = FromJolt(scaled->GetLocalBounds().GetExtent());
+      if (!(Largest(extent) <= kMaxSize)) return wrong_size;
+      return scaled;
     }
   }
   if (weightless) shape->SetDensity(kWeightlessDensity);

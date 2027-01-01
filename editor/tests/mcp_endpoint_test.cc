@@ -14,6 +14,7 @@
 #include "moengine/core/json.h"
 #include "moengine/core/uuid.h"
 #include "moengine/editor/log_history.h"
+#include "moengine/platform/local_socket.h"
 
 namespace moengine {
 namespace {
@@ -100,6 +101,20 @@ TEST_F(McpEndpointTest, LetsAgentsJoin) {
   for (int i = 0; i < 100; ++i) endpoint->Update(milliseconds(1));
   EXPECT_THAT(Log(), Contains("an agent has joined"));
   EXPECT_THAT(Log(), Contains("an agent has left"));
+}
+
+// Between two frames, an agent can come and go.
+TEST_F(McpEndpointTest, NoticesShortVisits) {
+  const auto endpoint = Open();
+  endpoint->Update(milliseconds(1));
+  for (int i = 0; i < 2; ++i) {
+    const auto client = LocalClient::Connect(name_);
+    ASSERT_EQ(client.status(), OkStatus());
+  }
+  for (int i = 0; i < 100; ++i) endpoint->Update(milliseconds(1));
+  EXPECT_THAT(Log(), testing::UnorderedElementsAre(
+                         "an agent has joined", "an agent has joined",
+                         "an agent has left", "an agent has left"));
 }
 
 TEST_F(McpEndpointTest, FailsWithoutAnEditor) {
