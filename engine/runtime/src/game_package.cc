@@ -13,6 +13,7 @@ namespace {
 // a scene can be that of something else.
 constexpr const char* kSettings = "project.json";
 constexpr const char* kAssetList = "assets.json";
+constexpr const char* kIcon = "icon";
 
 std::string SceneName(std::string_view path) {
   return std::format("files/{}", path);
@@ -57,6 +58,10 @@ Status GamePackageWriter::AddAsset(const AssetRef& asset,
   return OkStatus();
 }
 
+Status GamePackageWriter::AddIcon(std::string_view file) {
+  return writer_->Add(kIcon, file);
+}
+
 Status GamePackageWriter::Finish(const ProjectSettings& settings) {
   MO_ASSIGN_OR_RETURN(const std::string settings_text,
                       WriteProjectSettings(settings));
@@ -98,6 +103,17 @@ StatusOr<std::string> GamePackage::ReadScene(std::string_view path) const {
 
 StatusOr<std::string> GamePackage::ReadAsset(const AssetId& id) const {
   return package_->Read(AssetName(id));
+}
+
+StatusOr<Texture> GamePackage::ReadIcon() const {
+  MO_ASSIGN_OR_RETURN(const std::string file, package_->Read(kIcon));
+  StatusOr<Texture> icon = DecodeTexture(file);
+  if (!icon.ok()) return icon.status().WithContext(kIcon);
+  if (icon->width != icon->height ||
+      icon->format != TextureFormat::kRgba8Srgb) {
+    return Status(StatusCode::kDataLoss, "the icon has the wrong format");
+  }
+  return icon;
 }
 
 }  // namespace moengine

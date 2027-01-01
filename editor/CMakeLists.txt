@@ -21,6 +21,7 @@ moengine_add_module(
   src/gltf_importer.cc
   src/hdr_image.cc
   src/http.cc
+  src/icons.cc
   src/image.cc
   src/importer.cc
   src/log_history.cc
@@ -43,9 +44,11 @@ moengine_add_module(
   src/scene_edits.cc
   src/scene_queries.cc
   src/script_commands.cc
+  src/signing.cc
   src/test_commands.cc
   src/texture_builder.cc
   src/texture_importer.cc
+  src/windows_resources.cc
   src/view_commands.cc
   TESTS
   tests/archive_test.cc
@@ -65,6 +68,7 @@ moengine_add_module(
   tests/gltf_samples_picture_test.cc
   tests/gltf_samples_test.cc
   tests/hdr_image_test.cc
+  tests/icons_test.cc
   tests/image_files.cc
   tests/image_test.cc
   tests/importer_test.cc
@@ -76,9 +80,11 @@ moengine_add_module(
   tests/play_commands_test.cc
   tests/poly_haven_test.cc
   tests/project_test.cc
+  tests/signing_test.cc
   tests/test_commands_test.cc
   tests/texture_builder_test.cc
   tests/texture_importer_test.cc
+  tests/windows_resources_test.cc
   DEPENDS
   moengine::assets
   moengine::audio
@@ -99,6 +105,8 @@ moengine_target_file(moengine_editor Guide
                      "${PROJECT_SOURCE_DIR}/docs/reference/guide.md")
 moengine_target_file(moengine_editor LuaReference
                      "${PROJECT_SOURCE_DIR}/docs/reference/lua.md")
+moengine_target_file(moengine_editor WindowsManifest
+                     "${PROJECT_SOURCE_DIR}/apps/windows.manifest")
 target_compile_definitions(moengine_editor
                            PRIVATE MOENGINE_VERSION="${PROJECT_VERSION}")
 
@@ -122,6 +130,7 @@ if(MOENGINE_BUILD_TESTS)
       MOENGINE_CLIPS_DIRECTORY="${PROJECT_SOURCE_DIR}/engine/audio/tests/clips"
       MOENGINE_FONTS_DIRECTORY="${roboto_SOURCE_DIR}"
       MOENGINE_VERSION="${PROJECT_VERSION}"
+      MOENGINE_CMAKE="${CMAKE_COMMAND}"
       MOENGINE_TEMPLATES_DIRECTORY="${MOENGINE_TEMPLATES_DIRECTORY}"
   )
 endif()

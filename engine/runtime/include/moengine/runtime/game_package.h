@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "moengine/assets/package.h"
+#include "moengine/assets/texture.h"
 #include "moengine/core/status.h"
 #include "moengine/reflect/references.h"
 #include "moengine/runtime/project_settings.h"
@@ -29,6 +30,8 @@ class GamePackageWriter {
   Status AddScene(const std::string& path, std::string_view text);
   // `file` is a cooked file.
   Status AddAsset(const AssetRef& asset, const PackedContent& file);
+  // For the window. `file` is a cooked texture, whose levels are the sizes.
+  Status AddIcon(std::string_view file);
   // Call this once, at the end.
   Status Finish(const ProjectSettings& settings);
 
@@ -52,6 +55,8 @@ class GamePackage {
   // These may be called from any thread.
   StatusOr<std::string> ReadScene(std::string_view path) const;
   StatusOr<std::string> ReadAsset(const AssetId& id) const;
+  // kNotFound if the game has none.
+  StatusOr<Texture> ReadIcon() const;
 
  private:
   explicit GamePackage(std::unique_ptr<Package> package)

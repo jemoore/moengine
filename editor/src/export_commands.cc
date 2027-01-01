@@ -29,6 +29,8 @@ struct ExportRequest {
   std::string platform;
   std::string directory = kDefaultDirectory;
   bool test = true;
+  std::string certificate;
+  std::string notary_profile;
 };
 struct ExportReport {
   std::string platform;
@@ -112,7 +114,18 @@ void RegisterTypes(TypeRegistry& types) {
       .Field("test", &ExportRequest::test)
       .Doc(
           "Runs the exported game for 2 seconds without a window, if it is for "
-          "this computer. If that fails, nothing is exported.");
+          "this computer. If that fails, nothing is exported.")
+      .Field("certificate", &ExportRequest::certificate)
+      .Doc(
+          "Signs the game, so that systems do not warn of it. On a Mac, the "
+          "name of a certificate in the keychain, such as \"Developer ID "
+          "Application: Name (TEAM)\". On Windows, the thumbprint of an "
+          "installed certificate. Only for games for this computer's system.")
+      .Field("notary_profile", &ExportRequest::notary_profile)
+      .Doc(
+          "Also lets Apple check the game, which takes minutes. The name under "
+          "which \"xcrun notarytool store-credentials\" has stored the "
+          "credentials.");
   types.Struct<ExportReport>("ExportReport")
       .Field("platform", &ExportReport::platform)
       .Field("program", &ExportReport::program)
@@ -182,13 +195,16 @@ void RegisterExportCommands(CommandRegistry& registry,
         ExportReport report{.platform = platform.name};
         MO_RETURN_IF_ERROR(
             CheckProject(*project, session, types, report.warnings));
-        MO_ASSIGN_OR_RETURN(ExportedGame game,
-                            ExportGame({.project = project.get(),
-                                        .jobs = options.jobs,
-                                        .templates = options.templates,
-                                        .platform = platform,
-                                        .directory = directory,
-                                        .test = request.test}));
+        MO_ASSIGN_OR_RETURN(
+            ExportedGame game,
+            ExportGame({.project = project.get(),
+                        .jobs = options.jobs,
+                        .templates = options.templates,
+                        .platform = platform,
+                        .directory = directory,
+                        .test = request.test,
+                        .certificate = request.certificate,
+                        .notary_profile = request.notary_profile}));
         report.program = Utf8FromPath(game.program);
         report.archive = Utf8FromPath(game.archive);
         report.archive_megabytes =

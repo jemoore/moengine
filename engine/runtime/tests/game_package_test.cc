@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <functional>
+#include <optional>
 #include <string>
 
 #include "temp_dir.h"
@@ -84,6 +85,23 @@ TEST_F(GamePackageTest, RefusesAPackageThatIsNoGame) {
                 StartsWith("assets.json: "))
         << list;
   }
+}
+
+TEST_F(GamePackageTest, CanHaveAnIcon) {
+  const auto icon_after = [&](const std::optional<Texture>& icon) {
+    const auto writer = GamePackageWriter::Create(path_);
+    EXPECT_EQ(writer.status(), OkStatus());
+    if (icon) {
+      EXPECT_EQ((*writer)->AddIcon(EncodeTexture(*icon)), OkStatus());
+    }
+    EXPECT_EQ((*writer)->Finish({}), OkStatus());
+    return (*GamePackage::Open(path_))->ReadIcon();
+  };
+  EXPECT_EQ(icon_after({}).status().code(), StatusCode::kNotFound);
+  const Texture square{.width = 1, .height = 1, .mips = {"rgba"}};
+  EXPECT_EQ(icon_after(square)->mips[0], "rgba");
+  const Texture wide{.width = 2, .height = 1, .mips = {"rgbargba"}};
+  EXPECT_EQ(icon_after(wide).status().code(), StatusCode::kDataLoss);
 }
 
 TEST_F(GamePackageTest, RefusesTheSameAssetTwice) {

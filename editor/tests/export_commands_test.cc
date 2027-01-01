@@ -7,14 +7,18 @@
 #include <string_view>
 #include <vector>
 
+#include "game_export.h"
 #include "moengine/core/file_system.h"
 #include "moengine/core/job_system.h"
 #include "moengine/core/json.h"
 #include "moengine/core/log.h"
 #include "moengine/core/status.h"
 #include "moengine/editor/editor.h"
+#include "moengine/editor/image.h"
 #include "moengine/editor/log_history.h"
 #include "moengine/runtime/game_package.h"
+#include "signing.h"
+#include "small_program.h"
 #include "temp_dir.h"
 
 namespace moengine {
@@ -39,7 +43,7 @@ class ExportCommandsTest : public testing::Test {
           R"({"format": "moengine.template", "version": ")" MOENGINE_VERSION
           R"("})");
       WriteRaw(path / "moengine-player", "program");
-      WriteRaw(path / "moengine-player.exe", "program for Windows");
+      WriteRaw(path / "moengine-player.exe", SmallProgram());
       WriteRaw(path / "libMoltenVK.dylib", "library");
       WriteRaw(path / "THIRD_PARTY_NOTICES.md", "notices");
     }
@@ -145,8 +149,9 @@ TEST_F(ExportCommandsTest, ExportsForAllPlatforms) {
   EXPECT_EQ(report["platform"], "macos-arm64");
 
   const fs::path windows = exported() / "windows-x64";
-  EXPECT_EQ(ReadRaw(windows / "My Game" / "My Game.exe"),
-            "program for Windows");
+  const std::string program = ReadRaw(windows / "My Game" / "My Game.exe");
+  EXPECT_EQ(program.substr(0x200, 0x200), SmallProgram().substr(0x200, 0x200));
+  EXPECT_THAT(program, HasSubstr("<activeCodePage"));
   EXPECT_EQ(ReadRaw(windows / "My Game" / "THIRD_PARTY_NOTICES.md"), "notices");
   EXPECT_TRUE(fs::exists(windows / "My Game-2.1-windows-x64.zip"));
   const fs::path linux_game = exported() / "linux-x64";
@@ -172,6 +177,125 @@ TEST_F(ExportCommandsTest, ExportsForAllPlatforms) {
             ReadRaw(project() / "scenes" / "main.scene.json"));
 }
 
+TEST_F(ExportCommandsTest, GivesGamesAnIcon) {
+  Open(fake_);
+  Run(fake_, "scene.save");
+  Run(fake_, "project.set_settings",
+      {{"settings", {{"export", {{"icon", "art/icon.png"}}}}}});
+  const auto parameters = [](const char* platform) {
+    return Json{{"platform", platform}, {"test", false}};
+  };
+  EXPECT_THAT(Fail(fake_, "export.run", parameters("linux-x64")),
+              HasSubstr("the icon art/icon.png: "));
+  const std::vector<uint8_t> pixels(size_t{256} * 256 * 4, 255);
+  const std::string png = *EncodePng(256, 256, pixels);
+  fs::create_directory(project() / "art");
+  WriteRaw(project() / "art" / "icon.png", png);
+  for (const char* const platform :
+       {"windows-x64", "linux-x64", "macos-arm64"}) {
+    Run(fake_, "export.run", parameters(platform));
+  }
+  const auto package =
+      GamePackage::Open(exported() / "linux-x64" / "My Game" / "game.mopak");
+  ASSERT_EQ(package.status(), OkStatus());
+  EXPECT_EQ((*package)->ReadIcon()->width, 256);
+  EXPECT_EQ(ReadRaw(exported() / "linux-x64" / "My Game" / "My Game.png"), png);
+  EXPECT_THAT(ReadRaw(exported() / "windows-x64" / "My Game" / "My Game.exe"),
+              HasSubstr(png));
+  const fs::path contents =
+      exported() / "macos-arm64" / "My Game.app" / "Contents";
+  EXPECT_THAT(ReadRaw(contents / "Resources" / "icon.icns"), HasSubstr(png));
+  EXPECT_THAT(ReadRaw(contents / "Info.plist"),
+              HasSubstr("<key>CFBundleIconFile</key>"));
+}
+
+TEST_F(ExportCommandsTest, SaysWhenItCannotSign) {
+  Open(fake_);
+  Run(fake_, "scene.save");
+  const auto fail = [&](const char* platform, const char* certificate,
+                        const char* profile) {
+    return Fail(fake_, "export.run",
+                {{"platform", platform},
+                 {"certificate", certificate},
+                 {"notary_profile", profile}});
+  };
+  EXPECT_THAT(fail("linux-x64", "x", ""), HasSubstr("are not signed"));
+  EXPECT_THAT(fail("macos-arm64", "", "me"), HasSubstr("with a certificate"));
+#ifdef __APPLE__
+  EXPECT_THAT(fail("windows-x64", "x", ""), HasSubstr("on that system"));
+  EXPECT_THAT(fail("macos-arm64", "no such certificate", ""),
+              HasSubstr("codesign failed: "));
+#else
+  EXPECT_THAT(fail("macos-arm64", "x", ""), HasSubstr("on that system"));
+#endif
+#ifdef _WIN32
+  EXPECT_THAT(fail("windows-x64", std::string(40, 'A').c_str(), ""),
+              HasSubstr("there is no such certificate"));
+  EXPECT_THAT(fail("windows-x64", "x", "me"), HasSubstr("can be notarized"));
+#endif
+  EXPECT_FALSE(fs::exists(exported() / "macos-arm64"));
+}
+
+#ifdef __APPLE__
+// Without that, Macs do not start games that were downloaded.
+TEST_F(ExportCommandsTest, MakesAppsWithAValidSignature) {
+  Open(editor_);
+  Run(editor_, "project.set_settings",
+      {{"settings", {{"name", "\xC3\x9C: Game"}}}});
+  Run(editor_, "scene.save");
+  const Json report = Run(editor_, "export.run");
+  const auto verify = [&](const std::string& path) {
+    return RunSystemTool("/usr/bin/codesign",
+                         {"--verify", "--deep", "--strict", path});
+  };
+  EXPECT_EQ(verify(report["program"]), OkStatus());
+  // It is also in the archive.
+  const fs::path unpacked = directory_.path() / "unpacked";
+  ASSERT_EQ(RunSystemTool("/usr/bin/ditto", {"-x", "-k", report["archive"],
+                                             Utf8FromPath(unpacked)}),
+            OkStatus());
+  EXPECT_EQ(verify(Utf8FromPath(unpacked / "\xC3\x9C Game.app")), OkStatus());
+}
+
+TEST_F(ExportCommandsTest, SignsAndNotarizes) {
+  Open(fake_);
+  Run(fake_, "scene.save");
+  std::vector<std::string> calls;
+  const auto platform = FindExportPlatform("macos-arm64");
+  ASSERT_EQ(platform.status(), OkStatus());
+  const auto game = ExportGame(
+      {.project = fake_.project(),
+       .jobs = &jobs_,
+       .templates = templates_.path(),
+       .platform = *platform,
+       .directory = exported(),
+       .test = false,
+       .certificate = "Me",
+       .notary_profile = "me",
+       .run_tool = [&](const std::string& program,
+                       const std::vector<std::string>& arguments) {
+         calls.push_back(program + " " + arguments[0]);
+         const fs::path contents = PathFromUtf8(arguments.back()) / "Contents";
+         if (arguments[0] == "--force" && fs::exists(contents)) {
+           fs::create_directory(contents / "_CodeSignature");
+           WriteRaw(contents / "_CodeSignature" / "CodeResources", "signature");
+         }
+         if (arguments[0] == "stapler") {
+           WriteRaw(contents / "CodeResources", "ticket");
+         }
+         return OkStatus();
+       }});
+  ASSERT_EQ(game.status(), OkStatus());
+  EXPECT_THAT(calls, testing::ElementsAre("/usr/bin/codesign --force",
+                                          "/usr/bin/codesign --force",
+                                          "/usr/bin/xcrun notarytool",
+                                          "/usr/bin/xcrun stapler"));
+  const std::string archive = ReadRaw(game->archive);
+  EXPECT_THAT(archive, HasSubstr("_CodeSignature/CodeResources"));
+  EXPECT_THAT(archive, HasSubstr("My Game.app/Contents/CodeResources"));
+}
+#endif
+
 TEST_F(ExportCommandsTest, UsesTheIdentifierAndEscapesNames) {
   Open(fake_);
   Run(fake_, "scene.save");
@@ -184,9 +308,11 @@ TEST_F(ExportCommandsTest, UsesTheIdentifierAndEscapesNames) {
   };
   EXPECT_THAT(plist({{"name", "A & <B>"}}),
               HasSubstr("<string>A &amp; &lt;B&gt;</string>"));
-  // Without any letter that an identifier can have.
+  // Without any letter that an identifier or codesign can have.
   const std::string other = plist({{"name", "\xC3\xBC"}});
   EXPECT_THAT(other, HasSubstr("<string>game.moengine.x"));
+  EXPECT_THAT(other, HasSubstr("<string>Game</string>"));
+  EXPECT_THAT(other, HasSubstr("<string>\xC3\xBC</string>"));
   EXPECT_THAT(plist({{"export", {{"identifier", "com.example.a"}}}}),
               HasSubstr("<string>com.example.a</string>"));
 }

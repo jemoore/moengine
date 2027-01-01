@@ -13,6 +13,7 @@
 #include "moengine/core/job_system.h"
 #include "moengine/core/status.h"
 #include "moengine/editor/project.h"
+#include "signing.h"
 
 namespace moengine {
 
@@ -46,6 +47,10 @@ struct ExportOptions {
   std::filesystem::path directory;
   // Runs the game before replacing the last export, if this is its platform.
   bool test = true;
+  // For macOS and Windows, see signing.h. Nothing if empty.
+  std::string certificate;
+  std::string notary_profile;
+  RunTool run_tool = RunSystemTool;
 };
 
 struct ExportedGame {

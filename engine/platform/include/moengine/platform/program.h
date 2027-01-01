@@ -4,6 +4,7 @@
 #define MOENGINE_PLATFORM_PROGRAM_H_
 
 #include <chrono>
+#include <filesystem>
 #include <span>
 #include <string>
 
@@ -12,7 +13,8 @@
 namespace moengine {
 
 // Runs a program without a shell or a window, waits until it ends, and returns
-// its exit code. It gets no input, and what it prints is lost.
+// its exit code. It gets no input. What it prints goes to the file `output`,
+// which is replaced, or is lost if that is empty.
 //
 // `program` is an absolute path, or only a name. Names are looked up as the
 // system does, but on Windows only among the programs of Windows itself, and
@@ -22,7 +24,8 @@ namespace moengine {
 // if the program was stopped because it ran longer than `time_limit`.
 StatusOr<int> RunProgram(const std::string& program,
                          std::span<const std::string> arguments,
-                         std::chrono::milliseconds time_limit);
+                         std::chrono::milliseconds time_limit,
+                         const std::filesystem::path& output = {});
 
 }  // namespace moengine
 

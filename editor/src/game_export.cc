@@ -6,10 +6,13 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <span>
 #include <system_error>
 #include <utility>
 
+#include "embedded/WindowsManifest.h"
 #include "game_files.h"
+#include "icons.h"
 #include "moengine/core/file_system.h"
 #include "moengine/core/json.h"
 #include "moengine/core/uuid.h"
@@ -17,6 +20,7 @@
 #include "moengine/platform/program.h"
 #include "moengine/reflect/suggest.h"
 #include "moengine/runtime/game_package.h"
+#include "windows_resources.h"
 
 namespace moengine {
 namespace {
@@ -30,6 +34,7 @@ constexpr const char* kExportFormat = "moengine.export";
 constexpr const char* kPlayerName = "moengine-player";
 constexpr const char* kNotices = "THIRD_PARTY_NOTICES.md";
 constexpr const char* kMoltenVk = "libMoltenVK.dylib";
+constexpr const char* kMacIcon = "icon.icns";
 
 constexpr const char* kWindows = "windows-x64";
 constexpr const char* kLinux = "linux-x64";
@@ -134,18 +139,33 @@ class Layout {
         platform_(platform) {}
 
   // Everything but the package.
-  Status Assemble(const ProjectSettings& settings) {
+  Status Assemble(const ProjectSettings& settings,
+                  const std::vector<IconImage>& icon) {
     const std::string player = kPlayerName + platform_.program_ending;
-    if (platform_.name != kMac) {
+    if (platform_.name == kWindows) {
+      MO_RETURN_IF_ERROR(AddWindowsProgram(player, settings, icon));
+      return Copy(kNotices, name_ + "/" + kNotices);
+    }
+    if (platform_.name == kLinux) {
       MO_RETURN_IF_ERROR(Copy(player, ProgramPath(), /*is_executable=*/true));
+      // Programs for Linux cannot contain an icon. Players can use this one.
+      if (!icon.empty()) {
+        MO_RETURN_IF_ERROR(
+            Write(name_ + "/" + name_ + ".png", icon.front().png));
+      }
       return Copy(kNotices, name_ + "/" + kNotices);
     }
     const std::string contents = name_ + ".app/Contents/";
     MO_RETURN_IF_ERROR(Copy(player, ProgramPath(), /*is_executable=*/true));
     MO_RETURN_IF_ERROR(Copy(kMoltenVk, contents + "Frameworks/" + kMoltenVk));
     MO_RETURN_IF_ERROR(Copy(kNotices, contents + "Resources/" + kNotices));
+    if (!icon.empty()) {
+      MO_RETURN_IF_ERROR(
+          Write(contents + "Resources/" + kMacIcon, EncodeIcns(icon)));
+    }
     MO_RETURN_IF_ERROR(
-        Write(contents + "Info.plist", InfoPlist(settings, name_)));
+        Write(contents + "Info.plist",
+              InfoPlist(settings, MacProgramName(), !icon.empty())));
     return Write(contents + "PkgInfo", "APPL????");
   }
 
@@ -160,12 +180,31 @@ class Layout {
   // Relative to the root.
   std::string ProgramPath() const {
     return platform_.name == kMac
-               ? name_ + ".app/Contents/MacOS/" + name_
+               ? name_ + ".app/Contents/MacOS/" + MacProgramName()
                : name_ + "/" + name_ + platform_.program_ending;
   }
   // What people start.
   std::string StartPath() const {
     return platform_.name == kMac ? name_ + ".app" : ProgramPath();
+  }
+
+  // Call this when everything else is there.
+  Status Sign(const ExportOptions& options) {
+    if (platform_.name == kWindows && !options.certificate.empty()) {
+      return SignWindowsProgram(root_ / PathFromUtf8(ProgramPath()),
+                                options.certificate, options.run_tool);
+    }
+    if (platform_.name == kMac && ThisPlatform() == kMac) {
+      MO_RETURN_IF_ERROR(
+          SignMacApp(AppPath(), options.certificate, options.run_tool));
+      return AddIfThere(name_ + ".app/Contents/_CodeSignature/CodeResources");
+    }
+    return OkStatus();
+  }
+  Status Notarize(const fs::path& archive, const ExportOptions& options) {
+    MO_RETURN_IF_ERROR(NotarizeMacApp(
+        AppPath(), archive, options.notary_profile, options.run_tool));
+    return AddIfThere(name_ + ".app/Contents/CodeResources");
   }
 
   Status WriteArchive(const fs::path& path) {
@@ -192,13 +231,13 @@ class Layout {
   }
 
   static std::string InfoPlist(const ProjectSettings& settings,
-                               const std::string& program) {
+                               const std::string& program, bool has_icon) {
     std::string text =
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" "
         "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
         "<plist version=\"1.0\">\n<dict>\n";
-    const std::pair<const char*, std::string> entries[] = {
+    std::vector<std::pair<const char*, std::string>> entries = {
         {"CFBundleName", settings.name},
         {"CFBundleDisplayName", settings.name},
         {"CFBundleExecutable", program},
@@ -209,6 +248,7 @@ class Layout {
         {"CFBundleInfoDictionaryVersion", "6.0"},
         {"LSMinimumSystemVersion", "14.0"},
         {"LSApplicationCategoryType", "public.app-category.games"}};
+    if (has_icon) entries.emplace_back("CFBundleIconFile", kMacIcon);
     for (const auto& [key, value] : entries) {
       text += std::format("  <key>{}</key>\n  <string>{}</string>\n", key,
                           EscapeXml(value));
@@ -233,6 +273,44 @@ class Layout {
     }
     if (word.empty()) word = "x" + HashContent(settings.name).ToString();
     return "game.moengine." + word.substr(0, 100);
+  }
+
+  // Nobody sees this name. With other letters, codesign would not recognize the
+  // program, and the signature would be wrong.
+  std::string MacProgramName() const {
+    const bool is_ascii = std::ranges::all_of(
+        name_, [](char c) { return static_cast<unsigned char>(c) < 0x80; });
+    return is_ascii ? name_ : "Game";
+  }
+
+  fs::path AppPath() const { return root_ / PathFromUtf8(name_ + ".app"); }
+
+  // For files that other programs have made.
+  Status AddIfThere(const std::string& name) {
+    std::error_code error;
+    if (!fs::exists(root_ / PathFromUtf8(name), error)) return OkStatus();
+    return Add(name, /*is_executable=*/false, /*is_compressed=*/false).status();
+  }
+
+  Status AddWindowsProgram(const std::string& player,
+                           const ProjectSettings& settings,
+                           const std::vector<IconImage>& icon) {
+    MO_ASSIGN_OR_RETURN(const FileSystem files, FileSystem::Open(template_));
+    MO_ASSIGN_OR_RETURN(const std::string program, files.ReadFile(player));
+    const std::span<const uint8_t> manifest = embedded::kWindowsManifest;
+    MO_ASSIGN_OR_RETURN(
+        const std::string changed,
+        SetWindowsResources(
+            program,
+            {.icon = icon,
+             .name = settings.name,
+             .version = settings.version,
+             .file_name = name_ + platform_.program_ending,
+             .manifest = std::string(manifest.begin(), manifest.end())}));
+    MO_ASSIGN_OR_RETURN(
+        const fs::path path,
+        Add(ProgramPath(), /*is_executable=*/true, /*is_compressed=*/false));
+    return WriteText(path, changed);
   }
 
   StatusOr<fs::path> Add(const std::string& name, bool is_executable,
@@ -292,9 +370,11 @@ StatusOr<GameFiles> Collect(const Project& project) {
 }
 
 Status WritePackage(const fs::path& path, const Project& project,
-                    const GameFiles& files, JobSystem& jobs) {
+                    const GameFiles& files,
+                    const std::optional<DecodedImage>& icon, JobSystem& jobs) {
   MO_ASSIGN_OR_RETURN(const std::unique_ptr<GamePackageWriter> writer,
                       GamePackageWriter::Create(path));
+  if (icon) MO_RETURN_IF_ERROR(writer->AddIcon(EncodeWindowIcon(*icon)));
   for (const auto& [name, text] : files.scenes) {
     MO_RETURN_IF_ERROR(writer->AddScene(name, text));
   }
@@ -323,6 +403,41 @@ Status WritePackage(const fs::path& path, const Project& project,
     }
   }
   return writer->Finish(project.settings());
+}
+
+StatusOr<std::optional<DecodedImage>> ReadIcon(const Project& project) {
+  const std::string& path = project.settings().exporting.icon;
+  if (path.empty()) return std::optional<DecodedImage>();
+  const auto read = [&]() -> StatusOr<DecodedImage> {
+    MO_ASSIGN_OR_RETURN(const std::string file, project.files().ReadFile(path));
+    return DecodeIcon(file);
+  };
+  StatusOr<DecodedImage> image = read();
+  if (!image.ok()) return image.status().WithContext("the icon " + path);
+  return std::optional<DecodedImage>(*std::move(image));
+}
+
+// What cannot work is better said before doing everything else.
+Status CheckSigning(const ExportOptions& options) {
+  const std::string& platform = options.platform.name;
+  const auto invalid = [](const std::string& message) {
+    return Status(StatusCode::kInvalidArgument, message);
+  };
+  if (options.certificate.empty()) {
+    if (options.notary_profile.empty()) return OkStatus();
+    return invalid(
+        "only games that are signed with a certificate can be "
+        "notarized");
+  }
+  if (platform == kLinux) return invalid("games for Linux are not signed");
+  if (!options.platform.is_this) {
+    return invalid(std::format("games for {} can only be signed on that system",
+                               platform));
+  }
+  if (!options.notary_profile.empty() && platform != kMac) {
+    return invalid("only games for macOS can be notarized");
+  }
+  return OkStatus();
 }
 
 // Only deletes what an export has made.
@@ -410,23 +525,32 @@ StatusOr<ExportedGame> ExportGame(const ExportOptions& options) {
   const ProjectSettings& settings = project.settings();
   const ExportPlatform& platform = options.platform;
   MO_RETURN_IF_ERROR(CheckTemplate(options.templates, platform.name));
+  MO_RETURN_IF_ERROR(CheckSigning(options));
   MO_ASSIGN_OR_RETURN(const GameFiles files, Collect(project));
+  MO_ASSIGN_OR_RETURN(const std::optional<DecodedImage> icon,
+                      ReadIcon(project));
+  std::vector<IconImage> icon_images;
+  if (icon) {
+    MO_ASSIGN_OR_RETURN(icon_images, MakeIcon(*icon));
+  }
 
   MO_ASSIGN_OR_RETURN(const std::unique_ptr<StagingDirectory> staging,
                       StagingDirectory::Create(options.directory));
   const std::string name = FileNameFor(settings.name);
   Layout layout(staging->path(), options.templates / platform.name, name,
                 platform);
-  MO_RETURN_IF_ERROR(layout.Assemble(settings));
+  MO_RETURN_IF_ERROR(layout.Assemble(settings, icon_images));
   MO_ASSIGN_OR_RETURN(const fs::path package, layout.AddPackage());
-  MO_RETURN_IF_ERROR(WritePackage(package, project, files, *options.jobs));
+  MO_RETURN_IF_ERROR(
+      WritePackage(package, project, files, icon, *options.jobs));
+  MO_RETURN_IF_ERROR(layout.Sign(options));
 
   const std::string archive =
       FileNameFor(
           std::format("{}-{}-{}", name, settings.version, platform.name)) +
       (platform.name == kLinux ? ".tar.gz" : ".zip");
-  MO_RETURN_IF_ERROR(
-      layout.WriteArchive(staging->path() / PathFromUtf8(archive)));
+  const fs::path archive_path = staging->path() / PathFromUtf8(archive);
+  MO_RETURN_IF_ERROR(layout.WriteArchive(archive_path));
   MO_ASSIGN_OR_RETURN(const std::string marker,
                       WriteJson({{"format", kExportFormat},
                                  {"name", settings.name},
@@ -453,6 +577,16 @@ StatusOr<ExportedGame> ExportGame(const ExportOptions& options) {
     }
     std::ranges::copy(test.warnings, std::back_inserter(game.warnings));
     game.was_tested = true;
+  }
+
+  if (!options.notary_profile.empty()) {
+    MO_RETURN_IF_ERROR(layout.Notarize(archive_path, options));
+    MO_RETURN_IF_ERROR(layout.WriteArchive(archive_path));
+  }
+  if (platform.name == kMac && ThisPlatform() != kMac) {
+    game.warnings.emplace_back(
+        "macOS may refuse to start the game, because only a Mac can sign it; "
+        "export it on a Mac to distribute it");
   }
 
   const fs::path result = options.directory / platform.name;

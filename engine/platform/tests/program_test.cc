@@ -1,5 +1,6 @@
 #include "moengine/platform/program.h"
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <chrono>
@@ -8,6 +9,7 @@
 #include <vector>
 
 #include "moengine/core/status.h"
+#include "temp_dir.h"
 
 namespace moengine {
 namespace {
@@ -48,6 +50,23 @@ TEST(RunProgramTest, StopsProgramsThatTakeTooLong) {
   EXPECT_EQ(RunCMake({"sleep", "60"}, milliseconds(50)).status().code(),
             StatusCode::kResourceExhausted);
   EXPECT_LT(std::chrono::steady_clock::now() - begin, seconds(30));
+}
+
+TEST(RunProgramTest, KeepsWhatIsPrinted) {
+  const TempDir directory;
+  const std::filesystem::path output = directory.path() / "output.txt";
+  const auto run = [&](std::vector<std::string> arguments) {
+    return *RunProgram(MOENGINE_CMAKE, arguments, seconds(60), output);
+  };
+  EXPECT_EQ(run({"-E", "echo", "a long first text"}), 0);
+  EXPECT_EQ(run({"-E", "echo", "hello"}), 0);
+  EXPECT_THAT(ReadRaw(output), testing::MatchesRegex("hello\r?\n"));
+  // Errors, too.
+  EXPECT_NE(run({"-E", "cat", "no-such-file"}), 0);
+  EXPECT_THAT(ReadRaw(output), testing::HasSubstr("no-such-file"));
+  EXPECT_FALSE(RunProgram(MOENGINE_CMAKE, std::vector<std::string>{},
+                          seconds(60), directory.path() / "no" / "file")
+                   .ok());
 }
 
 TEST(RunProgramTest, FailsWithoutTheProgram) {

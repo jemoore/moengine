@@ -51,7 +51,10 @@ void ExportForm::Start(UiContext& context) {
     context.commands.Post("scene.save", Json::object());
   }
   context.commands.Post("export.run",
-                        {{"platform", platform_}, {"test", tests_}},
+                        {{"platform", platform_},
+                         {"test", tests_},
+                         {"certificate", certificate_},
+                         {"notary_profile", notary_profile_}},
                         [this](const Json& result) { result_ = result; });
 }
 
@@ -73,6 +76,15 @@ void ExportForm::Draw(UiContext& context) {
   }
   ImGui::Checkbox("Run the game for 2 seconds to test it", &tests_);
   ImGui::SetItemTooltip("Only if it is for this computer.");
+  if (ImGui::CollapsingHeader("Signing")) {
+    ImGui::TextDisabled(
+        "So that systems do not warn of the game. See the guide.");
+    ImGui::InputText("Certificate", &certificate_);
+    ImGui::SetItemTooltip(
+        "On a Mac, its name in the keychain. On Windows, its thumbprint.");
+    ImGui::InputText("Notary profile", &notary_profile_);
+    ImGui::SetItemTooltip("For macOS, if Apple should check the game.");
+  }
   ImGui::Separator();
   if (!result_.is_null()) DrawResult();
 

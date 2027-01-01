@@ -196,6 +196,17 @@ TEST_F(DialogsTest, SaysWhyItCannotExport) {
   EXPECT_TRUE(IsShown("Export"));  // To try again.
 }
 
+TEST_F(DialogsTest, PassesOnHowToSign) {
+  Choose("File", "Export game");
+  Click("Signing");
+  Click("Notary profile");
+  Type(U"me");
+  Click("Export");
+  Frames(5);
+  EXPECT_THAT(ui_.parts().commands.error(),
+              HasSubstr("signed with a certificate"));
+}
+
 // Without a project.
 class StartTest : public EditorUiTest {
  protected:

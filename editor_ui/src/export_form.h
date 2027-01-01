@@ -29,6 +29,8 @@ class ExportForm {
   std::vector<Platform> platforms_;
   std::string platform_;  // The chosen one.
   bool tests_ = true;
+  std::string certificate_;
+  std::string notary_profile_;
   // How many frames until the export begins. The window does nothing while it
   // runs, so it has to say that first. 0 if nothing is to be done.
   int countdown_ = 0;
