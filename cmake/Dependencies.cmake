@@ -151,6 +151,48 @@ endif()
 # NVRHI does not declare that its Vulkan part uses the common part. Linkers that
 # depend on the order of libraries need to know.
 target_link_libraries(nvrhi_vk INTERFACE nvrhi)
+# It keeps what commands use until the GPU has done them, except for images that
+# are cleared or resolved. Replacing such an image, as when a window changes its
+# size, could then end in a lost device. Compile a copy that keeps them too.
+file(READ "${nvrhi_SOURCE_DIR}/src/vulkan/vulkan-texture.cpp" source)
+string(
+  REPLACE
+    "        assert(m_CurrentCmdBuf);
+        
+        subresources = subresources.resolve(texture->desc, false);
+"
+    "        assert(m_CurrentCmdBuf);
+        m_CurrentCmdBuf->referencedResources.push_back(texture);
+
+        subresources = subresources.resolve(texture->desc, false);
+"
+    cleared
+    "${source}")
+string(
+  REPLACE
+    "        std::vector<vk::ImageResolve> regions;
+"
+    "        m_CurrentCmdBuf->referencedResources.push_back(dest);
+        m_CurrentCmdBuf->referencedResources.push_back(src);
+        std::vector<vk::ImageResolve> regions;
+"
+    fixed
+    "${cleared}")
+string(REGEX MATCHALL "referencedResources.push_back\\(texture\\)" matches "${fixed}")
+list(LENGTH matches count)
+if(NOT count EQUAL 2 OR cleared STREQUAL fixed)
+  message(FATAL_ERROR "NVRHI has changed. Is this fix still needed?")
+endif()
+file(
+  CONFIGURE
+  OUTPUT "${PROJECT_BINARY_DIR}/vulkan-texture_fixed.cpp"
+  CONTENT "// Changed by moengine: see cmake/Dependencies.cmake.\n@fixed@"
+  @ONLY)
+get_target_property(sources nvrhi_vk SOURCES)
+list(FILTER sources EXCLUDE REGEX "vulkan-texture\\.cpp$")
+set_target_properties(nvrhi_vk PROPERTIES SOURCES "${sources}")
+target_sources(nvrhi_vk PRIVATE "${PROJECT_BINARY_DIR}/vulkan-texture_fixed.cpp")
+target_include_directories(nvrhi_vk PRIVATE "${nvrhi_SOURCE_DIR}/src/vulkan")
 
 find_program(
   MOENGINE_SLANGC slangc

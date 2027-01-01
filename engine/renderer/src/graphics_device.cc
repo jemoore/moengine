@@ -330,7 +330,17 @@ GraphicsDevice::Impl::~Impl() {
       Vk().vkDestroySemaphore(vulkan_device_, slot.acquired, nullptr);
     }
   }
-  if (device_) device_->runGarbageCollection();
+  if (device_) {
+    try {
+      device_->runGarbageCollection();
+    } catch (const std::exception& error) {
+      // The device was lost. What is left is released with it.
+      if (options_.logger) {
+        options_.logger->Warning(
+            "graphics", std::format("cannot clean up: {}", error.what()));
+      }
+    }
+  }
   validation_ = nullptr;
   device_ = nullptr;
   if (swapchain_) {
