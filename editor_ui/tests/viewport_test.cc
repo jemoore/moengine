@@ -511,7 +511,9 @@ TEST_F(ViewportTest, ShowsAndSelectsRealObjects) {
       directory_.path() / "game/assets",
       std::filesystem::copy_options::recursive |
           std::filesystem::copy_options::overwrite_existing);
-  const Json assets = Run("asset.list", {{"type", "mesh"}});
+  // Solid in the middle, where the test clicks.
+  const Json assets =
+      Run("asset.list", {{"type", "mesh"}, {"path", "models/"}});
   ASSERT_FALSE(assets["assets"].empty());
   const EntityId id = Create("shape");
   Run("component.add", {{"entity", id.ToString()},

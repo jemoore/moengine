@@ -23,6 +23,7 @@ void RegisterUiComponents(ComponentRegistry& components) {
       .Doc("Text in front of the scene.")
       .Field("text", &UiText::text)
       .Field("font", &UiText::font)
+      .Doc("Without one, or for letters that it lacks, a default font.")
       .Asset("Font")
       .Field("size", &UiText::size)
       .Doc("Height of a line, on a screen with 1080 rows.")

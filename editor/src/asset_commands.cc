@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <map>
 #include <memory>
 #include <optional>
@@ -21,6 +22,9 @@
 #include "moengine/core/status.h"
 #include "moengine/editor/asset_meta.h"
 #include "moengine/editor/editor_session.h"
+#include "moengine/editor/made_files.h"
+#include "moengine/editor/shape.h"
+#include "moengine/editor/sound.h"
 #include "moengine/reflect/fields.h"
 #include "moengine/reflect/json_schema.h"
 #include "moengine/scene/scene_file.h"
@@ -29,7 +33,6 @@
 namespace moengine {
 namespace {
 
-constexpr std::string_view kMaterialEnding = ".material.json";
 constexpr std::string_view kTrash = ".moengine/trash/";
 
 struct AssetListRequest {
@@ -63,7 +66,7 @@ struct AssetDetails {
   std::vector<AssetEntry> same_file;
   Json settings = Json::object();
   Json settings_schema = Json::object();
-  Json material = Json::object();
+  Json fields = Json::object();
   std::vector<std::string> used_by;
   std::vector<AssetIssue> problems;
 };
@@ -106,12 +109,13 @@ struct AssetDeleted {
 struct AssetRestoreRequest {
   std::string trash_id;
 };
-struct MaterialCreateRequest {
+template <typename T>
+struct MadeFileRequest {
   std::string path;
-  Material material;
+  T value;
   bool overwrite = false;
 };
-struct MaterialSetRequest {
+struct MadeFileSetRequest {
   std::string asset;
   Json fields = Json::object();
 };
@@ -243,12 +247,12 @@ StatusOr<AssetDetails> GetAsset(const Project& project, EditorSession& session,
   if (source.settings_type) {
     result.settings_schema = JsonSchema(*source.settings_type);
   }
-  if (source.path.ends_with(kMaterialEnding)) {
+  if (FindMadeFileKind(source.path)) {
     MO_ASSIGN_OR_RETURN(const std::string text,
                         project.files().ReadFile(source.path));
-    if (StatusOr<Json> material = ParseJson(text);
-        material.ok() && material->is_object()) {
-      result.material = *std::move(material);
+    if (StatusOr<Json> fields = ParseJson(text);
+        fields.ok() && fields->is_object()) {
+      result.fields = *std::move(fields);
     }
   }
   MO_ASSIGN_OR_RETURN(result.used_by, UsersOf(project, session, source));
@@ -509,32 +513,36 @@ StatusOr<AssetFileResult> RestoreAsset(const Project& project,
   return ResultOf(project, restored);
 }
 
-// ---- Materials -------------------------------------------------------------
+// ---- Made in the editor ----------------------------------------------------
 
-StatusOr<std::string> MaterialText(const TypeRegistry& types,
-                                   const Material& material) {
-  MO_ASSIGN_OR_RETURN(
-      const Json fields,
-      GetFields(*types.Find<Material>(), &material, FieldSelection::kChanged));
+template <typename T>
+StatusOr<std::string> MadeFileText(const TypeRegistry& types, const T& value) {
+  MO_ASSIGN_OR_RETURN(const Json fields, GetFields(*types.Find<T>(), &value,
+                                                   FieldSelection::kChanged));
   return WriteJson(fields, JsonStyle::kPretty);
 }
 
-StatusOr<AssetFileResult> CreateMaterial(const Project& project,
+// A mistake that the type does not exclude shows when the file is imported.
+// Then ChangeAssetFiles fails, and has taken the change back.
+template <typename T>
+StatusOr<AssetFileResult> CreateMadeFile(const Project& project,
                                          const TypeRegistry& types,
                                          EditorSession& session,
-                                         const MaterialCreateRequest& request) {
+                                         const MadeFileKind& kind,
+                                         const MadeFileRequest<T>& request) {
   MO_ASSIGN_OR_RETURN(const std::string path, AssetFilePath(request.path));
-  if (!path.ends_with(kMaterialEnding)) {
-    return Invalid("the path of a material ends with .material.json");
+  if (!path.ends_with(kind.ending)) {
+    return Invalid(
+        std::format("the path of a {} ends with {}", kind.noun, kind.ending));
   }
   MO_ASSIGN_OR_RETURN(const bool exists, project.files().Exists(path));
   if (exists && !request.overwrite) {
-    return Status(
-        StatusCode::kAlreadyExists,
-        "\"" + path + "\" already exists; use material.set, or set overwrite");
+    return Status(StatusCode::kAlreadyExists,
+                  std::format("\"{}\" already exists; use {}, or set overwrite",
+                              path, kind.set));
   }
   MO_ASSIGN_OR_RETURN(const std::string text,
-                      MaterialText(types, request.material));
+                      MadeFileText(types, request.value));
   const Status status = ChangeAssetFiles(
       session, project,
       [&](AssetFileChange& change) { return change.Write(path, text); });
@@ -542,30 +550,31 @@ StatusOr<AssetFileResult> CreateMaterial(const Project& project,
   return ResultOf(project, path);
 }
 
-StatusOr<AssetFileResult> SetMaterial(const Project& project,
+template <typename T>
+StatusOr<AssetFileResult> SetMadeFile(const Project& project,
                                       const TypeRegistry& types,
                                       EditorSession& session,
-                                      const MaterialSetRequest& request) {
+                                      const MadeFileKind& kind,
+                                      const MadeFileSetRequest& request) {
   std::string path;
   const Status status = ChangeAssetFiles(
       session, project, [&](AssetFileChange& change) -> Status {
         MO_ASSIGN_OR_RETURN(const AssetSource source,
                             FindSourceOf(project, request.asset));
         path = source.path;
-        if (!path.ends_with(kMaterialEnding)) {
-          return Invalid("\"" + request.asset +
-                         "\" is not a material of its own; create one with "
-                         "material.create to replace it");
+        if (!path.ends_with(kind.ending)) {
+          return Invalid(std::format(
+              "\"{}\" is not a {} of its own; create one with {} to replace it",
+              request.asset, kind.noun, kind.create));
         }
         MO_ASSIGN_OR_RETURN(const std::string old,
                             project.files().ReadFile(path));
         MO_ASSIGN_OR_RETURN(const Json old_fields, ParseJson(old));
-        Material material;
-        const StructInfo& type = *types.Find<Material>();
-        MO_RETURN_IF_ERROR(SetFields(type, old_fields, &material));
-        MO_RETURN_IF_ERROR(SetFields(type, request.fields, &material));
-        MO_ASSIGN_OR_RETURN(const std::string text,
-                            MaterialText(types, material));
+        T value;
+        const StructInfo& type = *types.Find<T>();
+        MO_RETURN_IF_ERROR(SetFields(type, old_fields, &value));
+        MO_RETURN_IF_ERROR(SetFields(type, request.fields, &value));
+        MO_ASSIGN_OR_RETURN(const std::string text, MadeFileText(types, value));
         return change.Write(path, text);
       });
   MO_RETURN_IF_ERROR(status);
@@ -665,8 +674,10 @@ void RegisterAssetStructs(TypeRegistry& types) {
       .Doc("How the file is imported. Those not listed have their default.")
       .Field("settings_schema", &AssetDetails::settings_schema)
       .Doc("What asset.set_import_settings accepts.")
-      .Field("material", &AssetDetails::material)
-      .Doc("Its fields, if it is a material of its own.")
+      .Field("fields", &AssetDetails::fields)
+      .Doc(
+          "Of a material, mesh or sound that was made in the editor. Those not "
+          "listed have their default.")
       .Field("used_by", &AssetDetails::used_by)
       .Doc("Files that refer to it. Scripts, which use paths, are not listed.")
       .Field("problems", &AssetDetails::problems);
@@ -751,36 +762,64 @@ void RegisterFileCommands(CommandRegistry& registry,
       });
 }
 
-void RegisterMaterialCommands(CommandRegistry& registry,
-                              const std::unique_ptr<Project>& project) {
+// The commands that create and change files with the fields of T. `name` is
+// what the field with these is called.
+template <typename T>
+void RegisterMadeFile(CommandRegistry& registry,
+                      const std::unique_ptr<Project>& project,
+                      const MadeFileKind& kind, std::string_view name,
+                      std::string_view create_doc, std::string_view set_doc) {
+  TypeRegistry& types = registry.types();
+  types
+      .Struct<MadeFileRequest<T>>(std::string(types.Find<T>()->name) +
+                                  "CreateRequest")
+      .Field("path", &MadeFileRequest<T>::path)
+      .Doc(std::format("Such as {}a{}.", kind.directory, kind.ending))
+      .Required()
+      .Field(name, &MadeFileRequest<T>::value)
+      .Field("overwrite", &MadeFileRequest<T>::overwrite);
+  registry.Add<MadeFileRequest<T>, AssetFileResult>(
+      kind.create, CommandKind::kAction, create_doc,
+      [&project, &types, &kind](EditorSession& session,
+                                const MadeFileRequest<T>& request) {
+        return CreateMadeFile<T>(*project, types, session, kind, request);
+      });
+  registry.Add<MadeFileSetRequest, AssetFileResult>(
+      kind.set, CommandKind::kAction, set_doc,
+      [&project, &types, &kind](EditorSession& session,
+                                const MadeFileSetRequest& request) {
+        return SetMadeFile<T>(*project, types, session, kind, request);
+      });
+}
+
+void RegisterMadeFiles(CommandRegistry& registry,
+                       const std::unique_ptr<Project>& project) {
   TypeRegistry& types = registry.types();
   RegisterMaterialTypes(types);
-  types.Struct<MaterialCreateRequest>("MaterialCreateRequest")
-      .Field("path", &MaterialCreateRequest::path)
-      .Doc("Such as materials/red.material.json.")
+  RegisterShapeTypes(types);
+  RegisterSoundTypes(types);
+  types.Struct<MadeFileSetRequest>("MadeFileSetRequest")
+      .Field("asset", &MadeFileSetRequest::asset)
+      .Doc("Its path or ID.")
       .Required()
-      .Field("material", &MaterialCreateRequest::material)
-      .Field("overwrite", &MaterialCreateRequest::overwrite);
-  types.Struct<MaterialSetRequest>("MaterialSetRequest")
-      .Field("asset", &MaterialSetRequest::asset)
-      .Doc("Its path, such as materials/red.material.json, or its ID.")
-      .Required()
-      .Field("fields", &MaterialSetRequest::fields)
-      .Doc("As in material.create. Those not listed are unchanged.")
+      .Field("fields", &MadeFileSetRequest::fields)
+      .Doc("As when it is created. Those not listed are unchanged.")
       .Required();
-  registry.Add<MaterialCreateRequest, AssetFileResult>(
-      "material.create", CommandKind::kAction,
+  RegisterMadeFile<Material>(
+      registry, project, *FindMadeFileKind(".material.json"), "material",
       "Creates a material, for the component MeshRenderer.",
-      [&project, &types](EditorSession& session,
-                         const MaterialCreateRequest& request) {
-        return CreateMaterial(*project, types, session, request);
-      });
-  registry.Add<MaterialSetRequest, AssetFileResult>(
-      "material.set", CommandKind::kAction, "Changes fields of a material.",
-      [&project, &types](EditorSession& session,
-                         const MaterialSetRequest& request) {
-        return SetMaterial(*project, types, session, request);
-      });
+      "Changes fields of a material.");
+  RegisterMadeFile<Shape>(
+      registry, project, *FindMadeFileKind(".mesh.json"), "shape",
+      "Creates a mesh, for the component MeshRenderer: a box, sphere, "
+      "cylinder, cone, capsule, plane or ring. For other shapes, combine "
+      "several entities, or import a model.",
+      "Changes fields of a mesh from mesh.create.");
+  RegisterMadeFile<Sound>(
+      registry, project, *FindMadeFileKind(".sound.json"), "sound",
+      "Creates a sound from tones and noise, such as an effect or a simple "
+      "tune. Scripts play it with Audio.play.",
+      "Changes fields of a sound from sound.create.");
 }
 
 }  // namespace
@@ -790,7 +829,7 @@ void RegisterAssetCommands(CommandRegistry& registry,
                            const AssetCommandOptions& options) {
   RegisterAssetStructs(registry.types());
   RegisterFileCommands(registry, project);
-  RegisterMaterialCommands(registry, project);
+  RegisterMadeFiles(registry, project);
 
   registry.types()
       .Struct<AssetImportRequest>("AssetImportRequest")

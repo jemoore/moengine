@@ -72,7 +72,7 @@ The goal: "build me Tetris" works without human help. An agent has to be able to
 | Entities | `entity.create`, `entity.get`, `entity.update`, `entity.duplicate`, `entity.delete`, `entity.reparent` |
 | Components | `component.add`, `component.set`, `component.remove` |
 | Prefabs | `prefab.create`, `prefab.instantiate`, `prefab.apply_overrides`, `prefab.revert_overrides`, `prefab.unpack` |
-| Assets | `asset.list`, `asset.import`, `asset.get`, `asset.set_import_settings`, `asset.move`, `asset.delete`, `asset.restore`, `material.create`, `material.set`, `environment.fetch_polyhaven` |
+| Assets | `asset.list`, `asset.import`, `asset.get`, `asset.set_import_settings`, `asset.move`, `asset.delete`, `asset.restore`, `material.create`, `material.set`, `mesh.create`, `mesh.set`, `sound.create`, `sound.set`, `environment.fetch_polyhaven` |
 | Scripts | `script.write`, `script.read`, `script.check` |
 | Play | `play.start`, `play.stop`, `play.set_real_time`, `play.step`, `play.state`, `play.query`, `play.entity`, `play.eval` |
 | Input | `input.press`, `input.release`, `input.set_axis`, `input.move_mouse`, `input.sequence` |

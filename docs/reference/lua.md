@@ -610,7 +610,7 @@ An image in front of the scene.
 Text in front of the scene.
 
 - `text`: string. Default: `""`.
-- `font`: asset path?. Default: `null`.
+- `font`: asset path?. Default: `null`. Without one, or for letters that it lacks, a default font.
 - `size`: number, from 1 to 1000, in pixels. Default: `48`. Height of a line, on a screen with 1080 rows.
 - `color`: Color. Default: `[1,1,1,1]`.
 - `anchor`: "top_left" or "top" or "top_right" or "left" or "center" or "right" or "bottom_left" or "bottom" or "bottom_right". Default: `"top_left"`. Where on the screen it is.

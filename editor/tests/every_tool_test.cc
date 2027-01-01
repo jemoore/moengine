@@ -176,6 +176,13 @@ TEST_F(EveryToolTest, WorksAndCanBeUndone) {
   Call("material.create", {{"path", "materials/a.material.json"}});
   Call("material.set",
        {{"asset", "materials/a.material.json"}, {"fields", {{"metallic", 1}}}});
+  Call("mesh.create", {{"path", "meshes/a.mesh.json"}});
+  Call("mesh.set",
+       {{"asset", "meshes/a.mesh.json"}, {"fields", {{"shape", "sphere"}}}});
+  Call("sound.create", {{"path", "audio/a.sound.json"},
+                        {"sound", {{"tones", {{{"note", "C4"}}}}}}});
+  Call("sound.set",
+       {{"asset", "audio/a.sound.json"}, {"fields", {{"length", 1}}}});
   const std::string script = "local A = {}\nreturn A\n";
   Call("script.check", {{"path", "scripts/a.lua"}, {"text", script}});
   Call("script.write", {{"path", "scripts/a.lua"}, {"text", script}});

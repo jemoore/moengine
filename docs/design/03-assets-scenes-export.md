@@ -64,14 +64,16 @@ source file + .meta  ──import──▶  cooked file in cache  ──load─�
 
 | Asset | Source | Cooked form |
 |---|---|---|
-| Mesh | glTF | Vertex and index buffers, submeshes, bounds, collision data |
+| Mesh | glTF or `.mesh.json` | Vertex and index buffers, submeshes, bounds, collision data |
 | Texture | PNG, JPEG | RGBA8 with mips; sRGB or linear by use |
 | Environment | `.hdr` | Outputs in 02 §6 |
 | Material | `.material.json` or glTF | Parameters and texture IDs |
 | Prefab, scene | JSON | The same JSON. Packages compress it, so a binary encoding would save little |
 | Script | `.lua` | Original bytes, syntax checked |
-| Audio | WAV, FLAC, MP3, OGG | Original bytes, validated |
+| Audio | WAV, FLAC, MP3, OGG | Original bytes, validated. `.sound.json` becomes WAV |
 | Font | TTF, OTF | Original bytes, validated |
+
+**Made in the editor:** materials, meshes and sounds can be JSON files with the fields of `Material`, `Shape` (a box, sphere, cylinder, cone, capsule, plane or ring) or `Sound` (tones and noise). An agent has no other program for making assets, and without these a new project would have nothing to show or play. `made_files.h` lists the kinds.
 
 **Textures** have the settings `usage` (`color`, `data` or `normal`), `max_size` and `mipmaps`. Colors are averaged as light and weighted by alpha; normals keep the length 1. Images above 16384 pixels per side or 67 million in total are refused. PNG checksums are verified, because stb_image ignores them.
 

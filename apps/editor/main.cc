@@ -269,6 +269,8 @@ Status Run(const Arguments& arguments) {
   }
   MO_RETURN_IF_ERROR(open_project());
   if (!arguments.mcp) return RunCommand(editor, arguments);
+  // As project.open does.
+  MO_RETURN_IF_ERROR(OpenFirstScene(editor, logger));
 
   MO_ASSIGN_OR_RETURN(const std::unique_ptr<ProtocolOutput> output,
                       ProtocolOutput::TakeStandardOutput());

@@ -67,8 +67,7 @@ class AssetPanelTest : public EditorUiTest {
   std::string Material(const char* field) {
     const Json asset =
         Run("asset.get", {{"asset", panel().selected().ToString()}});
-    return asset["material"].contains(field) ? asset["material"][field].dump()
-                                             : "";
+    return asset["fields"].contains(field) ? asset["fields"][field].dump() : "";
   }
   std::string Error() { return ui_.parts().commands.error(); }
 };
@@ -156,6 +155,21 @@ TEST_F(AssetPanelTest, EditsMaterials) {
             "materials/material_2.material.json");
 }
 
+TEST_F(AssetPanelTest, MakesMeshesAndSounds) {
+  Click("New mesh");
+  EXPECT_EQ(assets().Find(panel().selected())->path, "meshes/mesh_1.mesh.json");
+  EXPECT_EQ(assets().Find(panel().selected())->type, AssetType::kMesh);
+  Frames(3);
+  const Vec2 field = MiddleOf("Top");
+  Drag(field, field + Vec2(60, 0));
+  EXPECT_NE(Material("top"), "");
+  Click("New sound");
+  EXPECT_EQ(assets().Find(panel().selected())->path,
+            "audio/sound_1.sound.json");
+  EXPECT_EQ(assets().Find(panel().selected())->type, AssetType::kAudio);
+  EXPECT_EQ(Error(), "");
+}
+
 TEST_F(AssetPanelTest, KeepsWhatWasTypedWhenAnotherAssetIsSelected) {
   Click("New material");
   const std::string id = panel().selected().ToString();
@@ -168,7 +182,7 @@ TEST_F(AssetPanelTest, KeepsWhatWasTypedWhenAnotherAssetIsSelected) {
   Type(U"0.25");
   Click("audio/tone.wav");
   EXPECT_NE(panel().selected().ToString(), id);
-  EXPECT_EQ(Run("asset.get", {{"asset", id}})["material"]["metallic"], 0.25);
+  EXPECT_EQ(Run("asset.get", {{"asset", id}})["fields"]["metallic"], 0.25);
 }
 
 TEST_F(AssetPanelTest, ChangesImportSettings) {

@@ -10,6 +10,7 @@
 #include "moengine/core/json.h"
 #include "moengine/core/math.h"
 #include "moengine/editor/asset_pipeline.h"
+#include "moengine/editor/made_files.h"
 #include "ui_context.h"
 #include "value_editor.h"
 
@@ -31,8 +32,13 @@ class AssetPanel {
   void DrawFile(UiContext& context, const AssetInfo& asset);
   void DrawFields(UiContext& context, const Project& project,
                   const AssetSource& source);
+  // Makes a new file with a name that is free, and selects it.
+  void Create(UiContext& context, const Project& project,
+              const MadeFileKind& kind);
   // Runs a command with what the user has changed in the fields, if anything.
-  void PostChanges(UiContext& context, const AssetId& source, bool is_material);
+  // `kind` is null for the import settings of other files.
+  void PostChanges(UiContext& context, const AssetId& source,
+                   const MadeFileKind* kind);
   void Select(const AssetId& id);
 
   std::string search_;
@@ -41,7 +47,7 @@ class AssetPanel {
   // Of the selected one.
   std::string path_;
   std::optional<Aabb> bounds_;  // Of a mesh, once it was read.
-  // The fields of a material, or how the file is imported.
+  // Those of a file made in the editor, or how the file is imported.
   Json fields_;
   Json edited_;
   double read_time_ = 0;

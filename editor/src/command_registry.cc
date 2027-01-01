@@ -2,8 +2,8 @@
 
 #include <vector>
 
+#include "moengine/core/suggest.h"
 #include "moengine/editor/editor_session.h"
-#include "moengine/reflect/suggest.h"
 
 namespace moengine {
 

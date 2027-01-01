@@ -3,6 +3,7 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <string>
 #include <string_view>
 
@@ -11,6 +12,7 @@
 #include "moengine/core/status.h"
 #include "moengine/editor/command_registry.h"
 #include "moengine/editor/editor_session.h"
+#include "moengine/platform/input_types.h"
 #include "moengine/runtime/game.h"
 #include "moengine/scene/component_registry.h"
 #include "temp_dir.h"
@@ -68,6 +70,28 @@ TEST_F(EngineCommandsTest, DescribesTheEngine) {
   EXPECT_THAT(
       Run("engine.describe", {{"components", {"Camrea"}}}).status().message(),
       HasSubstr("did you mean \"Camera\"?"));
+}
+
+// Agents have no other way to find them.
+TEST_F(EngineCommandsTest, DocumentsAllKeysAndButtons) {
+  const auto section =
+      Run("docs.read", {{"section", "Guide: Keys and buttons"}});
+  ASSERT_EQ(section.status(), OkStatus());
+  const std::string text = (*section)["text"];
+  for (size_t i = 0; i < kButtonCount; ++i) {
+    const std::string name(ButtonName(static_cast<Button>(i)));
+    // The text only has the ends of long rows, such as `F1` to `F12`.
+    const bool is_in_row = name.size() == 1 ||
+                           (name.size() <= 3 && name.starts_with('F')) ||
+                           (name.starts_with("Keypad") && name.size() == 7);
+    if (!is_in_row) {
+      EXPECT_THAT(text, HasSubstr("`" + name + "`"));
+    }
+  }
+  for (size_t i = 0; i < kGamepadAxisCount; ++i) {
+    const std::string name(GamepadAxisName(static_cast<GamepadAxis>(i)));
+    EXPECT_THAT(text, HasSubstr("`" + name + "`"));
+  }
 }
 
 TEST_F(EngineCommandsTest, ReadsTheDocumentation) {

@@ -2,8 +2,8 @@
 
 #include <algorithm>
 
+#include "moengine/core/suggest.h"
 #include "moengine/reflect/fields.h"
-#include "moengine/reflect/suggest.h"
 
 namespace moengine {
 namespace {

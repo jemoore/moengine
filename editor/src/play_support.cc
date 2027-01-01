@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-#include "moengine/reflect/suggest.h"
+#include "moengine/core/suggest.h"
 
 namespace moengine {
 

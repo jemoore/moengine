@@ -4,7 +4,7 @@
 #include <utility>
 
 #include "moengine/core/file_system.h"
-#include "moengine/reflect/suggest.h"
+#include "moengine/core/suggest.h"
 
 namespace moengine {
 namespace {

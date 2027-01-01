@@ -1,4 +1,4 @@
-#include "moengine/reflect/suggest.h"
+#include "moengine/core/suggest.h"
 
 #include <algorithm>
 #include <cstddef>

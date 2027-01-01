@@ -15,7 +15,7 @@ return area.new(function()
 
   -- Each format, at another place around the listener.
   local formats = { "audio/tone.wav", "audio/tone.ogg", "audio/tone.flac",
-                    "audio/tone.mp3" }
+                    "audio/tone.mp3", "audio/chime" }
   for i, path in ipairs(formats) do
     local place = Quat.from_euler(0, 90 * i, 0) * Vec3(0, 0, -3)
     Audio.play(path, { position = place, volume = 0.8, pitch = 0.5 + i / 4,

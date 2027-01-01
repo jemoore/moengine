@@ -26,6 +26,7 @@ moengine_add_module(
   src/importer.cc
   src/log_history.cc
   src/lua_strings.cc
+  src/made_files.cc
   src/material_importer.cc
   src/mcp_endpoint.cc
   src/mcp_server.cc
@@ -44,7 +45,10 @@ moengine_add_module(
   src/scene_edits.cc
   src/scene_queries.cc
   src/script_commands.cc
+  src/shape.cc
+  src/shape_importer.cc
   src/signing.cc
+  src/sound.cc
   src/test_commands.cc
   src/texture_builder.cc
   src/texture_importer.cc
@@ -80,7 +84,9 @@ moengine_add_module(
   tests/play_commands_test.cc
   tests/poly_haven_test.cc
   tests/project_test.cc
+  tests/shape_test.cc
   tests/signing_test.cc
+  tests/sound_test.cc
   tests/test_commands_test.cc
   tests/texture_builder_test.cc
   tests/texture_importer_test.cc
@@ -136,8 +142,8 @@ if(MOENGINE_BUILD_TESTS)
 endif()
 
 # Without optimization, importing one HDRI would take minutes, and compressing an
-# exported game some seconds.
+# exported game or making a tune some seconds.
 if(NOT MSVC)
-  set_source_files_properties(src/environment_builder.cc src/image.cc
+  set_source_files_properties(src/environment_builder.cc src/image.cc src/sound.cc
                               PROPERTIES COMPILE_OPTIONS -O2)
 endif()

@@ -54,6 +54,21 @@ if(NOT result EQUAL 0 OR NOT scene MATCHES "second")
   message(FATAL_ERROR "The edit was not saved: ${output}")
 endif()
 
+# Agents begin in the first scene, as after project.open.
+file(WRITE "${DIRECTORY}/project.json"
+     "{\"format\": \"moengine.project\", \"name\": \"Test\", "
+     "\"start_scene\": \"scenes/main.scene.json\"}")
+execute_process(
+  COMMAND "${EDITOR}" --headless --mcp --project "${DIRECTORY}"
+  INPUT_FILE "${STATE_REQUESTS}"
+  OUTPUT_VARIABLE output
+  ERROR_VARIABLE errors
+  RESULT_VARIABLE result
+  ENCODING UTF8)
+if(NOT result EQUAL 0 OR NOT output MATCHES "scenes/main.scene.json")
+  message(FATAL_ERROR "The first scene is not open: ${output}${errors}")
+endif()
+
 # Without a project, one can be created.
 file(REMOVE_RECURSE "${DIRECTORY}_new")
 execute_process(

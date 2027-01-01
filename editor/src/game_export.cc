@@ -17,10 +17,10 @@
 #include "icons.h"
 #include "moengine/core/file_system.h"
 #include "moengine/core/json.h"
+#include "moengine/core/suggest.h"
 #include "moengine/core/uuid.h"
 #include "moengine/editor/archive.h"
 #include "moengine/platform/program.h"
-#include "moengine/reflect/suggest.h"
 #include "moengine/runtime/game_package.h"
 #include "windows_resources.h"
 

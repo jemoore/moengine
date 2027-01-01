@@ -10,6 +10,7 @@ moengine_add_module(
   src/log.cc
   src/math.cc
   src/status.cc
+  src/suggest.cc
   src/uuid.cc
   TESTS
   tests/check_test.cc
@@ -19,6 +20,7 @@ moengine_add_module(
   tests/log_test.cc
   tests/math_test.cc
   tests/status_test.cc
+  tests/suggest_test.cc
   tests/uuid_test.cc
   DEPENDS
   glm::glm

@@ -5,12 +5,13 @@
 
 #include <algorithm>
 #include <array>
+#include <format>
 #include <string_view>
 #include <utility>
 
-#include "moengine/assets/material.h"
 #include "moengine/assets/mesh.h"
 #include "moengine/editor/editor.h"
+#include "moengine/editor/made_files.h"
 #include "moengine/editor/project.h"
 #include "moengine/reflect/fields.h"
 #include "moengine/renderer/render_scene.h"
@@ -19,7 +20,6 @@ namespace moengine {
 namespace {
 
 constexpr std::string_view kAssets = "assets/";
-constexpr std::string_view kMaterialEnding = ".material.json";
 constexpr std::array kTypes = {AssetType::kMesh,        AssetType::kTexture,
                                AssetType::kEnvironment, AssetType::kMaterial,
                                AssetType::kPrefab,      AssetType::kScript,
@@ -83,6 +83,27 @@ void AssetPanel::Select(const AssetId& id) {
   path_.clear();
 }
 
+void AssetPanel::Create(UiContext& context, const Project& project,
+                        const MadeFileKind& kind) {
+  std::string path;
+  // The first name that is free.
+  for (int i = 1; path.empty(); ++i) {
+    path = std::format("{}{}_{}{}", kind.directory, kind.noun, i, kind.ending);
+    if (project.assets().FindSource(std::string(kAssets) + path)) path.clear();
+  }
+  Json request = {{"path", std::move(path)}};
+  // Something to begin with, since silence is not allowed.
+  if (kind.noun == "sound") {
+    request["sound"] = {{"tones", Json::array({Json::object()})}};
+  }
+  context.commands.Post(
+      std::string(kind.create), std::move(request), [this](const Json& result) {
+        const auto id = AssetId::Parse(
+            result["assets"][0]["asset"]["id"].get<std::string>());
+        if (id.ok()) Select(*id);
+      });
+}
+
 void AssetPanel::Draw(UiContext& context, ImGuiHost& host) {
   if (!ImGui::Begin("Assets")) {
     ImGui::End();
@@ -97,24 +118,12 @@ void AssetPanel::Draw(UiContext& context, ImGuiHost& host) {
   if (!selected_.is_nil() && !project->assets().Find(selected_)) {
     Select(AssetId());
   }
-  if (ImGui::Button("New material")) {
-    std::string path;
-    // The first name that is free.
-    for (int i = 1; path.empty(); ++i) {
-      path = "materials/material_" + std::to_string(i) +
-             std::string(kMaterialEnding);
-      if (project->assets().FindSource(std::string(kAssets) + path)) {
-        path.clear();
-      }
+  for (const MadeFileKind& kind : MadeFileKinds()) {
+    if (ImGui::Button(std::format("New {}", kind.noun).c_str())) {
+      Create(context, *project, kind);
     }
-    context.commands.Post(
-        "material.create", {{"path", path}}, [this](const Json& result) {
-          const auto id = AssetId::Parse(
-              result["assets"][0]["asset"]["id"].get<std::string>());
-          if (id.ok()) Select(*id);
-        });
+    ImGui::SameLine();
   }
-  ImGui::SameLine();
   ImGui::SetNextItemWidth(8 * ImGui::GetFontSize());
   if (ImGui::BeginCombo(
           "##type",
@@ -174,8 +183,10 @@ void AssetPanel::DrawList(UiContext& context, ImGuiHost& host) {
         // The click also ended typing in a field, which is not saved yet.
         const std::optional<AssetSource> source =
             project.assets().FindSource(selected_);
-        if (source && source->path.ends_with(kMaterialEnding)) {
-          PostChanges(context, source->id, /*is_material=*/true);
+        if (source) {
+          if (const auto* const kind = FindMadeFileKind(source->path)) {
+            PostChanges(context, source->id, kind);
+          }
         }
         Select(asset.id);
       }
@@ -275,10 +286,10 @@ void AssetPanel::DrawFile(UiContext& context, const AssetInfo& asset) {
 
 void AssetPanel::DrawFields(UiContext& context, const Project& project,
                             const AssetSource& source) {
-  const bool is_material = source.path.ends_with(kMaterialEnding);
+  const MadeFileKind* const kind = FindMadeFileKind(source.path);
   const StructInfo* const type =
-      is_material ? context.editor.commands().types().Find<Material>()
-                  : source.settings_type;
+      kind ? kind->type(context.editor.commands().types())
+           : source.settings_type;
   if (!type || type->fields.empty()) return;
   // Someone else may have changed the file.
   constexpr double kReadSeconds = 0.5;
@@ -286,7 +297,7 @@ void AssetPanel::DrawFields(UiContext& context, const Project& project,
   if (fields_.is_null() || (edited_ == fields_ && !ImGui::IsAnyItemActive() &&
                             now - read_time_ > kReadSeconds)) {
     Json stored = source.settings;
-    if (is_material) {
+    if (kind) {
       const StatusOr<std::string> text = project.files().ReadFile(source.path);
       StatusOr<Json> json = text.ok() ? ParseJson(*text) : text.status();
       if (!json.ok()) return;
@@ -297,8 +308,8 @@ void AssetPanel::DrawFields(UiContext& context, const Project& project,
     read_time_ = now;
   }
   bool applies = false;
-  if (is_material) {
-    ImGui::TextDisabled("Material");
+  if (kind) {
+    ImGui::TextDisabled("Made in the editor");
     applies = !ImGui::IsAnyItemActive();
   } else {
     // Importing can take long, so that has a button.
@@ -315,20 +326,20 @@ void AssetPanel::DrawFields(UiContext& context, const Project& project,
     values_.Edit(field, targets, source.id.ToString() + "/" + field.name,
                  edited_[field.name]);
   }
-  if (applies) PostChanges(context, source.id, is_material);
+  if (applies) PostChanges(context, source.id, kind);
 }
 
 void AssetPanel::PostChanges(UiContext& context, const AssetId& source,
-                             bool is_material) {
+                             const MadeFileKind* kind) {
   if (edited_ == fields_) return;
   Json changes = Json::object();
   for (const auto& [name, value] : edited_.items()) {
     if (value != fields_[name]) changes[name] = value;
   }
   context.commands.Post(
-      is_material ? "material.set" : "asset.set_import_settings",
+      std::string(kind ? kind->set : "asset.set_import_settings"),
       {{"asset", source.ToString()},
-       {is_material ? "fields" : "settings", std::move(changes)}});
+       {kind ? "fields" : "settings", std::move(changes)}});
   // Read again what is true after that. If it fails, those are the old values.
   fields_ = nullptr;
   edited_ = nullptr;
