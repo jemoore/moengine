@@ -62,6 +62,7 @@ moengine_add_module(
   tests/asset_pipeline_test.cc
   tests/asset_watcher_test.cc
   tests/commands_test.cc
+  tests/compatibility_test.cc
   tests/editor_test.cc
   tests/environment_test.cc
   tests/every_tool_test.cc
@@ -138,6 +139,7 @@ if(MOENGINE_BUILD_TESTS)
       MOENGINE_CLIPS_DIRECTORY="${PROJECT_SOURCE_DIR}/engine/audio/tests/clips"
       MOENGINE_FONTS_DIRECTORY="${roboto_SOURCE_DIR}"
       MOENGINE_VERSION="${PROJECT_VERSION}"
+      MOENGINE_REFERENCE_DIRECTORY="${PROJECT_SOURCE_DIR}/docs/reference"
       MOENGINE_CMAKE="${CMAKE_COMMAND}"
       MOENGINE_TEMPLATES_DIRECTORY="${MOENGINE_TEMPLATES_DIRECTORY}"
   )
