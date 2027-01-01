@@ -176,7 +176,7 @@ From M6, the editor can fetch HDRIs by Poly Haven name through their public API 
 3. **Assemble** the prebuilt player for the platform, with name and version.
 4. **Pack** scenes and cooked assets into `game.mopak`, and everything into an archive.
 5. **Smoke test** when exporting for the current platform: run the result headless for 120 frames, draw one picture if there is a GPU, and require that no error is logged.
-6. **Replace** the last export. Until then, everything happens in a temporary directory, so a failed export leaves the last one alone. A directory that no export has made is never replaced.
+6. **Replace** the last export. Until then, everything happens in a temporary directory, so a failed export leaves the last one alone. The last one is only deleted when the new one is in its place. On Windows, virus scanners keep new programs open for a moment, so this waits for up to 10 seconds. A directory that no export has made is never replaced.
 
 | Platform | Output |
 |---|---|

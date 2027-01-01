@@ -68,6 +68,11 @@ struct ExportedGame {
 // the project, see ValidateProject.
 StatusOr<ExportedGame> ExportGame(const ExportOptions& options);
 
+// Moves the exported game `from` to `to`, in place of an earlier export. Keeps
+// that one if this fails, and never replaces anything else.
+Status ReplaceExport(const std::filesystem::path& from,
+                     const std::filesystem::path& to);
+
 struct ExportTest {
   bool passed = false;
   std::vector<std::string> errors;

@@ -2,9 +2,12 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 #include "game_export.h"
@@ -349,6 +352,52 @@ TEST_F(ExportCommandsTest, NeverDeletesOtherFiles) {
       HasSubstr("is not an exported game"));
   EXPECT_EQ(ReadRaw(other), "years of work");
 }
+
+TEST_F(ExportCommandsTest, KeepsTheLastExportIfTheNextCannotBeMoved) {
+  Open(fake_);
+  Run(fake_, "scene.save");
+  Run(fake_, "export.run", {{"platform", "linux-x64"}, {"test", false}});
+  const fs::path last = exported() / "linux-x64";
+  EXPECT_FALSE(ReplaceExport(directory_.path() / "gone", last).ok());
+  EXPECT_TRUE(fs::exists(last / "export.json"));
+  // Nothing else is left.
+  EXPECT_EQ(std::distance(fs::directory_iterator(exported()), {}), 1);
+}
+
+// As virus scanners do on Windows. Other systems do not mind.
+TEST_F(ExportCommandsTest, WaitsForProgramsThatReadTheLastExport) {
+  Open(fake_);
+  Run(fake_, "scene.save");
+  const Json parameters = {{"platform", "linux-x64"}, {"test", false}};
+  Run(fake_, "export.run", parameters);
+  const fs::path last = exported() / "linux-x64";
+  WriteRaw(last / "old.txt", "old");
+  std::ifstream reader(last / "export.json");
+  ASSERT_TRUE(reader.is_open());
+  const JobSystem::Handle scanner = jobs_.Submit([&reader] {
+    std::this_thread::sleep_for(std::chrono::seconds(3));
+    reader.close();
+  });
+  Run(fake_, "export.run", parameters);
+  jobs_.Wait(scanner);
+  EXPECT_TRUE(fs::exists(last / "export.json"));
+  EXPECT_FALSE(fs::exists(last / "old.txt"));
+  EXPECT_EQ(std::distance(fs::directory_iterator(exported()), {}), 1);
+}
+
+#ifdef _WIN32
+TEST_F(ExportCommandsTest, KeepsTheLastExportWhileItIsInUse) {
+  Open(fake_);
+  Run(fake_, "scene.save");
+  const Json parameters = {{"platform", "linux-x64"}, {"test", false}};
+  Run(fake_, "export.run", parameters);
+  const fs::path last = exported() / "linux-x64";
+  const std::ifstream reader(last / "export.json");
+  EXPECT_THAT(Fail(fake_, "export.run", parameters), HasSubstr("close it"));
+  EXPECT_TRUE(fs::exists(last / "export.json"));
+  EXPECT_TRUE(fs::exists(last / "My Game" / "game.mopak"));
+}
+#endif
 
 TEST_F(ExportCommandsTest, TellsWhatIsLeftOut) {
   Open(fake_);

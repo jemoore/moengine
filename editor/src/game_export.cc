@@ -1,6 +1,7 @@
 #include "game_export.h"
 
 #include <algorithm>
+#include <chrono>
 #include <format>
 #include <fstream>
 #include <iterator>
@@ -8,6 +9,7 @@
 #include <optional>
 #include <span>
 #include <system_error>
+#include <thread>
 #include <utility>
 
 #include "embedded/WindowsManifest.h"
@@ -57,6 +59,36 @@ Status Failed(std::string_view action, const fs::path& path,
                             error.message()));
 }
 
+// On Windows, nothing can be moved or deleted while a program has it open.
+// Virus scanners do that with new files, and with programs that have just run,
+// so this waits for them. `change` returns the error.
+template <typename Change>
+std::error_code WhenNotInUse(const Change& change) {
+#ifdef _WIN32
+  using Clock = std::chrono::steady_clock;
+  constexpr std::chrono::seconds kPatience(10);
+  const Clock::time_point begin = Clock::now();
+  while (true) {
+    const std::error_code error = change();
+    if (error != std::errc::permission_denied ||
+        Clock::now() - begin > kPatience) {
+      return error;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+#else
+  return change();
+#endif
+}
+
+std::error_code Move(const fs::path& from, const fs::path& to) {
+  return WhenNotInUse([&] {
+    std::error_code error;
+    fs::rename(from, to, error);
+    return error;
+  });
+}
+
 // A directory that is deleted in the end, unless it was moved away.
 class StagingDirectory {
  public:
@@ -70,18 +102,25 @@ class StagingDirectory {
     return std::unique_ptr<StagingDirectory>(new StagingDirectory(path));
   }
   ~StagingDirectory() {
-    std::error_code ignored;
-    fs::remove_all(path_, ignored);
+    if (keep_) return;
+    [[maybe_unused]] const std::error_code ignored = WhenNotInUse([&] {
+      std::error_code error;
+      fs::remove_all(path_, error);
+      return error;
+    });
   }
   StagingDirectory(const StagingDirectory&) = delete;
   StagingDirectory& operator=(const StagingDirectory&) = delete;
 
   const fs::path& path() const { return path_; }
+  // Does not delete it.
+  void Keep() { keep_ = true; }
 
  private:
   explicit StagingDirectory(fs::path path) : path_(std::move(path)) {}
 
   const fs::path path_;
+  bool keep_ = false;
 };
 
 // Reads a small JSON file that says what a directory is.
@@ -440,25 +479,6 @@ Status CheckSigning(const ExportOptions& options) {
   return OkStatus();
 }
 
-// Only deletes what an export has made.
-Status ReplaceExport(const fs::path& from, const fs::path& to) {
-  std::error_code error;
-  if (fs::exists(to, error)) {
-    const bool is_empty =
-        fs::is_directory(to, error) && fs::is_empty(to, error);
-    if (!is_empty && !ReadMarker(to, kExportFile, kExportFormat).ok()) {
-      return Status(StatusCode::kAlreadyExists,
-                    std::format("\"{}\" exists, but is not an exported game",
-                                Utf8FromPath(to)));
-    }
-    fs::remove_all(to, error);
-    if (error) return Failed("replace", to, error);
-  }
-  fs::rename(from, to, error);
-  if (error) return Failed("create", to, error);
-  return OkStatus();
-}
-
 // Messages of the player that are at least warnings.
 void ReadLog(const fs::path& path, ExportTest& test) {
   constexpr size_t kMaxMessages = 20;
@@ -600,6 +620,44 @@ StatusOr<ExportedGame> ExportGame(const ExportOptions& options) {
   game.asset_count = files.assets.size();
   game.left_out = files.left_out;
   return game;
+}
+
+Status ReplaceExport(const fs::path& from, const fs::path& to) {
+  std::error_code ignored;
+  if (!fs::exists(to, ignored)) {
+    const std::error_code error = Move(from, to);
+    return error ? Failed("create", to, error) : OkStatus();
+  }
+  const bool is_empty =
+      fs::is_directory(to, ignored) && fs::is_empty(to, ignored);
+  if (!is_empty && !ReadMarker(to, kExportFile, kExportFormat).ok()) {
+    return Status(StatusCode::kAlreadyExists,
+                  std::format("\"{}\" exists, but is not an exported game",
+                              Utf8FromPath(to)));
+  }
+  // The old one is only deleted when the new one is in its place.
+  MO_ASSIGN_OR_RETURN(const std::unique_ptr<StagingDirectory> temporary,
+                      StagingDirectory::Create(to.parent_path()));
+  const fs::path old = temporary->path() / "old";
+  if (const std::error_code error = Move(to, old)) {
+    return Status(
+        StatusCode::kUnavailable,
+        std::format("cannot replace \"{}\": {} If the exported game is "
+                    "running, close it.",
+                    Utf8FromPath(to), error.message()));
+  }
+  if (const std::error_code error = Move(from, to)) {
+    if (const std::error_code stuck = Move(old, to)) {
+      temporary->Keep();
+      return Status(
+          StatusCode::kUnavailable,
+          std::format("cannot create \"{}\": {} The last export is now "
+                      "in \"{}\"",
+                      Utf8FromPath(to), stuck.message(), Utf8FromPath(old)));
+    }
+    return Failed("replace", to, error);
+  }
+  return OkStatus();
 }
 
 StatusOr<ExportTest> TestExportedGame(const fs::path& directory, int frames,
