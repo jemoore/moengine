@@ -1,0 +1,66 @@
+name: Nightly
+
+# What takes too long for every pull request: a longer search for inputs that
+# crash a parser, and an hour of work in the editor while watching its memory.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LINUX_PACKAGES: >-
+    ninja-build xorg-dev libwayland-dev libxkbcommon-dev mesa-vulkan-drivers
+    libvulkan1 vulkan-validationlayers xvfb
+
+jobs:
+  fuzz:
+    name: Fuzz
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      MOENGINE_REQUIRE_GPU: 1
+      MOENGINE_FUZZ_ITERATIONS: 300000
+      # Another search each night. To repeat one, set the same number.
+      MOENGINE_FUZZ_SEED: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y $LINUX_PACKAGES
+      - run: cmake --preset asan && cmake --build --preset asan
+      # Not with CTest, which ends tests after ten minutes.
+      - run: |
+          failed=0
+          for program in $(find build/asan -name 'moengine_*_tests' -type f); do
+            $program --gtest_filter='*Fuzz*:*Survives*' || failed=1
+          done
+          exit $failed
+
+  soak:
+    name: Soak ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y $LINUX_PACKAGES
+      - if: runner.os == 'macOS'
+        run: command -v ninja || brew install ninja
+      - if: runner.os == 'Windows'
+        run: python tools/install_software_vulkan.py "$env:RUNNER_TEMP/vulkan"
+      - if: runner.os != 'Windows'
+        run: cmake --preset release && cmake --build --preset release
+      - if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          cmake --preset release && cmake --build --preset release
+      - shell: bash
+        run: |
+          python="${{ runner.os == 'Windows' && 'python' || 'python3' }}"
+          $python tools/soak.py --minutes 60 --no-window

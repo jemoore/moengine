@@ -4,7 +4,6 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
-#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <memory>
@@ -13,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "fuzz.h"
 #include "image_files.h"
 #include "moengine/assets/binary.h"
 #include "moengine/assets/material.h"
@@ -528,11 +528,8 @@ TEST_F(GltfImporterTest, GivesTheSameResultThroughThePipeline) {
   EXPECT_EQ(pipeline.Find(mesh)->type, AssetType::kMesh);
 }
 
-// Set MOENGINE_FUZZ_ITERATIONS for a longer search, best with the asan preset.
 TEST_F(GltfImporterTest, SurvivesDamagedFiles) {
-  const char* const value = std::getenv("MOENGINE_FUZZ_ITERATIONS");
-  const int iterations =
-      value ? static_cast<int>(std::strtol(value, nullptr, 10)) : 3'000;
+  const int iterations = FuzzIterations(3'000);
   GltfBuilder original;
   original.AddQuadMesh();
   const size_t view = original.AddView(MakePng(2, 2, 3, "abcdefghijkl"));
@@ -546,7 +543,7 @@ TEST_F(GltfImporterTest, SurvivesDamagedFiles) {
       {{"translation", {1, 2, 3}}, {"children", {0}}});
   original.json["scenes"][0]["nodes"] = {1};
 
-  std::mt19937 random(4);
+  std::mt19937 random(FuzzSeed(4));
   const auto interesting = [&]() -> Json {
     const std::vector<Json> values = {0,
                                       1,

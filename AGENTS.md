@@ -38,6 +38,7 @@ build/debug/apps/editor/moengine-editor --project tests/projects/feature_showcas
 build/debug/apps/editor/moengine-editor --mcp-attach   # let an agent join that window
 build/debug/apps/editor/moengine-editor export --project tests/projects/feature_showcase --out build/export
 build/debug/apps/editor/moengine-editor --help   # run commands, or serve an agent
+python3 tools/soak.py                # one hour of work, watching memory; needs release
 python3 tools/graphics_probe.py      # full GPU check; opens a window, 10 minutes
 ```
 

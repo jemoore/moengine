@@ -1,19 +1,16 @@
 // Feeds damaged scene files to the parser.
-//
-// Runs a fixed sequence, so that failures can be repeated. Set
-// MOENGINE_FUZZ_ITERATIONS for a longer search, best with the asan preset.
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cstddef>
-#include <cstdlib>
 #include <iostream>
 #include <map>
 #include <random>
 #include <string>
 #include <vector>
 
+#include "fuzz.h"
 #include "moengine/core/json.h"
 #include "moengine/scene/prefab.h"
 #include "moengine/scene/scene_file.h"
@@ -21,11 +18,6 @@
 
 namespace moengine {
 namespace {
-
-int Iterations() {
-  const char* const value = std::getenv("MOENGINE_FUZZ_ITERATIONS");
-  return value ? static_cast<int>(std::strtol(value, nullptr, 10)) : 20'000;
-}
 
 class Mutator {
  public:
@@ -184,7 +176,7 @@ class SceneFileFuzzTest : public testing::Test {
   }
 
   ComponentRegistry components_;
-  std::mt19937 random_{1};
+  std::mt19937 random_{FuzzSeed(1)};
   Mutator mutator_{random_};
   int accepted_ = 0;
 };
@@ -202,7 +194,7 @@ TEST_F(SceneFileFuzzTest, SurvivesDamagedFiles) {
   scene.SetUnknown(a, {{"Warp", {.version = 3, .data = {{"speed", 9}}}}});
   const std::string original = *WriteScene(scene);
 
-  const int iterations = Iterations();
+  const int iterations = FuzzIterations(20'000);
   for (int i = 0; i < iterations && !HasFatalFailure(); ++i) {
     Check(Damage(original, i), nullptr);
   }
@@ -253,7 +245,7 @@ TEST_F(SceneFileFuzzTest, SurvivesDamagedPrefabs) {
   const std::string original = *WriteScene(scene);
 
   const std::map<AssetId, std::string> intact = files;
-  const int iterations = Iterations() / 4;
+  const int iterations = FuzzIterations(20'000) / 4;
   for (int i = 0; i < iterations && !HasFatalFailure(); ++i) {
     files = intact;
     prefabs.Clear();

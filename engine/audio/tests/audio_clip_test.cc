@@ -1,10 +1,13 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
+#include <random>
 #include <string>
 
 #include "clips.h"
+#include "fuzz.h"
 #include "moengine/audio/audio_info.h"
 #include "moengine/core/file_system.h"
 #include "moengine/core/job_system.h"
@@ -87,6 +90,35 @@ TEST(CheckAudioFileTest, SurvivesDamagedFiles) {
       // The start, where the headers are, and places all over the file.
       const size_t at = i < 100 ? i : i * 7919 % file.size();
       damaged[at] = static_cast<char>(damaged[at] ^ (i % 2 == 0 ? 0xff : 0x10));
+      (void)CheckAudioFile(damaged);
+    }
+  }
+}
+
+// Otherwise a small file could need gigabytes and several seconds.
+TEST(CheckAudioFileTest, IgnoresHowMuchTextAnOggFileClaims) {
+  std::string file = ReadClip("tone.ogg");
+  const size_t comments = file.find("\x03vorbis");
+  ASSERT_NE(comments, std::string::npos);
+  file.replace(comments + 7, 4, "\xfe\xff\xff\x7f");
+  EXPECT_EQ(CheckAudioFile(file).status(), OkStatus());
+}
+
+TEST(CheckAudioFileTest, SurvivesRandomDamage) {
+  std::mt19937 random(FuzzSeed(6));
+  const int iterations = FuzzIterations(400);
+  for (const char* const name :
+       {"tone.wav", "tone.flac", "tone.mp3", "tone.ogg"}) {
+    const std::string file = ReadClip(name);
+    for (int i = 0; i < iterations / 4; ++i) {
+      std::string damaged = file;
+      for (size_t k = random() % 8 + 1; k > 0; --k) {
+        // Half of them where the headers are.
+        const size_t range = random() % 2 == 0
+                                 ? file.size()
+                                 : std::min<size_t>(file.size(), 200);
+        damaged[random() % range] = static_cast<char>(random() % 256);
+      }
       (void)CheckAudioFile(damaged);
     }
   }

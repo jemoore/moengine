@@ -4,7 +4,7 @@
 
 - A feature is finished when it has tests, documentation from the registry, and a place in the showcase project.
 - Tests are deterministic: fixed steps, seeded random numbers, no sleeping, no network.
-- Fuzz tests run a short, fixed sequence with all others. `MOENGINE_FUZZ_ITERATIONS=1000000` searches for longer. The `coverage` preset runs fewer, because counting makes them slow, and only the other presets are meant to find crashes.
+- Fuzz tests run a short, fixed sequence with all others. `MOENGINE_FUZZ_ITERATIONS=1000000` searches for longer, and each `MOENGINE_FUZZ_SEED` searches elsewhere. The `coverage` preset runs fewer, because counting makes them slow, and only the other presets are meant to find crashes.
 - A flaky test is a bug. It is fixed or removed, not retried.
 - Every bug fix comes with a test that fails without it.
 
@@ -20,7 +20,7 @@ All use GoogleTest and run through CTest.
 | Editor | Every command: success, invalid input, undo, redo | Some |
 | UI | Main editor workflows driven through ImGui's input queue: gizmo drag, inspector edit, play and stop | Yes |
 | Export | Export, launch, step, exit cleanly | Yes |
-| Fuzz | Scene JSON, cooked formats, packages, glTF import, JSON-RPC messages | No |
+| Fuzz | Scenes and prefabs, cooked formats and packages with right checksums, glTF import, PNG, JPEG and HDR images, sounds, JSON-RPC messages | No |
 | Performance | Benchmark scenes against the budgets in 02 §10 | Yes |
 
 **Sample models.** 25 models from the Khronos glTF samples are in `editor/tests/gltf_samples/`. A text file for each describes the expected import: hierarchy, components, materials, and for meshes triangles, area, bounds and average vertex data. When they were added, a separate program that reads the files on its own confirmed the values. Golden images of the models are in `engine/renderer/tests/golden/gltf/`. Many of these models show whether they are drawn correctly, for example with a check mark next to a sample.
@@ -69,7 +69,7 @@ GitHub Actions, on every pull request:
 | Export of the showcase, run by the editor | All |
 | Export templates, and games exported with them on machines without development tools (`.github/workflows/exports.yml`) | Ubuntu 22.04 and 24.04, Debian 12, Fedora, Windows Server Core, macOS |
 
-Nightly: long fuzzing runs, a one-hour soak test watching memory, performance benchmarks.
+Every night (`.github/workflows/nightly.yml`): longer fuzzing with another sequence each time, and `tools/soak.py`, which works in the editor and runs an exported game for an hour on each platform. It fails if the memory of one of them still grows, or if anything reports an error. Performance cannot be measured there, so the benchmark is part of each release ([release.md](../release.md)).
 
 Checked at M1: lavapipe supports every feature we require so far, and GitHub's hosted macOS runners give MoltenVK a usable Metal device. `tools/install_software_vulkan.py` installs lavapipe on the Windows runners. Software rendering can't measure performance, so benchmarks need real hardware.
 

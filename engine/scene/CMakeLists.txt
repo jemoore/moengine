@@ -20,3 +20,8 @@ moengine_add_module(
 # Store components without fields like all others, so that generic code need not
 # treat them differently. Every user of EnTT must see the same setting.
 target_compile_definitions(moengine_scene PUBLIC ENTT_NO_ETO)
+
+if(MOENGINE_BUILD_TESTS)
+  target_include_directories(moengine_scene_tests
+                             PRIVATE "${PROJECT_SOURCE_DIR}/engine/core/tests")
+endif()

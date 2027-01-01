@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "fuzz.h"
 #include "moengine/core/file_system.h"
 #include "moengine/core/json.h"
 #include "moengine/core/status.h"
@@ -331,8 +332,9 @@ TEST_F(McpServerTest, SurvivesDamagedMessages) {
           .dump(),
       R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":)"
       R"({"protocolVersion":"2025-11-25","clientInfo":{"name":"a"}}})"};
-  std::mt19937 random(1);
-  for (int i = 0; i < 20'000; ++i) {
+  const int iterations = FuzzIterations(20'000);
+  std::mt19937 random(FuzzSeed(1));
+  for (int i = 0; i < iterations; ++i) {
     std::string message = messages[random() % messages.size()];
     for (uint32_t k = random() % 4; k-- > 0;) {
       message[random() % message.size()] = static_cast<char>(random() % 256);
