@@ -1,0 +1,1924 @@
+# What games and agents rely on. See compatibility.md.
+command asset.delete
+command asset.delete.asset is required
+command asset.delete.asset: string
+command asset.delete.force is false if left out
+command asset.delete.force: boolean
+command asset.get
+command asset.get.asset is required
+command asset.get.asset: string
+command asset.import
+command asset.import.from is required
+command asset.import.from: string
+command asset.import.overwrite is false if left out
+command asset.import.overwrite: boolean
+command asset.import.path is required
+command asset.import.path: string
+command asset.import.settings is {} if left out
+command asset.import.settings: table
+command asset.list
+command asset.list.limit is 200 if left out
+command asset.list.limit is from 1 to 1000
+command asset.list.limit: integer
+command asset.list.offset is 0 if left out
+command asset.list.offset is from 0 to 1e+06
+command asset.list.offset: integer
+command asset.list.path is "" if left out
+command asset.list.path: string
+command asset.list.type can be "audio"
+command asset.list.type can be "environment"
+command asset.list.type can be "font"
+command asset.list.type can be "material"
+command asset.list.type can be "mesh"
+command asset.list.type can be "prefab"
+command asset.list.type can be "scene"
+command asset.list.type can be "script"
+command asset.list.type can be "texture"
+command asset.list.type is null if left out
+command asset.list.type: optional one of
+command asset.move
+command asset.move.asset is required
+command asset.move.asset: string
+command asset.move.path is required
+command asset.move.path: string
+command asset.restore
+command asset.restore.trash_id is required
+command asset.restore.trash_id: string
+command asset.set_import_settings
+command asset.set_import_settings.asset is required
+command asset.set_import_settings.asset: string
+command asset.set_import_settings.settings is required
+command asset.set_import_settings.settings: table
+command component.add
+command component.add.component is required
+command component.add.component: string
+command component.add.entity is required
+command component.add.entity: entity
+command component.add.expected_revision is null if left out
+command component.add.expected_revision: optional integer
+command component.add.fields is {} if left out
+command component.add.fields: table
+command component.remove
+command component.remove.component is required
+command component.remove.component: string
+command component.remove.entity is required
+command component.remove.entity: entity
+command component.remove.expected_revision is null if left out
+command component.remove.expected_revision: optional integer
+command component.set
+command component.set.component is required
+command component.set.component: string
+command component.set.entity is required
+command component.set.entity: entity
+command component.set.expected_revision is null if left out
+command component.set.expected_revision: optional integer
+command component.set.fields is {} if left out
+command component.set.fields: table
+command docs.read
+command docs.read.section is required
+command docs.read.section: string
+command docs.search
+command docs.search.limit is 10 if left out
+command docs.search.limit is from 1 to 100
+command docs.search.limit: integer
+command docs.search.query is required
+command docs.search.query: string
+command edit.batch
+command edit.batch.commands is required
+command edit.batch.commands: list of struct BatchCommand
+command edit.history
+command edit.history.limit is 20 if left out
+command edit.history.limit is from 1 to 1000
+command edit.history.limit: integer
+command edit.redo
+command edit.undo
+command engine.describe
+command engine.describe.components is [] if left out
+command engine.describe.components: list of string
+command entity.create
+command entity.create.components is {} if left out
+command entity.create.components: table
+command entity.create.id is null if left out
+command entity.create.id: entity
+command entity.create.index is from 0 to 1e+06
+command entity.create.index is null if left out
+command entity.create.index: optional integer
+command entity.create.name is "Entity" if left out
+command entity.create.name: string
+command entity.create.parent is null if left out
+command entity.create.parent: entity
+command entity.create.tags is [] if left out
+command entity.create.tags: list of string
+command entity.delete
+command entity.delete.entity is required
+command entity.delete.entity: entity
+command entity.duplicate
+command entity.duplicate.entity is required
+command entity.duplicate.entity: entity
+command entity.duplicate.name is null if left out
+command entity.duplicate.name: optional string
+command entity.get
+command entity.get.entity is required
+command entity.get.entity: entity
+command entity.reparent
+command entity.reparent.entity is required
+command entity.reparent.entity: entity
+command entity.reparent.index is from 0 to 1e+06
+command entity.reparent.index is null if left out
+command entity.reparent.index: optional integer
+command entity.reparent.keep_world_transform is true if left out
+command entity.reparent.keep_world_transform: boolean
+command entity.reparent.parent is null if left out
+command entity.reparent.parent: entity
+command entity.update
+command entity.update.components is {} if left out
+command entity.update.components: table
+command entity.update.entity is required
+command entity.update.entity: entity
+command entity.update.expected_revision is null if left out
+command entity.update.expected_revision: optional integer
+command entity.update.name is null if left out
+command entity.update.name: optional string
+command entity.update.remove_components is [] if left out
+command entity.update.remove_components: list of string
+command entity.update.tags is null if left out
+command entity.update.tags: optional list of string
+command environment.fetch_polyhaven
+command environment.fetch_polyhaven.name is required
+command environment.fetch_polyhaven.name: string
+command environment.fetch_polyhaven.overwrite is false if left out
+command environment.fetch_polyhaven.overwrite: boolean
+command environment.fetch_polyhaven.path is "" if left out
+command environment.fetch_polyhaven.path: string
+command environment.fetch_polyhaven.resolution can be "1k"
+command environment.fetch_polyhaven.resolution can be "2k"
+command environment.fetch_polyhaven.resolution can be "4k"
+command environment.fetch_polyhaven.resolution can be "8k"
+command environment.fetch_polyhaven.resolution is "2k" if left out
+command environment.fetch_polyhaven.resolution: one of
+command export.platforms
+command export.run
+command export.run.certificate is "" if left out
+command export.run.certificate: string
+command export.run.directory is "export" if left out
+command export.run.directory: string
+command export.run.notary_profile is "" if left out
+command export.run.notary_profile: string
+command export.run.platform is "" if left out
+command export.run.platform: string
+command export.run.test is true if left out
+command export.run.test: boolean
+command export.smoke_test
+command export.smoke_test.directory is "export" if left out
+command export.smoke_test.directory: string
+command export.smoke_test.frames is 120 if left out
+command export.smoke_test.frames is from 1 to 36000
+command export.smoke_test.frames: integer
+command input.move_mouse
+command input.move_mouse.delta is [0,0] if left out
+command input.move_mouse.delta: Vec2
+command input.move_mouse.position is null if left out
+command input.move_mouse.position: optional Vec2
+command input.move_mouse.scroll is [0,0] if left out
+command input.move_mouse.scroll: Vec2
+command input.press
+command input.press.name is required
+command input.press.name: string
+command input.release
+command input.release.name is required
+command input.release.name: string
+command input.sequence
+command input.sequence.steps is required
+command input.sequence.steps: list of struct InputStep
+command input.set_axis
+command input.set_axis.axis is required
+command input.set_axis.axis: string
+command input.set_axis.value is 0 if left out
+command input.set_axis.value is from -1 to 1
+command input.set_axis.value: number
+command log.read
+command log.read.after is 0 if left out
+command log.read.after: integer
+command log.read.category is "" if left out
+command log.read.category: string
+command log.read.limit is 100 if left out
+command log.read.limit is from 1 to 1000
+command log.read.limit: integer
+command log.read.min_level can be "debug"
+command log.read.min_level can be "error"
+command log.read.min_level can be "info"
+command log.read.min_level can be "warning"
+command log.read.min_level is "info" if left out
+command log.read.min_level: one of
+command material.create
+command material.create.material: struct Material
+command material.create.overwrite is false if left out
+command material.create.overwrite: boolean
+command material.create.path is required
+command material.create.path: string
+command material.set
+command material.set.asset is required
+command material.set.asset: string
+command material.set.fields is required
+command material.set.fields: table
+command mesh.create
+command mesh.create.overwrite is false if left out
+command mesh.create.overwrite: boolean
+command mesh.create.path is required
+command mesh.create.path: string
+command mesh.create.shape: struct Shape
+command mesh.set
+command mesh.set.asset is required
+command mesh.set.asset: string
+command mesh.set.fields is required
+command mesh.set.fields: table
+command play.entity
+command play.entity.entity is required
+command play.entity.entity: entity
+command play.eval
+command play.eval.code is required
+command play.eval.code: string
+command play.query
+command play.query.component is "" if left out
+command play.query.component: string
+command play.query.limit is 200 if left out
+command play.query.limit is from 1 to 1000
+command play.query.limit: integer
+command play.query.name is "" if left out
+command play.query.name: string
+command play.query.offset is 0 if left out
+command play.query.offset is from 0 to 1e+06
+command play.query.offset: integer
+command play.query.tag is "" if left out
+command play.query.tag: string
+command play.set_real_time
+command play.set_real_time.real_time is true if left out
+command play.set_real_time.real_time: boolean
+command play.start
+command play.start.height is 720 if left out
+command play.start.height is from 16 to 4096
+command play.start.height: integer
+command play.start.real_time is false if left out
+command play.start.real_time: boolean
+command play.start.scene is "" if left out
+command play.start.scene: string
+command play.start.seed is 0 if left out
+command play.start.seed is from 0 to 1e+09
+command play.start.seed: integer
+command play.start.width is 1280 if left out
+command play.start.width is from 16 to 4096
+command play.start.width: integer
+command play.state
+command play.step
+command play.step.frames is 1 if left out
+command play.step.frames is from 1 to 3600
+command play.step.frames: integer
+command play.stop
+command prefab.apply_overrides
+command prefab.apply_overrides.entity is required
+command prefab.apply_overrides.entity: entity
+command prefab.create
+command prefab.create.entity is required
+command prefab.create.entity: entity
+command prefab.create.path is required
+command prefab.create.path: string
+command prefab.instantiate
+command prefab.instantiate.components is {} if left out
+command prefab.instantiate.components: table
+command prefab.instantiate.id is null if left out
+command prefab.instantiate.id: entity
+command prefab.instantiate.index is from 0 to 1e+06
+command prefab.instantiate.index is null if left out
+command prefab.instantiate.index: optional integer
+command prefab.instantiate.name is null if left out
+command prefab.instantiate.name: optional string
+command prefab.instantiate.parent is null if left out
+command prefab.instantiate.parent: entity
+command prefab.instantiate.prefab is required
+command prefab.instantiate.prefab: string
+command prefab.revert_overrides
+command prefab.revert_overrides.entity is required
+command prefab.revert_overrides.entity: entity
+command prefab.unpack
+command prefab.unpack.entity is required
+command prefab.unpack.entity: entity
+command profile.read
+command project.create
+command project.create.directory is required
+command project.create.directory: string
+command project.create.discard_changes is false if left out
+command project.create.discard_changes: boolean
+command project.create.name is required
+command project.create.name: string
+command project.get_settings
+command project.open
+command project.open.directory is required
+command project.open.directory: string
+command project.open.discard_changes is false if left out
+command project.open.discard_changes: boolean
+command project.set_settings
+command project.set_settings.settings is required
+command project.set_settings.settings: table
+command project.validate
+command scene.create
+command scene.create.discard_changes is false if left out
+command scene.create.discard_changes: boolean
+command scene.create.path is required
+command scene.create.path: string
+command scene.delete_copy
+command scene.delete_copy.copy is required
+command scene.delete_copy.copy: string
+command scene.open
+command scene.open.discard_changes is false if left out
+command scene.open.discard_changes: boolean
+command scene.open.path is required
+command scene.open.path: string
+command scene.query
+command scene.query.component is "" if left out
+command scene.query.component: string
+command scene.query.limit is 200 if left out
+command scene.query.limit is from 1 to 1000
+command scene.query.limit: integer
+command scene.query.name is "" if left out
+command scene.query.name: string
+command scene.query.offset is 0 if left out
+command scene.query.offset is from 0 to 1e+06
+command scene.query.offset: integer
+command scene.query.tag is "" if left out
+command scene.query.tag: string
+command scene.restore
+command scene.restore.copy is required
+command scene.restore.copy: string
+command scene.restore.discard_changes is false if left out
+command scene.restore.discard_changes: boolean
+command scene.save
+command scene.save.overwrite is false if left out
+command scene.save.overwrite: boolean
+command scene.save.path is "" if left out
+command scene.save.path: string
+command scene.state
+command scene.tree
+command scene.tree.limit is 200 if left out
+command scene.tree.limit is from 1 to 1000
+command scene.tree.limit: integer
+command scene.tree.max_depth is from 0 to 1e+06
+command scene.tree.max_depth is null if left out
+command scene.tree.max_depth: optional integer
+command scene.tree.offset is 0 if left out
+command scene.tree.offset is from 0 to 1e+06
+command scene.tree.offset: integer
+command scene.tree.root is null if left out
+command scene.tree.root: entity
+command script.check
+command script.check.path is required
+command script.check.path: string
+command script.check.text is required
+command script.check.text: string
+command script.read
+command script.read.path is required
+command script.read.path: string
+command script.write
+command script.write.path is required
+command script.write.path: string
+command script.write.text is required
+command script.write.text: string
+command sound.create
+command sound.create.overwrite is false if left out
+command sound.create.overwrite: boolean
+command sound.create.path is required
+command sound.create.path: string
+command sound.create.sound: struct Sound
+command sound.set
+command sound.set.asset is required
+command sound.set.asset: string
+command sound.set.fields is required
+command sound.set.fields: table
+command test.run
+command test.run.file is "" if left out
+command test.run.file: string
+command test.run.test is "" if left out
+command test.run.test: string
+command view.screenshot
+command view.screenshot.camera is null if left out
+command view.screenshot.camera: optional struct ViewCamera
+command view.screenshot.height is from 16 to 4096
+command view.screenshot.height is null if left out
+command view.screenshot.height: optional integer
+command view.screenshot.list_entities is false if left out
+command view.screenshot.list_entities: boolean
+command view.screenshot.source can be "auto"
+command view.screenshot.source can be "edited"
+command view.screenshot.source can be "game"
+command view.screenshot.source is "auto" if left out
+command view.screenshot.source: one of
+command view.screenshot.width is from 16 to 4096
+command view.screenshot.width is null if left out
+command view.screenshot.width: optional integer
+component AudioListener
+component AudioSource
+component AudioSource.bus can be "master"
+component AudioSource.bus can be "music"
+component AudioSource.bus can be "sfx"
+component AudioSource.bus is "sfx" if left out
+component AudioSource.bus: one of
+component AudioSource.clip is null if left out
+component AudioSource.clip: asset
+component AudioSource.loop is false if left out
+component AudioSource.loop: boolean
+component AudioSource.max_distance is 50 if left out
+component AudioSource.max_distance is from 0 to 10000
+component AudioSource.max_distance: number
+component AudioSource.min_distance is 1 if left out
+component AudioSource.min_distance is from 0 to 10000
+component AudioSource.min_distance: number
+component AudioSource.pitch is 1 if left out
+component AudioSource.pitch is from 0.1 to 10
+component AudioSource.pitch: number
+component AudioSource.play_on_start is true if left out
+component AudioSource.play_on_start: boolean
+component AudioSource.spatial is true if left out
+component AudioSource.spatial: boolean
+component AudioSource.volume is 1 if left out
+component AudioSource.volume is from 0 to 10
+component AudioSource.volume: number
+component BoxCollider
+component BoxCollider.friction is 0.5 if left out
+component BoxCollider.friction is from 0 to 100
+component BoxCollider.friction: number
+component BoxCollider.is_trigger is false if left out
+component BoxCollider.is_trigger: boolean
+component BoxCollider.layer is "default" if left out
+component BoxCollider.layer: string
+component BoxCollider.offset is [0,0,0] if left out
+component BoxCollider.offset: Vec3
+component BoxCollider.restitution is 0 if left out
+component BoxCollider.restitution is from 0 to 1
+component BoxCollider.restitution: number
+component BoxCollider.size is [1,1,1] if left out
+component BoxCollider.size is from 0.001 to 10000
+component BoxCollider.size: Vec3
+component Camera
+component Camera.exposure is 0 if left out
+component Camera.exposure is from -32 to 32
+component Camera.exposure: number
+component Camera.fov is 1.0472 if left out
+component Camera.fov is from 0.01 to 3.1
+component Camera.fov: number
+component Camera.near is 0.1 if left out
+component Camera.near is from 0.001 to 1000
+component Camera.near: number
+component Camera.ortho_size is 5 if left out
+component Camera.ortho_size is from 0.001 to 1e+06
+component Camera.ortho_size: number
+component Camera.priority is 0 if left out
+component Camera.priority: integer
+component Camera.projection can be "orthographic"
+component Camera.projection can be "perspective"
+component Camera.projection is "perspective" if left out
+component Camera.projection: one of
+component Camera.tonemapper can be "aces"
+component Camera.tonemapper can be "neutral"
+component Camera.tonemapper can be "none"
+component Camera.tonemapper is "neutral" if left out
+component Camera.tonemapper: one of
+component CapsuleCollider
+component CapsuleCollider.friction is 0.5 if left out
+component CapsuleCollider.friction is from 0 to 100
+component CapsuleCollider.friction: number
+component CapsuleCollider.height is 2 if left out
+component CapsuleCollider.height is from 0.001 to 10000
+component CapsuleCollider.height: number
+component CapsuleCollider.is_trigger is false if left out
+component CapsuleCollider.is_trigger: boolean
+component CapsuleCollider.layer is "default" if left out
+component CapsuleCollider.layer: string
+component CapsuleCollider.offset is [0,0,0] if left out
+component CapsuleCollider.offset: Vec3
+component CapsuleCollider.radius is 0.5 if left out
+component CapsuleCollider.radius is from 0.001 to 10000
+component CapsuleCollider.radius: number
+component CapsuleCollider.restitution is 0 if left out
+component CapsuleCollider.restitution is from 0 to 1
+component CapsuleCollider.restitution: number
+component CharacterController
+component CharacterController.height is 1.8 if left out
+component CharacterController.height is from 0.001 to 10000
+component CharacterController.height: number
+component CharacterController.layer is "default" if left out
+component CharacterController.layer: string
+component CharacterController.max_slope is 0.8727 if left out
+component CharacterController.max_slope is from 0 to 1.5707
+component CharacterController.max_slope: number
+component CharacterController.offset is [0,0,0] if left out
+component CharacterController.offset: Vec3
+component CharacterController.push_force is 500 if left out
+component CharacterController.push_force is from 0 to 1e+06
+component CharacterController.push_force: number
+component CharacterController.radius is 0.3 if left out
+component CharacterController.radius is from 0.001 to 10000
+component CharacterController.radius: number
+component CharacterController.step_height is 0.3 if left out
+component CharacterController.step_height is from 0 to 100
+component CharacterController.step_height: number
+component DirectionalLight
+component DirectionalLight.angular_size is 0.0093 if left out
+component DirectionalLight.angular_size is from 0 to 1
+component DirectionalLight.angular_size: number
+component DirectionalLight.cast_shadows is true if left out
+component DirectionalLight.cast_shadows: boolean
+component DirectionalLight.color is [1,1,1] if left out
+component DirectionalLight.color is from 0 to 1
+component DirectionalLight.color: Vec3
+component DirectionalLight.intensity is 3 if left out
+component DirectionalLight.intensity is from 0 to 1e+09
+component DirectionalLight.intensity: number
+component DirectionalLight.shadow_bias is 2 if left out
+component DirectionalLight.shadow_bias is from 0 to 10
+component DirectionalLight.shadow_bias: number
+component DirectionalLight.shadow_distance is 100 if left out
+component DirectionalLight.shadow_distance is from 1 to 10000
+component DirectionalLight.shadow_distance: number
+component Environment
+component Environment.hdri is null if left out
+component Environment.hdri: asset
+component Environment.intensity is 1 if left out
+component Environment.intensity is from 0 to 1e+06
+component Environment.intensity: number
+component Environment.occlusion is true if left out
+component Environment.occlusion: boolean
+component Environment.occlusion_full_resolution is false if left out
+component Environment.occlusion_full_resolution: boolean
+component Environment.occlusion_radius is 0.5 if left out
+component Environment.occlusion_radius is from 0 to 100
+component Environment.occlusion_radius: number
+component Environment.occlusion_strength is 1 if left out
+component Environment.occlusion_strength is from 0 to 1
+component Environment.occlusion_strength: number
+component Environment.rotation is 0 if left out
+component Environment.rotation: number
+component Environment.sky_visible is true if left out
+component Environment.sky_visible: boolean
+component MeshCollider
+component MeshCollider.convex is false if left out
+component MeshCollider.convex: boolean
+component MeshCollider.friction is 0.5 if left out
+component MeshCollider.friction is from 0 to 100
+component MeshCollider.friction: number
+component MeshCollider.is_trigger is false if left out
+component MeshCollider.is_trigger: boolean
+component MeshCollider.layer is "default" if left out
+component MeshCollider.layer: string
+component MeshCollider.mesh is null if left out
+component MeshCollider.mesh: asset
+component MeshCollider.offset is [0,0,0] if left out
+component MeshCollider.offset: Vec3
+component MeshCollider.restitution is 0 if left out
+component MeshCollider.restitution is from 0 to 1
+component MeshCollider.restitution: number
+component MeshRenderer
+component MeshRenderer.cast_shadows is true if left out
+component MeshRenderer.cast_shadows: boolean
+component MeshRenderer.materials is [] if left out
+component MeshRenderer.materials: list of asset
+component MeshRenderer.mesh is null if left out
+component MeshRenderer.mesh: asset
+component MeshRenderer.overrides is [] if left out
+component MeshRenderer.overrides: list of struct MaterialOverride
+component MeshRenderer.receive_shadows is true if left out
+component MeshRenderer.receive_shadows: boolean
+component MeshRenderer.visible is true if left out
+component MeshRenderer.visible: boolean
+component Name
+component Name.name is "" if left out
+component Name.name: string
+component Name.tags is [] if left out
+component Name.tags: list of string
+component PointLight
+component PointLight.cast_shadows is false if left out
+component PointLight.cast_shadows: boolean
+component PointLight.color is [1,1,1] if left out
+component PointLight.color is from 0 to 1
+component PointLight.color: Vec3
+component PointLight.intensity is 10 if left out
+component PointLight.intensity is from 0 to 1e+09
+component PointLight.intensity: number
+component PointLight.range is 10 if left out
+component PointLight.range is from 0.001 to 1e+06
+component PointLight.range: number
+component PointLight.shadow_bias is 2 if left out
+component PointLight.shadow_bias is from 0 to 10
+component PointLight.shadow_bias: number
+component RigidBody
+component RigidBody.angular_damping is 0.05 if left out
+component RigidBody.angular_damping is from 0 to 100
+component RigidBody.angular_damping: number
+component RigidBody.continuous is false if left out
+component RigidBody.continuous: boolean
+component RigidBody.gravity_scale is 1 if left out
+component RigidBody.gravity_scale is from -100 to 100
+component RigidBody.gravity_scale: number
+component RigidBody.linear_damping is 0.05 if left out
+component RigidBody.linear_damping is from 0 to 100
+component RigidBody.linear_damping: number
+component RigidBody.lock_position: struct AxisLocks
+component RigidBody.lock_rotation: struct AxisLocks
+component RigidBody.mass is 1 if left out
+component RigidBody.mass is from 0.001 to 1e+06
+component RigidBody.mass: number
+component RigidBody.type can be "dynamic"
+component RigidBody.type can be "kinematic"
+component RigidBody.type can be "static"
+component RigidBody.type is "dynamic" if left out
+component RigidBody.type: one of
+component Script
+component Script.scripts is [] if left out
+component Script.scripts: list of struct ScriptEntry
+component SphereCollider
+component SphereCollider.friction is 0.5 if left out
+component SphereCollider.friction is from 0 to 100
+component SphereCollider.friction: number
+component SphereCollider.is_trigger is false if left out
+component SphereCollider.is_trigger: boolean
+component SphereCollider.layer is "default" if left out
+component SphereCollider.layer: string
+component SphereCollider.offset is [0,0,0] if left out
+component SphereCollider.offset: Vec3
+component SphereCollider.radius is 0.5 if left out
+component SphereCollider.radius is from 0.001 to 10000
+component SphereCollider.radius: number
+component SphereCollider.restitution is 0 if left out
+component SphereCollider.restitution is from 0 to 1
+component SphereCollider.restitution: number
+component SpotLight
+component SpotLight.cast_shadows is false if left out
+component SpotLight.cast_shadows: boolean
+component SpotLight.color is [1,1,1] if left out
+component SpotLight.color is from 0 to 1
+component SpotLight.color: Vec3
+component SpotLight.inner_angle is 0.35 if left out
+component SpotLight.inner_angle is from 0 to 1.5707963267948966
+component SpotLight.inner_angle: number
+component SpotLight.intensity is 10 if left out
+component SpotLight.intensity is from 0 to 1e+09
+component SpotLight.intensity: number
+component SpotLight.outer_angle is 0.5 if left out
+component SpotLight.outer_angle is from 0 to 1.5707963267948966
+component SpotLight.outer_angle: number
+component SpotLight.range is 10 if left out
+component SpotLight.range is from 0.001 to 1e+06
+component SpotLight.range: number
+component SpotLight.shadow_bias is 2 if left out
+component SpotLight.shadow_bias is from 0 to 10
+component SpotLight.shadow_bias: number
+component Transform
+component Transform.position is [0,0,0] if left out
+component Transform.position: Vec3
+component Transform.rotation is [0,0,0,1] if left out
+component Transform.rotation: Quat
+component Transform.scale is [1,1,1] if left out
+component Transform.scale: Vec3
+component UiImage
+component UiImage.anchor can be "bottom"
+component UiImage.anchor can be "bottom_left"
+component UiImage.anchor can be "bottom_right"
+component UiImage.anchor can be "center"
+component UiImage.anchor can be "left"
+component UiImage.anchor can be "right"
+component UiImage.anchor can be "top"
+component UiImage.anchor can be "top_left"
+component UiImage.anchor can be "top_right"
+component UiImage.anchor is "top_left" if left out
+component UiImage.anchor: one of
+component UiImage.color is [1,1,1,1] if left out
+component UiImage.color: Color
+component UiImage.offset is [0,0] if left out
+component UiImage.offset: Vec2
+component UiImage.size is [100,100] if left out
+component UiImage.size is from 0 to 1e+05
+component UiImage.size: Vec2
+component UiImage.texture is null if left out
+component UiImage.texture: asset
+component UiImage.visible is true if left out
+component UiImage.visible: boolean
+component UiText
+component UiText.align can be "center"
+component UiText.align can be "left"
+component UiText.align can be "right"
+component UiText.align is "left" if left out
+component UiText.align: one of
+component UiText.anchor can be "bottom"
+component UiText.anchor can be "bottom_left"
+component UiText.anchor can be "bottom_right"
+component UiText.anchor can be "center"
+component UiText.anchor can be "left"
+component UiText.anchor can be "right"
+component UiText.anchor can be "top"
+component UiText.anchor can be "top_left"
+component UiText.anchor can be "top_right"
+component UiText.anchor is "top_left" if left out
+component UiText.anchor: one of
+component UiText.color is [1,1,1,1] if left out
+component UiText.color: Color
+component UiText.font is null if left out
+component UiText.font: asset
+component UiText.offset is [0,0] if left out
+component UiText.offset: Vec2
+component UiText.size is 48 if left out
+component UiText.size is from 1 to 1000
+component UiText.size: number
+component UiText.text is "" if left out
+component UiText.text: string
+component UiText.visible is true if left out
+component UiText.visible: boolean
+lua App.platform -> string
+lua App.quit -> nothing
+lua App.set_fullscreen -> nothing
+lua App.set_fullscreen parameter 1 is required
+lua App.set_fullscreen parameter 1: boolean
+lua App.set_window_title -> nothing
+lua App.set_window_title parameter 1 is required
+lua App.set_window_title parameter 1: string
+lua App.version -> string
+lua Assets.exists -> boolean
+lua Assets.exists parameter 1 is required
+lua Assets.exists parameter 1: string
+lua Assets.preload -> nothing
+lua Assets.preload parameter 1 is required
+lua Assets.preload parameter 1: list of string
+lua Assets.preload parameter 2: function
+lua Audio.play -> nothing
+lua Audio.play parameter 1 is required
+lua Audio.play parameter 1: string
+lua Audio.play parameter 2: table
+lua Audio.set_bus_volume -> nothing
+lua Audio.set_bus_volume parameter 1 is required
+lua Audio.set_bus_volume parameter 1: string
+lua Audio.set_bus_volume parameter 2 is required
+lua Audio.set_bus_volume parameter 2: number
+lua Audio.stop_all -> nothing
+lua AudioSource:is_playing -> boolean
+lua AudioSource:is_playing parameter 1 is required
+lua AudioSource:is_playing parameter 1: Component
+lua AudioSource:pause -> nothing
+lua AudioSource:pause parameter 1 is required
+lua AudioSource:pause parameter 1: Component
+lua AudioSource:play -> nothing
+lua AudioSource:play parameter 1 is required
+lua AudioSource:play parameter 1: Component
+lua AudioSource:stop -> nothing
+lua AudioSource:stop parameter 1 is required
+lua AudioSource:stop parameter 1: Component
+lua Camera:screen_to_ray -> table
+lua Camera:screen_to_ray parameter 1 is required
+lua Camera:screen_to_ray parameter 1: Component
+lua Camera:screen_to_ray parameter 2 is required
+lua Camera:screen_to_ray parameter 2: Vec2
+lua Camera:world_to_screen -> Vec2?
+lua Camera:world_to_screen parameter 1 is required
+lua Camera:world_to_screen parameter 1: Component
+lua Camera:world_to_screen parameter 2 is required
+lua Camera:world_to_screen parameter 2: Vec3
+lua CharacterController:ground_normal -> Vec3?
+lua CharacterController:ground_normal parameter 1 is required
+lua CharacterController:ground_normal parameter 1: Component
+lua CharacterController:is_grounded -> boolean
+lua CharacterController:is_grounded parameter 1 is required
+lua CharacterController:is_grounded parameter 1: Component
+lua CharacterController:move -> nothing
+lua CharacterController:move parameter 1 is required
+lua CharacterController:move parameter 1: Component
+lua CharacterController:move parameter 2 is required
+lua CharacterController:move parameter 2: Vec3
+lua CharacterController:velocity -> Vec3
+lua CharacterController:velocity parameter 1 is required
+lua CharacterController:velocity parameter 1: Component
+lua Color.black
+lua Color.blue
+lua Color.clear
+lua Color.from_hex -> Color
+lua Color.from_hex parameter 1 is required
+lua Color.from_hex parameter 1: string
+lua Color.green
+lua Color.new -> Color
+lua Color.new parameter 1 is required
+lua Color.new parameter 1: number
+lua Color.new parameter 2 is required
+lua Color.new parameter 2: number
+lua Color.new parameter 3 is required
+lua Color.new parameter 3: number
+lua Color.new parameter 4: number
+lua Color.red
+lua Color.white
+lua Color:lerp -> Color
+lua Color:lerp parameter 1 is required
+lua Color:lerp parameter 1: Color
+lua Color:lerp parameter 2 is required
+lua Color:lerp parameter 2: Color
+lua Color:lerp parameter 3 is required
+lua Color:lerp parameter 3: number
+lua Color:to_hex -> string
+lua Color:to_hex parameter 1 is required
+lua Color:to_hex parameter 1: Color
+lua Component:entity -> Entity
+lua Component:entity parameter 1 is required
+lua Component:entity parameter 1: Component
+lua Entity:add -> Component
+lua Entity:add parameter 1 is required
+lua Entity:add parameter 1: Entity
+lua Entity:add parameter 2 is required
+lua Entity:add parameter 2: string
+lua Entity:add parameter 3: table
+lua Entity:add_tag -> nothing
+lua Entity:add_tag parameter 1 is required
+lua Entity:add_tag parameter 1: Entity
+lua Entity:add_tag parameter 2 is required
+lua Entity:add_tag parameter 2: string
+lua Entity:children -> list of Entity
+lua Entity:children parameter 1 is required
+lua Entity:children parameter 1: Entity
+lua Entity:destroy -> nothing
+lua Entity:destroy parameter 1 is required
+lua Entity:destroy parameter 1: Entity
+lua Entity:get -> Component?
+lua Entity:get parameter 1 is required
+lua Entity:get parameter 1: Entity
+lua Entity:get parameter 2 is required
+lua Entity:get parameter 2: string
+lua Entity:has -> boolean
+lua Entity:has parameter 1 is required
+lua Entity:has parameter 1: Entity
+lua Entity:has parameter 2 is required
+lua Entity:has parameter 2: string
+lua Entity:has_tag -> boolean
+lua Entity:has_tag parameter 1 is required
+lua Entity:has_tag parameter 1: Entity
+lua Entity:has_tag parameter 2 is required
+lua Entity:has_tag parameter 2: string
+lua Entity:id -> string
+lua Entity:id parameter 1 is required
+lua Entity:id parameter 1: Entity
+lua Entity:is_valid -> boolean
+lua Entity:is_valid parameter 1 is required
+lua Entity:is_valid parameter 1: Entity
+lua Entity:name: string
+lua Entity:parent -> Entity?
+lua Entity:parent parameter 1 is required
+lua Entity:parent parameter 1: Entity
+lua Entity:remove -> nothing
+lua Entity:remove parameter 1 is required
+lua Entity:remove parameter 1: Entity
+lua Entity:remove parameter 2 is required
+lua Entity:remove parameter 2: string
+lua Entity:remove_tag -> nothing
+lua Entity:remove_tag parameter 1 is required
+lua Entity:remove_tag parameter 1: Entity
+lua Entity:remove_tag parameter 2 is required
+lua Entity:remove_tag parameter 2: string
+lua Entity:script -> object?
+lua Entity:script parameter 1 is required
+lua Entity:script parameter 1: Entity
+lua Entity:script parameter 2 is required
+lua Entity:script parameter 2: string
+lua Entity:set_parent -> nothing
+lua Entity:set_parent parameter 1 is required
+lua Entity:set_parent parameter 1: Entity
+lua Entity:set_parent parameter 2: Entity
+lua Entity:set_parent parameter 3: boolean
+lua Input.axis -> number
+lua Input.axis parameter 1 is required
+lua Input.axis parameter 1: string
+lua Input.is_down -> boolean
+lua Input.is_down parameter 1 is required
+lua Input.is_down parameter 1: string
+lua Input.is_key_down -> boolean
+lua Input.is_key_down parameter 1 is required
+lua Input.is_key_down parameter 1: string
+lua Input.is_pressed -> boolean
+lua Input.is_pressed parameter 1 is required
+lua Input.is_pressed parameter 1: string
+lua Input.is_released -> boolean
+lua Input.is_released parameter 1 is required
+lua Input.is_released parameter 1: string
+lua Input.mouse_delta -> Vec2
+lua Input.mouse_position -> Vec2
+lua Input.scroll -> Vec2
+lua Input.set_cursor_locked -> nothing
+lua Input.set_cursor_locked parameter 1 is required
+lua Input.set_cursor_locked parameter 1: boolean
+lua Log.error -> nothing
+lua Log.error parameter 1 is required
+lua Log.error parameter 1: string
+lua Log.info -> nothing
+lua Log.info parameter 1 is required
+lua Log.info parameter 1: string
+lua Log.warn -> nothing
+lua Log.warn parameter 1 is required
+lua Log.warn parameter 1: string
+lua Physics.gravity: Vec3
+lua Physics.overlap_box -> list of Entity
+lua Physics.overlap_box parameter 1 is required
+lua Physics.overlap_box parameter 1: Vec3
+lua Physics.overlap_box parameter 2 is required
+lua Physics.overlap_box parameter 2: Vec3
+lua Physics.overlap_box parameter 3: Quat
+lua Physics.overlap_box parameter 4: table
+lua Physics.overlap_sphere -> list of Entity
+lua Physics.overlap_sphere parameter 1 is required
+lua Physics.overlap_sphere parameter 1: Vec3
+lua Physics.overlap_sphere parameter 2 is required
+lua Physics.overlap_sphere parameter 2: number
+lua Physics.overlap_sphere parameter 3: table
+lua Physics.raycast -> table?
+lua Physics.raycast parameter 1 is required
+lua Physics.raycast parameter 1: Vec3
+lua Physics.raycast parameter 2 is required
+lua Physics.raycast parameter 2: Vec3
+lua Physics.raycast parameter 3 is required
+lua Physics.raycast parameter 3: number
+lua Physics.raycast parameter 4: table
+lua Physics.raycast_all -> list of table
+lua Physics.raycast_all parameter 1 is required
+lua Physics.raycast_all parameter 1: Vec3
+lua Physics.raycast_all parameter 2 is required
+lua Physics.raycast_all parameter 2: Vec3
+lua Physics.raycast_all parameter 3 is required
+lua Physics.raycast_all parameter 3: number
+lua Physics.raycast_all parameter 4: table
+lua Physics.set_layer_collision -> nothing
+lua Physics.set_layer_collision parameter 1 is required
+lua Physics.set_layer_collision parameter 1: string
+lua Physics.set_layer_collision parameter 2 is required
+lua Physics.set_layer_collision parameter 2: string
+lua Physics.set_layer_collision parameter 3 is required
+lua Physics.set_layer_collision parameter 3: boolean
+lua Physics.sphere_cast -> table?
+lua Physics.sphere_cast parameter 1 is required
+lua Physics.sphere_cast parameter 1: Vec3
+lua Physics.sphere_cast parameter 2 is required
+lua Physics.sphere_cast parameter 2: number
+lua Physics.sphere_cast parameter 3 is required
+lua Physics.sphere_cast parameter 3: Vec3
+lua Physics.sphere_cast parameter 4 is required
+lua Physics.sphere_cast parameter 4: number
+lua Physics.sphere_cast parameter 5: table
+lua Quat.from_axis_angle -> Quat
+lua Quat.from_axis_angle parameter 1 is required
+lua Quat.from_axis_angle parameter 1: Vec3
+lua Quat.from_axis_angle parameter 2 is required
+lua Quat.from_axis_angle parameter 2: number
+lua Quat.from_euler -> Quat
+lua Quat.from_euler parameter 1 is required
+lua Quat.from_euler parameter 1: number
+lua Quat.from_euler parameter 2 is required
+lua Quat.from_euler parameter 2: number
+lua Quat.from_euler parameter 3 is required
+lua Quat.from_euler parameter 3: number
+lua Quat.identity
+lua Quat.look_rotation -> Quat
+lua Quat.look_rotation parameter 1 is required
+lua Quat.look_rotation parameter 1: Vec3
+lua Quat.look_rotation parameter 2: Vec3
+lua Quat.new -> Quat
+lua Quat.new parameter 1 is required
+lua Quat.new parameter 1: number
+lua Quat.new parameter 2 is required
+lua Quat.new parameter 2: number
+lua Quat.new parameter 3 is required
+lua Quat.new parameter 3: number
+lua Quat.new parameter 4 is required
+lua Quat.new parameter 4: number
+lua Quat:angle -> number
+lua Quat:angle parameter 1 is required
+lua Quat:angle parameter 1: Quat
+lua Quat:angle parameter 2 is required
+lua Quat:angle parameter 2: Quat
+lua Quat:dot -> number
+lua Quat:dot parameter 1 is required
+lua Quat:dot parameter 1: Quat
+lua Quat:dot parameter 2 is required
+lua Quat:dot parameter 2: Quat
+lua Quat:euler -> Vec3
+lua Quat:euler parameter 1 is required
+lua Quat:euler parameter 1: Quat
+lua Quat:inverse -> Quat
+lua Quat:inverse parameter 1 is required
+lua Quat:inverse parameter 1: Quat
+lua Quat:normalized -> Quat
+lua Quat:normalized parameter 1 is required
+lua Quat:normalized parameter 1: Quat
+lua Quat:slerp -> Quat
+lua Quat:slerp parameter 1 is required
+lua Quat:slerp parameter 1: Quat
+lua Quat:slerp parameter 2 is required
+lua Quat:slerp parameter 2: Quat
+lua Quat:slerp parameter 3 is required
+lua Quat:slerp parameter 3: number
+lua Random.int -> integer
+lua Random.int parameter 1 is required
+lua Random.int parameter 1: integer
+lua Random.int parameter 2 is required
+lua Random.int parameter 2: integer
+lua Random.pick -> any?
+lua Random.pick parameter 1 is required
+lua Random.pick parameter 1: list of any
+lua Random.range -> number
+lua Random.range parameter 1 is required
+lua Random.range parameter 1: number
+lua Random.range parameter 2 is required
+lua Random.range parameter 2: number
+lua Random.seed -> nothing
+lua Random.seed parameter 1 is required
+lua Random.seed parameter 1: integer
+lua RigidBody:add_force -> nothing
+lua RigidBody:add_force parameter 1 is required
+lua RigidBody:add_force parameter 1: Component
+lua RigidBody:add_force parameter 2 is required
+lua RigidBody:add_force parameter 2: Vec3
+lua RigidBody:add_force parameter 3: Vec3
+lua RigidBody:add_impulse -> nothing
+lua RigidBody:add_impulse parameter 1 is required
+lua RigidBody:add_impulse parameter 1: Component
+lua RigidBody:add_impulse parameter 2 is required
+lua RigidBody:add_impulse parameter 2: Vec3
+lua RigidBody:add_impulse parameter 3: Vec3
+lua RigidBody:add_torque -> nothing
+lua RigidBody:add_torque parameter 1 is required
+lua RigidBody:add_torque parameter 1: Component
+lua RigidBody:add_torque parameter 2 is required
+lua RigidBody:add_torque parameter 2: Vec3
+lua RigidBody:angular_velocity: Vec3
+lua RigidBody:move_kinematic -> nothing
+lua RigidBody:move_kinematic parameter 1 is required
+lua RigidBody:move_kinematic parameter 1: Component
+lua RigidBody:move_kinematic parameter 2 is required
+lua RigidBody:move_kinematic parameter 2: Vec3
+lua RigidBody:move_kinematic parameter 3: Quat
+lua RigidBody:sleep -> nothing
+lua RigidBody:sleep parameter 1 is required
+lua RigidBody:sleep parameter 1: Component
+lua RigidBody:velocity: Vec3
+lua RigidBody:wake -> nothing
+lua RigidBody:wake parameter 1 is required
+lua RigidBody:wake parameter 1: Component
+lua Save.delete -> nothing
+lua Save.delete parameter 1 is required
+lua Save.delete parameter 1: string
+lua Save.get -> any?
+lua Save.get parameter 1 is required
+lua Save.get parameter 1: string
+lua Save.get parameter 2: any
+lua Save.set -> nothing
+lua Save.set parameter 1 is required
+lua Save.set parameter 1: string
+lua Save.set parameter 2: any
+lua Scene.create -> Entity
+lua Scene.create parameter 1 is required
+lua Scene.create parameter 1: string
+lua Scene.create parameter 2: Entity
+lua Scene.current -> string?
+lua Scene.find -> Entity?
+lua Scene.find parameter 1 is required
+lua Scene.find parameter 1: string
+lua Scene.find_all_with -> list of Entity
+lua Scene.find_all_with parameter 1 is required
+lua Scene.find_all_with parameter 1: string
+lua Scene.find_all_with_tag -> list of Entity
+lua Scene.find_all_with_tag parameter 1 is required
+lua Scene.find_all_with_tag parameter 1: string
+lua Scene.load -> nothing
+lua Scene.load parameter 1 is required
+lua Scene.load parameter 1: string
+lua Scene.reload -> nothing
+lua Scene.spawn -> Entity
+lua Scene.spawn parameter 1 is required
+lua Scene.spawn parameter 1: string
+lua Scene.spawn parameter 2: table
+lua Time.delta -> number
+lua Time.fixed_delta -> number
+lua Time.frame -> integer
+lua Time.now -> number
+lua Time.scale: number
+lua Timer.after -> integer
+lua Timer.after parameter 1 is required
+lua Timer.after parameter 1: number
+lua Timer.after parameter 2 is required
+lua Timer.after parameter 2: function
+lua Timer.cancel -> nothing
+lua Timer.cancel parameter 1 is required
+lua Timer.cancel parameter 1: integer
+lua Timer.every -> integer
+lua Timer.every parameter 1 is required
+lua Timer.every parameter 1: number
+lua Timer.every parameter 2 is required
+lua Timer.every parameter 2: function
+lua Transform:euler: Vec3
+lua Transform:forward -> Vec3
+lua Transform:forward parameter 1 is required
+lua Transform:forward parameter 1: Component
+lua Transform:look_at -> nothing
+lua Transform:look_at parameter 1 is required
+lua Transform:look_at parameter 1: Component
+lua Transform:look_at parameter 2: any
+lua Transform:look_at parameter 3: Vec3
+lua Transform:right -> Vec3
+lua Transform:right parameter 1 is required
+lua Transform:right parameter 1: Component
+lua Transform:rotate -> nothing
+lua Transform:rotate parameter 1 is required
+lua Transform:rotate parameter 1: Component
+lua Transform:rotate parameter 2 is required
+lua Transform:rotate parameter 2: Vec3
+lua Transform:rotate parameter 3 is required
+lua Transform:rotate parameter 3: number
+lua Transform:translate -> nothing
+lua Transform:translate parameter 1 is required
+lua Transform:translate parameter 1: Component
+lua Transform:translate parameter 2 is required
+lua Transform:translate parameter 2: Vec3
+lua Transform:up -> Vec3
+lua Transform:up parameter 1 is required
+lua Transform:up parameter 1: Component
+lua Transform:world_position: Vec3
+lua Transform:world_rotation: Quat
+lua Ui.is_clicked -> boolean
+lua Ui.is_clicked parameter 1 is required
+lua Ui.is_clicked parameter 1: Entity
+lua Ui.is_hovered -> boolean
+lua Ui.is_hovered parameter 1 is required
+lua Ui.is_hovered parameter 1: Entity
+lua Ui.screen_size -> Vec2
+lua Vec2.new -> Vec2
+lua Vec2.new parameter 1 is required
+lua Vec2.new parameter 1: number
+lua Vec2.new parameter 2 is required
+lua Vec2.new parameter 2: number
+lua Vec2.one
+lua Vec2.zero
+lua Vec2:distance -> number
+lua Vec2:distance parameter 1 is required
+lua Vec2:distance parameter 1: Vec2
+lua Vec2:distance parameter 2 is required
+lua Vec2:distance parameter 2: Vec2
+lua Vec2:dot -> number
+lua Vec2:dot parameter 1 is required
+lua Vec2:dot parameter 1: Vec2
+lua Vec2:dot parameter 2 is required
+lua Vec2:dot parameter 2: Vec2
+lua Vec2:length -> number
+lua Vec2:length parameter 1 is required
+lua Vec2:length parameter 1: Vec2
+lua Vec2:length_squared -> number
+lua Vec2:length_squared parameter 1 is required
+lua Vec2:length_squared parameter 1: Vec2
+lua Vec2:lerp -> Vec2
+lua Vec2:lerp parameter 1 is required
+lua Vec2:lerp parameter 1: Vec2
+lua Vec2:lerp parameter 2 is required
+lua Vec2:lerp parameter 2: Vec2
+lua Vec2:lerp parameter 3 is required
+lua Vec2:lerp parameter 3: number
+lua Vec2:normalized -> Vec2
+lua Vec2:normalized parameter 1 is required
+lua Vec2:normalized parameter 1: Vec2
+lua Vec3.back
+lua Vec3.down
+lua Vec3.forward
+lua Vec3.left
+lua Vec3.new -> Vec3
+lua Vec3.new parameter 1 is required
+lua Vec3.new parameter 1: number
+lua Vec3.new parameter 2 is required
+lua Vec3.new parameter 2: number
+lua Vec3.new parameter 3 is required
+lua Vec3.new parameter 3: number
+lua Vec3.one
+lua Vec3.right
+lua Vec3.up
+lua Vec3.zero
+lua Vec3:angle -> number
+lua Vec3:angle parameter 1 is required
+lua Vec3:angle parameter 1: Vec3
+lua Vec3:angle parameter 2 is required
+lua Vec3:angle parameter 2: Vec3
+lua Vec3:cross -> Vec3
+lua Vec3:cross parameter 1 is required
+lua Vec3:cross parameter 1: Vec3
+lua Vec3:cross parameter 2 is required
+lua Vec3:cross parameter 2: Vec3
+lua Vec3:distance -> number
+lua Vec3:distance parameter 1 is required
+lua Vec3:distance parameter 1: Vec3
+lua Vec3:distance parameter 2 is required
+lua Vec3:distance parameter 2: Vec3
+lua Vec3:dot -> number
+lua Vec3:dot parameter 1 is required
+lua Vec3:dot parameter 1: Vec3
+lua Vec3:dot parameter 2 is required
+lua Vec3:dot parameter 2: Vec3
+lua Vec3:length -> number
+lua Vec3:length parameter 1 is required
+lua Vec3:length parameter 1: Vec3
+lua Vec3:length_squared -> number
+lua Vec3:length_squared parameter 1 is required
+lua Vec3:length_squared parameter 1: Vec3
+lua Vec3:lerp -> Vec3
+lua Vec3:lerp parameter 1 is required
+lua Vec3:lerp parameter 1: Vec3
+lua Vec3:lerp parameter 2 is required
+lua Vec3:lerp parameter 2: Vec3
+lua Vec3:lerp parameter 3 is required
+lua Vec3:lerp parameter 3: number
+lua Vec3:normalized -> Vec3
+lua Vec3:normalized parameter 1 is required
+lua Vec3:normalized parameter 1: Vec3
+lua Vec3:reflect -> Vec3
+lua Vec3:reflect parameter 1 is required
+lua Vec3:reflect parameter 1: Vec3
+lua Vec3:reflect parameter 2 is required
+lua Vec3:reflect parameter 2: Vec3
+lua Vec4.new -> Vec4
+lua Vec4.new parameter 1 is required
+lua Vec4.new parameter 1: number
+lua Vec4.new parameter 2 is required
+lua Vec4.new parameter 2: number
+lua Vec4.new parameter 3 is required
+lua Vec4.new parameter 3: number
+lua Vec4.new parameter 4 is required
+lua Vec4.new parameter 4: number
+lua Vec4.one
+lua Vec4.zero
+lua Vec4:distance -> number
+lua Vec4:distance parameter 1 is required
+lua Vec4:distance parameter 1: Vec4
+lua Vec4:distance parameter 2 is required
+lua Vec4:distance parameter 2: Vec4
+lua Vec4:dot -> number
+lua Vec4:dot parameter 1 is required
+lua Vec4:dot parameter 1: Vec4
+lua Vec4:dot parameter 2 is required
+lua Vec4:dot parameter 2: Vec4
+lua Vec4:length -> number
+lua Vec4:length parameter 1 is required
+lua Vec4:length parameter 1: Vec4
+lua Vec4:length_squared -> number
+lua Vec4:length_squared parameter 1 is required
+lua Vec4:length_squared parameter 1: Vec4
+lua Vec4:lerp -> Vec4
+lua Vec4:lerp parameter 1 is required
+lua Vec4:lerp parameter 1: Vec4
+lua Vec4:lerp parameter 2 is required
+lua Vec4:lerp parameter 2: Vec4
+lua Vec4:lerp parameter 3 is required
+lua Vec4:lerp parameter 3: number
+lua Vec4:normalized -> Vec4
+lua Vec4:normalized parameter 1 is required
+lua Vec4:normalized parameter 1: Vec4
+result of asset.delete
+result of asset.delete.trash_id: string
+result of asset.delete.used_by: list of string
+result of asset.get
+result of asset.get.asset: asset
+result of asset.get.fields: table
+result of asset.get.file: string
+result of asset.get.problems: list of struct AssetIssue
+result of asset.get.same_file: list of struct AssetEntry
+result of asset.get.settings: table
+result of asset.get.settings_schema: table
+result of asset.get.type can be "audio"
+result of asset.get.type can be "environment"
+result of asset.get.type can be "font"
+result of asset.get.type can be "material"
+result of asset.get.type can be "mesh"
+result of asset.get.type can be "prefab"
+result of asset.get.type can be "scene"
+result of asset.get.type can be "script"
+result of asset.get.type can be "texture"
+result of asset.get.type: optional one of
+result of asset.get.used_by: list of string
+result of asset.import
+result of asset.import.assets: list of struct AssetEntry
+result of asset.import.file: string
+result of asset.import.problems: list of struct AssetIssue
+result of asset.list
+result of asset.list.assets: list of struct AssetEntry
+result of asset.list.next_offset: optional integer
+result of asset.list.problems: list of struct AssetIssue
+result of asset.list.total: integer
+result of asset.move
+result of asset.move.assets: list of struct AssetEntry
+result of asset.move.file: string
+result of asset.move.problems: list of struct AssetIssue
+result of asset.restore
+result of asset.restore.assets: list of struct AssetEntry
+result of asset.restore.file: string
+result of asset.restore.problems: list of struct AssetIssue
+result of asset.set_import_settings
+result of asset.set_import_settings.assets: list of struct AssetEntry
+result of asset.set_import_settings.file: string
+result of asset.set_import_settings.problems: list of struct AssetIssue
+result of component.add
+result of component.add.entity: entity
+result of component.add.revision: integer
+result of component.remove
+result of component.remove.entity: entity
+result of component.remove.revision: integer
+result of component.set
+result of component.set.entity: entity
+result of component.set.revision: integer
+result of docs.read
+result of docs.read.section: string
+result of docs.read.text: string
+result of docs.search
+result of docs.search.matches: list of struct DocsSection
+result of docs.search.total: integer
+result of edit.batch
+result of edit.batch.results: list of table
+result of edit.history
+result of edit.history.redo: list of struct HistoryStep
+result of edit.history.undo: list of struct HistoryStep
+result of edit.redo
+result of edit.redo.author: string
+result of edit.redo.command: string
+result of edit.undo
+result of edit.undo.author: string
+result of edit.undo.command: string
+result of engine.describe
+result of engine.describe.components: table
+result of engine.describe.guide: string
+result of engine.describe.sections: list of string
+result of engine.describe.version: string
+result of entity.create
+result of entity.create.entity: entity
+result of entity.create.revision: integer
+result of entity.delete
+result of entity.delete.count: integer
+result of entity.duplicate
+result of entity.duplicate.entity: entity
+result of entity.duplicate.revision: integer
+result of entity.get
+result of entity.get.children: list of entity
+result of entity.get.components: table
+result of entity.get.entity: entity
+result of entity.get.is_prefab_part: boolean
+result of entity.get.name: string
+result of entity.get.parent: entity
+result of entity.get.prefab: asset
+result of entity.get.revision: integer
+result of entity.get.rotation_degrees: Vec3
+result of entity.get.tags: list of string
+result of entity.get.unknown_components: list of string
+result of entity.get.world_position: Vec3
+result of entity.reparent
+result of entity.reparent.entity: entity
+result of entity.reparent.revision: integer
+result of entity.update
+result of entity.update.entity: entity
+result of entity.update.revision: integer
+result of environment.fetch_polyhaven
+result of environment.fetch_polyhaven.assets: list of struct AssetEntry
+result of environment.fetch_polyhaven.file: string
+result of environment.fetch_polyhaven.problems: list of struct AssetIssue
+result of export.platforms
+result of export.platforms.platforms: list of struct ExportPlatformEntry
+result of export.run
+result of export.run.archive: string
+result of export.run.archive_megabytes: number
+result of export.run.asset_count: integer
+result of export.run.left_out: list of string
+result of export.run.platform: string
+result of export.run.program: string
+result of export.run.scenes: list of string
+result of export.run.warnings: list of string
+result of export.run.was_tested: boolean
+result of export.smoke_test
+result of export.smoke_test.errors: list of string
+result of export.smoke_test.passed: boolean
+result of export.smoke_test.warnings: list of string
+result of input.move_mouse
+result of input.press
+result of input.release
+result of input.sequence
+result of input.sequence.frames: integer
+result of input.sequence.has_more_log: boolean
+result of input.sequence.log: list of struct LogLine
+result of input.sequence.state: struct PlayState
+result of input.set_axis
+result of log.read
+result of log.read.entries: list of struct LogLine
+result of log.read.has_more: boolean
+result of material.create
+result of material.create.assets: list of struct AssetEntry
+result of material.create.file: string
+result of material.create.problems: list of struct AssetIssue
+result of material.set
+result of material.set.assets: list of struct AssetEntry
+result of material.set.file: string
+result of material.set.problems: list of struct AssetIssue
+result of mesh.create
+result of mesh.create.assets: list of struct AssetEntry
+result of mesh.create.file: string
+result of mesh.create.problems: list of struct AssetIssue
+result of mesh.set
+result of mesh.set.assets: list of struct AssetEntry
+result of mesh.set.file: string
+result of mesh.set.problems: list of struct AssetIssue
+result of play.entity
+result of play.entity.entity: struct EntityDetails
+result of play.entity.scripts: list of struct ScriptState
+result of play.eval
+result of play.eval.result: table
+result of play.query
+result of play.query.entities: list of struct EntitySummary
+result of play.query.next_offset: optional integer
+result of play.query.total: integer
+result of play.set_real_time
+result of play.set_real_time.entity_count: integer
+result of play.set_real_time.frame: integer
+result of play.set_real_time.has_quit: boolean
+result of play.set_real_time.is_real_time: boolean
+result of play.set_real_time.is_running: boolean
+result of play.set_real_time.scene: string
+result of play.set_real_time.time: number
+result of play.start
+result of play.start.entity_count: integer
+result of play.start.frame: integer
+result of play.start.has_quit: boolean
+result of play.start.is_real_time: boolean
+result of play.start.is_running: boolean
+result of play.start.scene: string
+result of play.start.time: number
+result of play.state
+result of play.state.entity_count: integer
+result of play.state.frame: integer
+result of play.state.has_quit: boolean
+result of play.state.is_real_time: boolean
+result of play.state.is_running: boolean
+result of play.state.scene: string
+result of play.state.time: number
+result of play.step
+result of play.step.frames: integer
+result of play.step.has_more_log: boolean
+result of play.step.log: list of struct LogLine
+result of play.step.state: struct PlayState
+result of play.stop
+result of play.stop.entity_count: integer
+result of play.stop.frame: integer
+result of play.stop.has_quit: boolean
+result of play.stop.is_real_time: boolean
+result of play.stop.is_running: boolean
+result of play.stop.scene: string
+result of play.stop.time: number
+result of prefab.apply_overrides
+result of prefab.apply_overrides.entity: entity
+result of prefab.apply_overrides.prefab: asset
+result of prefab.apply_overrides.revision: integer
+result of prefab.apply_overrides.warnings: list of string
+result of prefab.create
+result of prefab.create.entity: entity
+result of prefab.create.prefab: asset
+result of prefab.create.revision: integer
+result of prefab.create.warnings: list of string
+result of prefab.instantiate
+result of prefab.instantiate.entity: entity
+result of prefab.instantiate.prefab: asset
+result of prefab.instantiate.revision: integer
+result of prefab.instantiate.warnings: list of string
+result of prefab.revert_overrides
+result of prefab.revert_overrides.entity: entity
+result of prefab.revert_overrides.prefab: asset
+result of prefab.revert_overrides.revision: integer
+result of prefab.revert_overrides.warnings: list of string
+result of prefab.unpack
+result of prefab.unpack.entity: entity
+result of prefab.unpack.revision: integer
+result of profile.read
+result of profile.read.average_frame_ms: number
+result of profile.read.entity_count: integer
+result of profile.read.frames: integer
+result of profile.read.gpu_passes: list of struct PartProfile
+result of profile.read.graphics_problems: integer
+result of profile.read.longest_frame_ms: number
+result of profile.read.script_memory_mb: number
+result of profile.read.systems: list of struct PartProfile
+result of project.create
+result of project.create.directory: string
+result of project.create.name: string
+result of project.create.scene: string
+result of project.create.scenes: list of string
+result of project.create.warnings: list of string
+result of project.get_settings
+result of project.get_settings.settings: table
+result of project.open
+result of project.open.directory: string
+result of project.open.name: string
+result of project.open.scene: string
+result of project.open.scenes: list of string
+result of project.open.warnings: list of string
+result of project.set_settings
+result of project.set_settings.settings: table
+result of project.validate
+result of project.validate.is_valid: boolean
+result of project.validate.issues: list of struct ProjectIssue
+result of scene.create
+result of scene.create.entity_count: integer
+result of scene.create.is_modified: boolean
+result of scene.create.path: string
+result of scene.create.recovery_copies: list of struct SceneCopy
+result of scene.delete_copy
+result of scene.delete_copy.copy: string
+result of scene.open
+result of scene.open.entity_count: integer
+result of scene.open.path: string
+result of scene.open.warnings: list of string
+result of scene.query
+result of scene.query.entities: list of struct EntitySummary
+result of scene.query.next_offset: optional integer
+result of scene.query.total: integer
+result of scene.restore
+result of scene.restore.entity_count: integer
+result of scene.restore.path: string
+result of scene.restore.warnings: list of string
+result of scene.save
+result of scene.save.path: string
+result of scene.state
+result of scene.state.entity_count: integer
+result of scene.state.is_modified: boolean
+result of scene.state.path: string
+result of scene.state.recovery_copies: list of struct SceneCopy
+result of scene.tree
+result of scene.tree.entities: list of struct EntitySummary
+result of scene.tree.next_offset: optional integer
+result of scene.tree.total: integer
+result of script.check
+result of script.check.is_valid: boolean
+result of script.check.problem: string
+result of script.read
+result of script.read.path is required
+result of script.read.path: string
+result of script.read.text is required
+result of script.read.text: string
+result of script.write
+result of script.write.is_new: boolean
+result of script.write.script: asset
+result of sound.create
+result of sound.create.assets: list of struct AssetEntry
+result of sound.create.file: string
+result of sound.create.problems: list of struct AssetIssue
+result of sound.set
+result of sound.set.assets: list of struct AssetEntry
+result of sound.set.file: string
+result of sound.set.problems: list of struct AssetIssue
+result of test.run
+result of test.run.failed_count: integer
+result of test.run.not_run: list of string
+result of test.run.passed: boolean
+result of test.run.passed_count: integer
+result of test.run.results: list of struct TestResult
+result of view.screenshot
+result of view.screenshot.entities: list of struct VisibleEntity
+result of view.screenshot.height: integer
+result of view.screenshot.png: optional string
+result of view.screenshot.width: integer
+struct AssetEntry
+struct AssetEntry.asset is null if left out
+struct AssetEntry.asset: asset
+struct AssetEntry.type can be "audio"
+struct AssetEntry.type can be "environment"
+struct AssetEntry.type can be "font"
+struct AssetEntry.type can be "material"
+struct AssetEntry.type can be "mesh"
+struct AssetEntry.type can be "prefab"
+struct AssetEntry.type can be "scene"
+struct AssetEntry.type can be "script"
+struct AssetEntry.type can be "texture"
+struct AssetEntry.type is "mesh" if left out
+struct AssetEntry.type: one of
+struct AssetIssue
+struct AssetIssue.file is "" if left out
+struct AssetIssue.file: string
+struct AssetIssue.is_error is false if left out
+struct AssetIssue.is_error: boolean
+struct AssetIssue.message is "" if left out
+struct AssetIssue.message: string
+struct AxisLocks
+struct AxisLocks.x is false if left out
+struct AxisLocks.x: boolean
+struct AxisLocks.y is false if left out
+struct AxisLocks.y: boolean
+struct AxisLocks.z is false if left out
+struct AxisLocks.z: boolean
+struct BatchCommand
+struct BatchCommand.command is required
+struct BatchCommand.command: string
+struct BatchCommand.params is {} if left out
+struct BatchCommand.params: table
+struct DocsSection
+struct DocsSection.section is "" if left out
+struct DocsSection.section: string
+struct DocsSection.text is "" if left out
+struct DocsSection.text: string
+struct EntityDetails
+struct EntityDetails.children is [] if left out
+struct EntityDetails.children: list of entity
+struct EntityDetails.components is {} if left out
+struct EntityDetails.components: table
+struct EntityDetails.entity is null if left out
+struct EntityDetails.entity: entity
+struct EntityDetails.is_prefab_part is false if left out
+struct EntityDetails.is_prefab_part: boolean
+struct EntityDetails.name is "" if left out
+struct EntityDetails.name: string
+struct EntityDetails.parent is null if left out
+struct EntityDetails.parent: entity
+struct EntityDetails.prefab is null if left out
+struct EntityDetails.prefab: asset
+struct EntityDetails.revision is 0 if left out
+struct EntityDetails.revision: integer
+struct EntityDetails.rotation_degrees is [0,0,0] if left out
+struct EntityDetails.rotation_degrees: Vec3
+struct EntityDetails.tags is [] if left out
+struct EntityDetails.tags: list of string
+struct EntityDetails.unknown_components is [] if left out
+struct EntityDetails.unknown_components: list of string
+struct EntityDetails.world_position is [0,0,0] if left out
+struct EntityDetails.world_position: Vec3
+struct EntitySummary
+struct EntitySummary.child_count is 0 if left out
+struct EntitySummary.child_count: integer
+struct EntitySummary.components is [] if left out
+struct EntitySummary.components: list of string
+struct EntitySummary.depth is 0 if left out
+struct EntitySummary.depth: integer
+struct EntitySummary.entity is null if left out
+struct EntitySummary.entity: entity
+struct EntitySummary.name is "" if left out
+struct EntitySummary.name: string
+struct EntitySummary.parent is null if left out
+struct EntitySummary.parent: entity
+struct EntitySummary.tags is [] if left out
+struct EntitySummary.tags: list of string
+struct ExportPlatformEntry
+struct ExportPlatformEntry.is_available is false if left out
+struct ExportPlatformEntry.is_available: boolean
+struct ExportPlatformEntry.is_this_computer is false if left out
+struct ExportPlatformEntry.is_this_computer: boolean
+struct ExportPlatformEntry.platform is "" if left out
+struct ExportPlatformEntry.platform: string
+struct HistoryStep
+struct HistoryStep.author is "" if left out
+struct HistoryStep.author: string
+struct HistoryStep.command is "" if left out
+struct HistoryStep.command: string
+struct InputStep
+struct InputStep.axes is {} if left out
+struct InputStep.axes: table
+struct InputStep.frames is 1 if left out
+struct InputStep.frames is from 1 to 3600
+struct InputStep.frames: integer
+struct InputStep.press is [] if left out
+struct InputStep.press: list of string
+struct InputStep.release is [] if left out
+struct InputStep.release: list of string
+struct InputStep.tap is [] if left out
+struct InputStep.tap: list of string
+struct LogLine
+struct LogLine.category is "" if left out
+struct LogLine.category: string
+struct LogLine.fields is {} if left out
+struct LogLine.fields: table
+struct LogLine.level can be "debug"
+struct LogLine.level can be "error"
+struct LogLine.level can be "info"
+struct LogLine.level can be "warning"
+struct LogLine.level is "info" if left out
+struct LogLine.level: one of
+struct LogLine.message is "" if left out
+struct LogLine.message: string
+struct LogLine.number is 0 if left out
+struct LogLine.number: integer
+struct Material
+struct Material.alpha_cutoff is 0.5 if left out
+struct Material.alpha_cutoff is from 0 to 1
+struct Material.alpha_cutoff: number
+struct Material.alpha_mode can be "blend"
+struct Material.alpha_mode can be "mask"
+struct Material.alpha_mode can be "opaque"
+struct Material.alpha_mode is "opaque" if left out
+struct Material.alpha_mode: one of
+struct Material.base_color is [1,1,1,1] if left out
+struct Material.base_color is from 0 to 1
+struct Material.base_color: Color
+struct Material.base_color_texture: struct TextureSlot
+struct Material.double_sided is false if left out
+struct Material.double_sided: boolean
+struct Material.emissive is [0,0,0] if left out
+struct Material.emissive is from 0 to 1
+struct Material.emissive: Vec3
+struct Material.emissive_strength is 1 if left out
+struct Material.emissive_strength is from 0 to 1e+06
+struct Material.emissive_strength: number
+struct Material.emissive_texture: struct TextureSlot
+struct Material.metallic is 0 if left out
+struct Material.metallic is from 0 to 1
+struct Material.metallic: number
+struct Material.metallic_roughness_texture: struct TextureSlot
+struct Material.normal_strength is 1 if left out
+struct Material.normal_strength: number
+struct Material.normal_texture: struct TextureSlot
+struct Material.occlusion_strength is 1 if left out
+struct Material.occlusion_strength is from 0 to 1
+struct Material.occlusion_strength: number
+struct Material.occlusion_texture: struct TextureSlot
+struct Material.roughness is 1 if left out
+struct Material.roughness is from 0 to 1
+struct Material.roughness: number
+struct Material.unlit is false if left out
+struct Material.unlit: boolean
+struct MaterialOverride
+struct MaterialOverride.alpha_cutoff is from 0 to 1
+struct MaterialOverride.alpha_cutoff is null if left out
+struct MaterialOverride.alpha_cutoff: optional number
+struct MaterialOverride.base_color is from 0 to 1
+struct MaterialOverride.base_color is null if left out
+struct MaterialOverride.base_color: optional Color
+struct MaterialOverride.emissive is from 0 to 1
+struct MaterialOverride.emissive is null if left out
+struct MaterialOverride.emissive: optional Vec3
+struct MaterialOverride.emissive_strength is from 0 to 1e+06
+struct MaterialOverride.emissive_strength is null if left out
+struct MaterialOverride.emissive_strength: optional number
+struct MaterialOverride.metallic is from 0 to 1
+struct MaterialOverride.metallic is null if left out
+struct MaterialOverride.metallic: optional number
+struct MaterialOverride.normal_strength is null if left out
+struct MaterialOverride.normal_strength: optional number
+struct MaterialOverride.occlusion_strength is from 0 to 1
+struct MaterialOverride.occlusion_strength is null if left out
+struct MaterialOverride.occlusion_strength: optional number
+struct MaterialOverride.roughness is from 0 to 1
+struct MaterialOverride.roughness is null if left out
+struct MaterialOverride.roughness: optional number
+struct PartProfile
+struct PartProfile.milliseconds is 0 if left out
+struct PartProfile.milliseconds: number
+struct PartProfile.name is "" if left out
+struct PartProfile.name: string
+struct PlayState
+struct PlayState.entity_count is 0 if left out
+struct PlayState.entity_count: integer
+struct PlayState.frame is 0 if left out
+struct PlayState.frame: integer
+struct PlayState.has_quit is false if left out
+struct PlayState.has_quit: boolean
+struct PlayState.is_real_time is false if left out
+struct PlayState.is_real_time: boolean
+struct PlayState.is_running is false if left out
+struct PlayState.is_running: boolean
+struct PlayState.scene is "" if left out
+struct PlayState.scene: string
+struct PlayState.time is 0 if left out
+struct PlayState.time: number
+struct ProjectIssue
+struct ProjectIssue.file is "" if left out
+struct ProjectIssue.file: string
+struct ProjectIssue.is_error is false if left out
+struct ProjectIssue.is_error: boolean
+struct ProjectIssue.message is "" if left out
+struct ProjectIssue.message: string
+struct SceneCopy
+struct SceneCopy.copy is "" if left out
+struct SceneCopy.copy: string
+struct SceneCopy.scene is "" if left out
+struct SceneCopy.scene: string
+struct SceneCopy.time is "" if left out
+struct SceneCopy.time: string
+struct ScriptEntry
+struct ScriptEntry.properties is {} if left out
+struct ScriptEntry.properties: table
+struct ScriptEntry.script is null if left out
+struct ScriptEntry.script: asset
+struct ScriptState
+struct ScriptState.fields is {} if left out
+struct ScriptState.fields: table
+struct ScriptState.has_failed is false if left out
+struct ScriptState.has_failed: boolean
+struct ScriptState.script is null if left out
+struct ScriptState.script: asset
+struct Shape
+struct Shape.bevel is 0 if left out
+struct Shape.bevel is from 0 to 5000
+struct Shape.bevel: number
+struct Shape.segments is 32 if left out
+struct Shape.segments is from 3 to 256
+struct Shape.segments: integer
+struct Shape.shape can be "box"
+struct Shape.shape can be "capsule"
+struct Shape.shape can be "cone"
+struct Shape.shape can be "cylinder"
+struct Shape.shape can be "plane"
+struct Shape.shape can be "ring"
+struct Shape.shape can be "sphere"
+struct Shape.shape is "box" if left out
+struct Shape.shape: one of
+struct Shape.size is [1,1,1] if left out
+struct Shape.size is from 0.001 to 10000
+struct Shape.size: Vec3
+struct Shape.smooth is true if left out
+struct Shape.smooth: boolean
+struct Shape.top is 0 if left out
+struct Shape.top is from 0 to 1
+struct Shape.top: number
+struct Sound
+struct Sound.length is from 0.001 to 120
+struct Sound.length is null if left out
+struct Sound.length: optional number
+struct Sound.tones is [] if left out
+struct Sound.tones: list of struct Tone
+struct TestResult
+struct TestResult.file is "" if left out
+struct TestResult.file: string
+struct TestResult.frames is 0 if left out
+struct TestResult.frames: integer
+struct TestResult.message is "" if left out
+struct TestResult.message: string
+struct TestResult.passed is false if left out
+struct TestResult.passed: boolean
+struct TestResult.test is "" if left out
+struct TestResult.test: string
+struct TextureSlot
+struct TextureSlot.filter can be "linear"
+struct TextureSlot.filter can be "nearest"
+struct TextureSlot.filter is "linear" if left out
+struct TextureSlot.filter: one of
+struct TextureSlot.offset is [0,0] if left out
+struct TextureSlot.offset: Vec2
+struct TextureSlot.rotation is 0 if left out
+struct TextureSlot.rotation: number
+struct TextureSlot.scale is [1,1] if left out
+struct TextureSlot.scale: Vec2
+struct TextureSlot.texture is null if left out
+struct TextureSlot.texture: asset
+struct TextureSlot.uv_set is 0 if left out
+struct TextureSlot.uv_set is from 0 to 1
+struct TextureSlot.uv_set: integer
+struct TextureSlot.wrap_u can be "clamp"
+struct TextureSlot.wrap_u can be "mirror"
+struct TextureSlot.wrap_u can be "repeat"
+struct TextureSlot.wrap_u is "repeat" if left out
+struct TextureSlot.wrap_u: one of
+struct TextureSlot.wrap_v can be "clamp"
+struct TextureSlot.wrap_v can be "mirror"
+struct TextureSlot.wrap_v can be "repeat"
+struct TextureSlot.wrap_v is "repeat" if left out
+struct TextureSlot.wrap_v: one of
+struct Tone
+struct Tone.attack is 0.005 if left out
+struct Tone.attack is from 0 to 10
+struct Tone.attack: number
+struct Tone.duration is 0.2 if left out
+struct Tone.duration is from 0.001 to 120
+struct Tone.duration: number
+struct Tone.end_frequency is from 10 to 20000
+struct Tone.end_frequency is null if left out
+struct Tone.end_frequency: optional number
+struct Tone.fade is 1 if left out
+struct Tone.fade is from 0 to 1
+struct Tone.fade: number
+struct Tone.frequency is 440 if left out
+struct Tone.frequency is from 10 to 20000
+struct Tone.frequency: number
+struct Tone.note is "" if left out
+struct Tone.note: string
+struct Tone.release is 0.02 if left out
+struct Tone.release is from 0 to 10
+struct Tone.release: number
+struct Tone.start is 0 if left out
+struct Tone.start is from 0 to 120
+struct Tone.start: number
+struct Tone.volume is 0.3 if left out
+struct Tone.volume is from 0 to 1
+struct Tone.volume: number
+struct Tone.wave can be "noise"
+struct Tone.wave can be "sawtooth"
+struct Tone.wave can be "sine"
+struct Tone.wave can be "square"
+struct Tone.wave can be "triangle"
+struct Tone.wave is "square" if left out
+struct Tone.wave: one of
+struct ViewCamera
+struct ViewCamera.fov_degrees is 60 if left out
+struct ViewCamera.fov_degrees is from 1 to 170
+struct ViewCamera.fov_degrees: number
+struct ViewCamera.position is [0,5,10] if left out
+struct ViewCamera.position: Vec3
+struct ViewCamera.target is [0,0,0] if left out
+struct ViewCamera.target: Vec3
+struct VisibleEntity
+struct VisibleEntity.distance is 0 if left out
+struct VisibleEntity.distance: number
+struct VisibleEntity.entity is null if left out
+struct VisibleEntity.entity: entity
+struct VisibleEntity.name is "" if left out
+struct VisibleEntity.name: string
+struct VisibleEntity.position is [0,0] if left out
+struct VisibleEntity.position: Vec2
