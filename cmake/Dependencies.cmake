@@ -125,7 +125,6 @@ foreach(
         OVERRIDE_CXX_FLAGS
         GENERATE_DEBUG_SYMBOLS
         INTERPROCEDURAL_OPTIMIZATION
-        USE_STATIC_MSVC_RUNTIME_LIBRARY
         FLOATING_POINT_EXCEPTIONS_ENABLED
         ENABLE_ALL_WARNINGS
         DEBUG_RENDERER_IN_DEBUG_AND_RELEASE
@@ -140,6 +139,7 @@ foreach(
 endforeach()
 # We derive from its classes, and our code is compiled with type information.
 set(CPP_RTTI_ENABLED ON CACHE INTERNAL "")
+set(USE_STATIC_MSVC_RUNTIME_LIBRARY ON CACHE INTERNAL "")  # As everything else.
 set(OBJECT_LAYER_BITS 32 CACHE INTERNAL "")
 FetchContent_MakeAvailable(jolt)
 if(MOENGINE_SANITIZERS MATCHES "thread")
@@ -167,6 +167,7 @@ endif()
 if(MOENGINE_BUILD_TESTS)
   moengine_declare_dependency(googletest)
   set(INSTALL_GTEST OFF CACHE INTERNAL "")
+  # It would otherwise choose a runtime library by itself.
   set(gtest_force_shared_crt ON CACHE INTERNAL "")
   FetchContent_MakeAvailable(googletest)
 endif()

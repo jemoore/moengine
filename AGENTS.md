@@ -41,7 +41,8 @@ build/debug/apps/editor/moengine-editor --help   # run commands, or serve an age
 python3 tools/graphics_probe.py      # full GPU check; opens a window, 10 minutes
 ```
 
-Presets: `debug`, `release`, `asan` (with UBSan), `tsan`, `coverage`. Run `asan`
+Presets: `debug`, `release`, `asan` (with UBSan), `tsan`, `coverage`, and
+`template`, which only builds the player for exported games. Run `asan`
 after changing memory handling or parsing, and `tsan` after changing threading.
 
 Linux also needs `xorg-dev libwayland-dev libxkbcommon-dev`. GPU tests skip
