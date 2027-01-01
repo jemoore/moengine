@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "asset_files.h"
 #include "md5.h"
 #include "moengine/core/json.h"
 #include "moengine/core/log.h"
@@ -53,8 +54,11 @@ class AssetCommandsTest : public testing::Test {
             [this](const AssetRef& asset) {
               return project_->ReadPrefab(asset);
             },
-        .refresh_assets =
-            [this] { return project_->RefreshAssets().status(); }});
+        .refresh_assets = [this] { return project_->RefreshAssets().status(); },
+        .find_asset =
+            [this](std::string_view path) {
+              return FindAsset(*project_, path);
+            }});
     RegisterSceneCommands(registry_);
     RegisterEditCommands(registry_);
     RegisterAssetCommands(registry_, project_, {});
@@ -161,6 +165,53 @@ TEST_F(AssetCommandsTest, CreatesAndChangesMaterials) {
   EXPECT_EQ(
       Run("asset.get", {{"asset", "materials/red.material.json"}})["fields"],
       Nothing());
+}
+
+TEST_F(AssetCommandsTest, PathsOfAssetsAreEnough) {
+  const Json mesh = Run("mesh.create", {{"path", "meshes/a.mesh.json"}});
+  const Json material =
+      Run("material.create", {{"path", "materials/a.material.json"}});
+  const Json path = {{"path", "meshes/a.mesh.json"}};
+  const Json entity =
+      Run("entity.create",
+          {{"name", "box"},
+           {"components",
+            {{"MeshRenderer",
+              {{"mesh", path},
+               {"materials",
+                Json::array({{{"path", "materials/a.material.json"}}})}}}}}});
+  const auto renderer = [&] {
+    return Run("entity.get",
+               {{"entity", entity["entity"]}})["components"]["MeshRenderer"];
+  };
+  EXPECT_EQ(renderer()["mesh"], mesh["assets"][0]["asset"]);
+  EXPECT_EQ(renderer()["materials"][0], material["assets"][0]["asset"]);
+
+  Run("component.set", {{"entity", entity["entity"]},
+                        {"component", "MeshRenderer"},
+                        {"fields", {{"mesh", nullptr}}}});
+  Run("component.set", {{"entity", entity["entity"]},
+                        {"component", "MeshRenderer"},
+                        {"fields", {{"mesh", path}}}});
+  EXPECT_EQ(renderer()["mesh"], mesh["assets"][0]["asset"]);
+  EXPECT_THAT(Fail("component.set",
+                   {{"entity", entity["entity"]},
+                    {"component", "MeshRenderer"},
+                    {"fields", {{"mesh", {{"path", "meshes/b.mesh.json"}}}}}}),
+              HasSubstr("did you mean \"meshes/a.mesh.json\"?"));
+  // Also in the parameters of commands.
+  for (const char* const command : {"material.create", "material.set"}) {
+    Json parameters = {{"path", "materials/b.material.json"}};
+    const Json fields = {
+        {"base_color_texture", {{"texture", {{"path", "gone.png"}}}}}};
+    if (std::string_view(command) == "material.set") {
+      parameters = {{"asset", "materials/a.material.json"}, {"fields", fields}};
+    } else {
+      parameters["material"] = fields;
+    }
+    EXPECT_THAT(Fail(command, parameters),
+                HasSubstr("there is no asset \"gone.png\""));
+  }
 }
 
 TEST_F(AssetCommandsTest, CreatesAndChangesMeshesAndSounds) {

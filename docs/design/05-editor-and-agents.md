@@ -85,7 +85,8 @@ The goal: "build me Tetris" works without human help. An agent has to be able to
 - `play.query` and `play.entity` return entities, their components and the values in their scripts as JSON. Checking state is more dependable than judging a screenshot.
 - `input.sequence` runs the game for the frames of each step, so that a whole series of taps is one call.
 - A command that runs the game stops after 45 seconds and says how many frames there were, since clients often give up after a minute.
-- `play.eval` runs a Lua expression in the running game, under the same sandbox.
+- `play.eval` runs a Lua expression in the running game, under the same sandbox. Pictures taken afterwards show what it changed.
+- Commands take an asset as `{"path": "..."}` and look up its ID, which files need.
 - `view.screenshot` returns a PNG of the game or the edited scene, from its own camera or any other place, and tells which entities are where in the picture.
 - `script.write` refuses text that is not valid Lua, and a running game uses the new version at once.
 - `test.run` runs the Lua files of the project whose names end with `_test.lua`. Agents can leave regression tests behind with the games they build. Each test has its own game, separate from that of `play.start`, and is a coroutine: `t:step(60)` hands over to the engine, which runs the game and then continues the test. So the game runs exactly as it always does. An error in the log fails the test, too.

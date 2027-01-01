@@ -18,8 +18,8 @@
 | `AudioSource` | `clip`, `volume`, `pitch`, `loop`, `play_on_start`, `spatial`, distances, `bus` |
 | `AudioListener` | none |
 | `Script` | list of `{ script, properties }` |
-| `UiText` | `text`, `font`, `size`, `color`, `anchor`, `offset`, `align` |
-| `UiImage` | `texture`, `color`, `size`, `anchor`, `offset` |
+| `UiText` | `text`, `font`, `size`, `color`, `anchor`, `offset`, `align`, `visible` |
+| `UiImage` | `texture`, `color`, `size`, `anchor`, `offset`, `visible` |
 
 The components for meshes and lights exist since M3, `Camera` and `Environment` since M4. `overrides`, `angular_size`, bias and the SSAO settings were added during M4.
 

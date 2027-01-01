@@ -135,6 +135,14 @@ TEST_F(UiTest, BoundsAreAroundTextAndImage) {
   EXPECT_FALSE(ui_.BoundsOf(scene_, none, kScreen).has_value());
 }
 
+TEST_F(UiTest, ElementsCanBeHidden) {
+  const Entity entity = Add(UiImage{.size = Vec2(50), .visible = false});
+  scene_.Set(entity, UiText{.text = "x", .visible = false});
+  EXPECT_TRUE(ui_.Draw(scene_, kScreen).quads.empty());
+  // So that hidden buttons cannot be clicked.
+  EXPECT_FALSE(ui_.BoundsOf(scene_, entity, kScreen).has_value());
+}
+
 TEST_F(UiTest, UsesOtherFonts) {
   const AssetRef bold{.id = AssetId::Random(), .path = "bold.ttf"};
   files_[bold.id] = EncodeOriginalFile(AssetType::kFont, ReadRoboto("Bold"));

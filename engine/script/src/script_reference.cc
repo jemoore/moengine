@@ -15,9 +15,6 @@ namespace {
 
 constexpr std::string_view kStart = R"(# Lua reference
 
-Generated from the engine. Do not edit it: change the text in the C++ code, and
-run the tests with `MOENGINE_UPDATE_GOLDENS=1`.
-
 A `?` marks what can be left out or be nil. Functions with a colon are called on
 a value: `Entity:destroy()` means `self.entity:destroy()`. Properties are read
 and written like fields.

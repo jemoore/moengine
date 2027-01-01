@@ -245,6 +245,27 @@
     },
     {
       "components": {
+        "UiImage": {
+          "anchor": "center",
+          "size": [
+            600,
+            600
+          ],
+          "visible": false
+        },
+        "UiText": {
+          "anchor": "center",
+          "size": 100,
+          "text": "hidden",
+          "visible": false
+        }
+      },
+      "id": "72c0ba85-e3f5-4dfc-9dce-563381662162",
+      "name": "hidden",
+      "parent": null
+    },
+    {
+      "components": {
         "Script": {
           "scripts": [
             {

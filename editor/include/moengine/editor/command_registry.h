@@ -85,6 +85,10 @@ class CommandRegistry {
                      const Json& parameters, std::string_view author) const;
 
  private:
+  // See EditorSession::CompleteAssets.
+  static StatusOr<Json> WithAssetIds(const EditorSession& session,
+                                     const StructInfo& type, Json parameters);
+
   template <typename Parameters, typename Result>
   Command Describe(std::string_view name, CommandKind kind,
                    std::string_view doc) const;
@@ -117,8 +121,10 @@ void CommandRegistry::Add(std::string_view name, CommandKind kind,
                  handler = std::move(handler)](
                     EditorSession& session,
                     const Json& json) -> StatusOr<Json> {
+    MO_ASSIGN_OR_RETURN(const Json complete,
+                        WithAssetIds(session, *parameters, json));
     Parameters values;
-    MO_RETURN_IF_ERROR(ReadStruct(*parameters, json, &values));
+    MO_RETURN_IF_ERROR(ReadStruct(*parameters, complete, &values));
     const StatusOr<Result> output = handler(session, std::as_const(values));
     if (!output.ok()) return output.status();
     return GetFields(*result, &*output, FieldSelection::kAll);

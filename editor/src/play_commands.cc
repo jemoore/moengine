@@ -363,6 +363,8 @@ void RegisterGameCommands(CommandRegistry& registry,
         EvalResult result;
         MO_ASSIGN_OR_RETURN(result.result["value"],
                             game->scripts().Evaluate(request.code));
+        // So that the next picture shows what the code has changed.
+        MO_RETURN_IF_ERROR(game->Redraw());
         return result;
       });
 }

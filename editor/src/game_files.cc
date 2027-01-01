@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <utility>
 
+#include "asset_files.h"
 #include "lua_strings.h"
 #include "moengine/assets/cooked_file.h"
 #include "moengine/core/json.h"
@@ -191,7 +192,12 @@ StatusOr<GameFiles> CollectGameFiles(const ProjectFiles& files,
     if (!collector.AddBelow(path)) collector.NotFound(path);
   }
   MO_RETURN_IF_ERROR(collector.Run());
-  return std::move(collector).Result();
+  GameFiles result = std::move(collector).Result();
+  // The exported game has the icon, although not as an asset.
+  std::erase_if(result.left_out, [&](const std::string& path) {
+    return std::string(kAssetsDirectory) + path == settings.exporting.icon;
+  });
+  return result;
 }
 
 }  // namespace moengine

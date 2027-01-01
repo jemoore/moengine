@@ -57,8 +57,9 @@ uint64_t NumberBelow(std::mt19937_64& random, uint64_t count) {
 
 void RegisterRandom(FunctionRegistry& f, std::mt19937_64& random) {
   f.Add("Random.seed", {"seed"},
-        "Starts the sequence that belongs to a number. Each game starts with "
-        "the same one.",
+        "Starts the sequence that belongs to a number. Exported games begin "
+        "with another one each time. In the editor and in tests, it is always "
+        "the same, so that everything can be repeated.",
         [&random](int64_t seed) { random.seed(static_cast<uint64_t>(seed)); });
   f.Add("Random.range", {"a", "b"}, "A number from `a` up to `b`.",
         [&random](double a, double b) -> StatusOr<double> {

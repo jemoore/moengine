@@ -97,6 +97,10 @@ class Engine {
   // same calls give the same result, which tests and agents rely on.
   Status Step(int count);
 
+  // Draws the last frame again, with everything that has changed since. No time
+  // passes. Does nothing before the first frame.
+  Status Redraw();
+
   const GameTime& time() const { return time_; }
   // How fast the game goes: 0 pauses it, but there still are frames. Limited
   // from 0 to kMaxTimeScale, and unchanged if it is NaN. Works from the next
@@ -130,6 +134,7 @@ class Engine {
   double time_scale_ = 1;
   uint64_t fixed_steps_ = 0;
   uint64_t frames_ = 0;
+  float interpolation_ = 1;  // Of the last frame.
   bool running_ = false;
   std::vector<SystemTime> system_times_;
   std::vector<std::chrono::nanoseconds> current_times_;  // By system.

@@ -216,6 +216,27 @@ TEST_F(EditorTest, OpensProjectsWithMistakes) {
   EXPECT_EQ(Run("project.validate")["is_valid"], false);
 }
 
+TEST_F(EditorTest, FindsMissingIcons) {
+  Create("a");
+  const std::filesystem::path root = directory_.path() / "a";
+  const auto set_icon = [&](const char* icon) {
+    Run("project.set_settings", {{"settings", {{"export", {{"icon", icon}}}}}});
+  };
+  set_icon("icon.png");
+  EXPECT_THAT(
+      Issues(),
+      ElementsAre("error project.json: the icon \"icon.png\" does not exist"));
+  std::filesystem::create_directories(root / "assets");
+  std::filesystem::copy_file(
+      std::filesystem::path(MOENGINE_SHOWCASE_DIRECTORY) /
+          "assets/textures/logo.png",
+      root / "assets/icon.png");
+  EXPECT_THAT(Issues(),
+              ElementsAre(HasSubstr("did you mean \"assets/icon.png\"?")));
+  set_icon("assets/icon.png");
+  EXPECT_THAT(Issues(), IsEmpty());
+}
+
 TEST_F(EditorTest, CanBeLimitedToOneProject) {
   Create("a");
   Editor limited({.logger = &logger_,

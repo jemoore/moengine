@@ -76,6 +76,7 @@ class Validator {
                         project_.ListScenes());
     for (const std::string& path : scenes) CheckScene(path);
     CheckStartScene(scenes);
+    CheckIcon();
     for (const AssetInfo* const asset : project_.assets().List()) {
       if (asset->type == AssetType::kPrefab) CheckPrefab(*asset);
       if (asset->type == AssetType::kMaterial) CheckMaterial(*asset);
@@ -100,6 +101,20 @@ class Validator {
       Add("project.json", true,
           "the start scene \"" + start + "\" does not exist");
     }
+  }
+
+  void CheckIcon() {
+    const std::string& icon = project_.settings().exporting.icon;
+    if (icon.empty()) return;
+    const auto exists = [&](const std::string& path) {
+      const StatusOr<bool> found = project_.files().Exists(path);
+      return found.ok() && *found;
+    };
+    if (exists(icon)) return;
+    const std::string asset = std::string(kAssetsDirectory) + icon;
+    Add("project.json", true,
+        "the icon \"" + icon + "\" does not exist" +
+            (exists(asset) ? "; did you mean \"" + asset + "\"?" : ""));
   }
 
   void CheckScene(const std::string& path) {

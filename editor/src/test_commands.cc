@@ -500,7 +500,7 @@ void RegisterTestCommands(
       "Runs the tests of the project, which are in Lua files whose names end "
       "with _test.lua. Each test has its own game, which begins in the start "
       "scene as it was saved. A game started with play.start goes on. See "
-      "\"Testing\" in docs.read.",
+      "\"Guide: Testing\" in docs.read.",
       [&project, &log, time_limit, create = std::move(create_play_mode)](
           EditorSession& session,
           const TestRequest& request) -> StatusOr<TestReport> {

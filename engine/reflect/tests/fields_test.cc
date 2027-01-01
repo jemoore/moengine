@@ -418,6 +418,56 @@ TEST(VisitAssetRefsTest, FindsNestedReferences) {
                                           "d:Material", "e:"));
 }
 
+TEST(CompleteAssetRefsTest, AddsTheIdsOfPaths) {
+  TypeRegistry registry;
+  registry.Struct<Look>("Look")
+      .Field("mesh", &Look::mesh)
+      .Asset("Mesh")
+      .Field("materials", &Look::materials)
+      .Asset("Material")
+      .Field("data", &Look::data);
+  registry.Component<Looks>("Looks")
+      .Field("any", &Looks::any)
+      .Field("look", &Looks::look);
+  const StructInfo& info = *registry.Find<Looks>();
+  const AssetRef known{.id = AssetId::Random(), .path = "a"};
+  const auto find = [&](std::string_view path) -> StatusOr<AssetRef> {
+    if (path == "a") return known;
+    return Status(StatusCode::kNotFound, "no such asset");
+  };
+  const Json full = AssetRefToJson(known);
+  const Json path = {{"path", "a"}};
+  const Json other = {{"id", AssetId::Random().ToString()}, {"path", "gone"}};
+  const auto values = [&](const Json& asset) {
+    return Json{
+        {"any", asset},
+        {"look",
+         {{"mesh", asset},
+          {"materials", {asset, nullptr, other}},
+          {"data", {{"list", {1, {{"asset", asset}}}}, {"no_asset", path}}}}}};
+  };
+  Json json = values(path);
+  EXPECT_EQ(CompleteAssetRefs(info, find, json), OkStatus());
+  EXPECT_EQ(json, values(full));
+  EXPECT_EQ(CompleteAssetRefs(info, find, json), OkStatus());
+  EXPECT_EQ(json, values(full));
+
+  json = {{"look", {{"materials", {path, {{"path", "b"}}}}}}};
+  const Status status = CompleteAssetRefs(info, find, json);
+  EXPECT_EQ(status.code(), StatusCode::kNotFound);
+  EXPECT_THAT(status.message(), HasSubstr("materials[1]: no such asset"));
+
+  // SetFields explains other mistakes.
+  for (const char* const text :
+       {"3", R"({"nope": {"path": "b"}})", R"({"any": "a"})",
+        R"({"any": {"path": 3}})", R"({"look": {"materials": {"path": "b"}}})",
+        R"({"look": [1]})"}) {
+    Json wrong = *ParseJson(text);
+    EXPECT_EQ(CompleteAssetRefs(info, find, wrong), OkStatus()) << text;
+    EXPECT_EQ(wrong, *ParseJson(text));
+  }
+}
+
 struct Loose {
   Json data = Json::object();
 };

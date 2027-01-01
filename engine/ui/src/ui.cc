@@ -159,14 +159,16 @@ class Ui::Impl {
 
   static std::optional<UiRect> RectOf(const UiImage& image,
                                       const Vec2& screen) {
-    if (!IsFinite(image.size) || !IsFinite(image.offset)) return std::nullopt;
+    if (!image.visible || !IsFinite(image.size) || !IsFinite(image.offset)) {
+      return std::nullopt;
+    }
     const Vec2 size =
         glm::max(image.size, Vec2(0)) * (screen.y / kUiReferenceHeight);
     return Place(screen, image.anchor, image.offset, size);
   }
 
   std::optional<Element> LayOut(const UiText& text, const Vec2& screen) {
-    if (text.text.empty() || !IsFinite(text.offset) ||
+    if (!text.visible || text.text.empty() || !IsFinite(text.offset) ||
         !std::isfinite(text.size) || text.size <= 0) {
       return std::nullopt;
     }

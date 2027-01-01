@@ -245,6 +245,8 @@ Status Game::Step(int count) {
   return OkStatus();
 }
 
+Status Game::Redraw() { return impl_->engine().Redraw(); }
+
 bool Game::has_quit() const { return impl_->has_quit(); }
 Input& Game::input() { return impl_->input(); }
 Engine& Game::engine() { return impl_->engine(); }

@@ -58,6 +58,13 @@ StatusOr<Json> GetFields(const StructInfo& info, const void* object,
 Json AssetRefToJson(const AssetRef& asset);
 StatusOr<AssetRef> AssetRefFromJson(const Json& json);
 
+using AssetFinder = std::function<StatusOr<AssetRef>(std::string_view path)>;
+// Agents and people know assets by their path, but files need the ID. Changes
+// each asset in `values`, which are fields of `info`, that has only a path.
+// Fails if there is no such asset. Leaves other mistakes to SetFields.
+Status CompleteAssetRefs(const StructInfo& info, const AssetFinder& find,
+                         Json& values);
+
 // Calls `visit` for every entity reference in `object`, including nil ones. It
 // may change them.
 void VisitEntityRefs(const StructInfo& info, void* object,

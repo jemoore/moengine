@@ -107,6 +107,18 @@ TEST_F(EngineTest, DrawsFramesWithoutAFixedStep) {
   EXPECT_THAT(system.interpolations, ElementsAre(FloatEq(0.3f)));
 }
 
+TEST_F(EngineTest, DrawsTheLastFrameAgain) {
+  const TestSystem& system = Add("a");
+  ASSERT_EQ(engine_.Redraw(), OkStatus());
+  EXPECT_THAT(calls_, testing::IsEmpty());
+  ASSERT_EQ(engine_.Tick(milliseconds(5)), OkStatus());
+  calls_.clear();
+  ASSERT_EQ(engine_.Redraw(), OkStatus());
+  EXPECT_THAT(calls_, ElementsAre("a present"));
+  EXPECT_THAT(system.interpolations, ElementsAre(FloatEq(0.3f), FloatEq(0.3f)));
+  EXPECT_EQ(engine_.frames(), 1);
+}
+
 TEST_F(EngineTest, StepsOncePerFrame) {
   const TestSystem& system = Add("a");
   ASSERT_EQ(engine_.Tick(milliseconds(10)), OkStatus());

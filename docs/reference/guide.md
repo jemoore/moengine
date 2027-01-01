@@ -42,11 +42,11 @@ the next call without reading the result.
 
 ## Assets
 
-- `asset.list` shows what there is. Its `asset` values go into components as they
-  are. A path such as `models/crate.glb#mesh/Crate` names one of several assets
-  in a file.
+- `asset.list` shows what there is. In components and materials, an asset is
+  `{"path": "meshes/cube.mesh.json"}`, and the editor adds its ID. A path such as
+  `models/crate.glb#mesh/Crate` names one of several assets in a file.
 - A new project has no assets. `mesh.create` makes boxes, spheres, cylinders and
-  other shapes: a cube of 1 m is `{"path": "meshes/cube.mesh.json"}`. Their size
+  other shapes. With nothing but a `path`, it is a cube of 1 m. Their size
   is that of the colliders with the same values.
 - `material.create` makes a material for the component MeshRenderer. Without one,
   meshes are gray. To give one mesh several colors, use `overrides` of the
@@ -54,7 +54,9 @@ the next call without reading the result.
 - `sound.create` makes effects and simple tunes from tones and noise. A jump:
   `{"path": "audio/jump.sound.json", "sound": {"tones": [{"frequency": 300,
   "end_frequency": 600, "duration": 0.15}]}}`. Then `Audio.play("audio/jump")`.
-- Text needs no font. There is one for when a UiText has none.
+- Text needs no font. There is one for when a UiText has none. UiText and UiImage
+  that come later in the tree of the scene are in front of others. Lengths are
+  for a screen with 1080 rows, and grow and shrink with it.
 - `asset.import` copies a model, texture, sound, font or environment into the
   project.
 - `environment.fetch_polyhaven` downloads a sky with its light from Poly Haven,
@@ -67,7 +69,8 @@ the next call without reading the result.
 Use a prefab for everything that exists more than once, such as enemies, or that
 scripts create with `Scene.spawn`.
 
-1. Build one with `entity.create`, then call `prefab.create`.
+1. Build one with `entity.create`, then call `prefab.create`. The entity is now
+   the first instance. Delete it if only scripts create them.
 2. `prefab.instantiate` adds more, which can differ from it.
 3. To change all of them, change one instance and use `prefab.apply_overrides`.
 
@@ -180,6 +183,8 @@ return Tests
 fails if the project has errors, and runs the game for two seconds to see that it
 works. `export.platforms` lists what it can export for.
 
+- While you play in the editor or run tests, `Save` begins empty and writes no
+  file, so the saved data of a player is safe.
 - The name, version, icon and window come from `project.set_settings`. Saved data
   is stored by the name of the game, so a new name means an empty save.
 - Only the scenes and assets that the game needs are included: what the start
@@ -189,7 +194,7 @@ works. `export.platforms` lists what it can export for.
   "export": `{"export": {"always_include": ["audio/music"]}}`.
 - `export.smoke_test` runs the exported game again, for as long as you like.
 - The setting "icon" of "export" is a square PNG file in the project, best with
-  1024 x 1024 pixels: `{"export": {"icon": "icon.png"}}`.
+  1024 x 1024 pixels: `{"export": {"icon": "assets/icon.png"}}`.
 - Systems warn players of downloaded games that are not signed. That needs a
   certificate, which only the user can get: from Apple for macOS, and from a
   certificate authority for Windows. Each system can only sign its own games. Set

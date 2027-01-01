@@ -189,10 +189,13 @@ TEST_F(ExportCommandsTest, GivesGamesAnIcon) {
     return Json{{"platform", platform}, {"test", false}};
   };
   EXPECT_THAT(Fail(fake_, "export.run", parameters("linux-x64")),
+              HasSubstr("the icon \"art/icon.png\" does not exist"));
+  fs::create_directory(project() / "art");
+  WriteRaw(project() / "art" / "icon.png", "no picture");
+  EXPECT_THAT(Fail(fake_, "export.run", parameters("linux-x64")),
               HasSubstr("the icon art/icon.png: "));
   const std::vector<uint8_t> pixels(size_t{256} * 256 * 4, 255);
   const std::string png = *EncodePng(256, 256, pixels);
-  fs::create_directory(project() / "art");
   WriteRaw(project() / "art" / "icon.png", png);
   for (const char* const platform :
        {"windows-x64", "linux-x64", "macos-arm64"}) {
