@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <thread>
 
@@ -13,6 +14,7 @@
 #include "moengine/editor/mcp_endpoint.h"
 #include "moengine/editor_ui/editor_ui.h"
 #include "moengine/platform/input_types.h"
+#include "moengine/platform/message_box.h"
 #include "moengine/platform/window.h"
 #include "moengine/reflect/references.h"
 #include "moengine/renderer/canvas.h"
@@ -21,10 +23,9 @@
 
 namespace moengine {
 
-Status RunEditorWindow(const EditorWindowOptions& options) {
-  MO_CHECK(options.editor && options.log && options.logger && options.jobs &&
-               options.open_project,
-           "options are missing");
+namespace {
+
+Status RunWindow(const EditorWindowOptions& options) {
   Editor& editor = *options.editor;
   MO_ASSIGN_OR_RETURN(void* const vulkan,
                       Renderer::LoadVulkan(options.vulkan_library));
@@ -109,6 +110,32 @@ Status RunEditorWindow(const EditorWindowOptions& options) {
     return Status(StatusCode::kInternal, "the graphics driver has complained");
   }
   return OkStatus();
+}
+
+}  // namespace
+
+Status RunEditorWindow(const EditorWindowOptions& options) {
+  MO_CHECK(options.editor && options.log && options.logger && options.jobs &&
+               options.open_project,
+           "options are missing");
+  const Status status = RunWindow(options);
+  EditorSession* const session = options.editor->session();
+  if (status.ok()) {
+    // The user was asked, and does not want to keep what is left.
+    if (session) session->DropRecoveryCopy();
+    return status;
+  }
+  std::string text = "The editor has to close: " + status.ToString();
+  if (session && session->is_modified()) {
+    const Status saved = session->SaveRecoveryCopy();
+    text += saved.ok()
+                ? "\n\nYour changes are not lost. Open the project again "
+                  "to restore them."
+                : "\n\nYour changes could not be saved: " + saved.ToString();
+  }
+  // Tests have nobody who would close it.
+  if (options.frame_limit == 0) ShowError("moengine", text);
+  return status;
 }
 
 }  // namespace moengine

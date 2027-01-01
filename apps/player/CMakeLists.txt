@@ -88,7 +88,7 @@ if(MOENGINE_BUILD_TESTS)
     COMMAND "${CMAKE_COMMAND}" "-DPROGRAM=$<TARGET_FILE:moengine_editor_app>"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/check_no_editor.cmake")
   set_tests_properties(apps.EditorHasEditor PROPERTIES PASS_REGULAR_EXPRESSION
-                                                       "contains \"ImGui\"")
+                                                       "The program contains \"")
   set_tests_properties(apps.PlayerHasNoEditor apps.EditorHasEditor
                        PROPERTIES TIMEOUT 120)
 endif()

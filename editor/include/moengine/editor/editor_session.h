@@ -16,6 +16,7 @@
 #include "moengine/core/file_system.h"
 #include "moengine/core/json.h"
 #include "moengine/core/status.h"
+#include "moengine/editor/recovery.h"
 #include "moengine/editor/scene_editor.h"
 #include "moengine/reflect/fields.h"
 #include "moengine/scene/component_registry.h"
@@ -69,6 +70,7 @@ class EditorSession {
 
   // Replaces the scene, even if it is modified, and forgets the history. A new
   // scene is empty, and is saved at once. Returns warnings, see LoadedScene.
+  // They also tell if there are recovery copies of the scene.
   Status CreateScene(std::string_view path);
   StatusOr<std::vector<std::string>> OpenScene(std::string_view path);
 
@@ -76,6 +78,21 @@ class EditorSession {
   // `overwrite`, refuses to replace a file that this scene did not come from,
   // or that has changed since.
   Status SaveScene(std::string_view path, bool overwrite);
+
+  // ---- Recovery copies --------------------------------------------------
+
+  // Keeps the changes that are not saved in a file, in case the editor ends
+  // without saving. Does nothing if that has them already. The file goes away
+  // when the scene is saved or replaced.
+  Status SaveRecoveryCopy();
+  // For when the user does not want to keep the changes.
+  void DropRecoveryCopy();
+  // Those that are left from before, for all scenes, the latest first.
+  StatusOr<std::vector<RecoveryCopy>> ListRecoveryCopies() const;
+  // Replaces the scene by a copy, as changes to its file that are not saved.
+  // Returns warnings, see LoadedScene.
+  StatusOr<std::vector<std::string>> RestoreRecoveryCopy(const Uuid& id);
+  Status DeleteRecoveryCopy(const Uuid& id);
 
   // ---- Assets -----------------------------------------------------------
 
@@ -123,12 +140,17 @@ class EditorSession {
   std::string scene_path_;
   // Of the file when it was last read or written.
   std::optional<FileStamp> scene_stamp_;
+  std::string scene_hash_;  // Also of that file. Empty without one.
 
   std::deque<HistoryEntry> undo_;
   std::deque<HistoryEntry> redo_;
   uint64_t last_number_ = 0;
-  uint64_t base_ = 0;  // The position before the first step.
-  uint64_t saved_position_ = 0;
+  uint64_t base_ = 0;            // The position before the first step.
+  uint64_t saved_position_ = 0;  // 0 if the history does not have it.
+
+  // What SaveRecoveryCopy has written.
+  std::optional<Uuid> copy_id_;
+  uint64_t copy_position_ = 0;
 };
 
 }  // namespace moengine

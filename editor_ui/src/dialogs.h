@@ -4,11 +4,13 @@
 #ifndef MOENGINE_EDITOR_UI_SRC_DIALOGS_H_
 #define MOENGINE_EDITOR_UI_SRC_DIALOGS_H_
 
+#include <filesystem>
 #include <functional>
 #include <string>
 #include <vector>
 
 #include "export_form.h"
+#include "moengine/editor/recovery.h"
 #include "ui_context.h"
 
 namespace moengine {
@@ -41,7 +43,8 @@ class Dialogs {
     kOpenScene,
     kSaveAs,
     kStart,
-    kExport
+    kExport,
+    kRecovery
   };
   using Action = std::function<void(UiContext&)>;
 
@@ -57,6 +60,9 @@ class Dialogs {
   void DrawOpenScene(UiContext& context);
   void DrawPath(UiContext& context, bool is_first);
   void DrawStart(UiContext& context);
+  void DrawRecovery(UiContext& context);
+  // Once for each project.
+  void AskForRecovery(const UiContext& context);
 
   Dialog dialog_ = Dialog::kNone;
   bool is_new_ = false;  // Whether it was not drawn yet.
@@ -73,6 +79,8 @@ class Dialogs {
   std::string project_directory_;
   std::string project_name_;
   ExportForm export_;
+  std::filesystem::path asked_for_;  // The project of the last question.
+  std::vector<RecoveryCopy> copies_;
 };
 
 }  // namespace moengine

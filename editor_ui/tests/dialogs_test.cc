@@ -4,10 +4,14 @@
 #include <gtest/gtest.h>
 #include <imgui.h>
 
+#include <chrono>
 #include <filesystem>
 #include <string>
 
+#include "moengine/core/file_system.h"
 #include "moengine/editor/project.h"
+#include "moengine/editor/recovery.h"
+#include "moengine/scene/scene_file.h"
 #include "ui_test.h"
 
 namespace moengine {
@@ -16,6 +20,7 @@ namespace {
 using testing::ElementsAre;
 using testing::HasSubstr;
 using testing::IsEmpty;
+using testing::SizeIs;
 
 constexpr const char* kMain = "scenes/main.scene.json";
 
@@ -155,6 +160,43 @@ TEST_F(DialogsTest, SavesBeforeItCloses) {
   Click("Save");
   EXPECT_TRUE(ui_.should_close());
   EXPECT_FALSE(editor_.session()->is_modified());
+}
+
+TEST_F(DialogsTest, OffersWhatWasNotSaved) {
+  Run("project.create",
+      {{"directory", Text(directory_.path() / "second")}, {"name", "Second"}});
+  const FileSystem files = editor_.project()->files();
+  Scene lost(editor_.session()->components());
+  for (const char* const name : {"old", "latest"}) {
+    lost.Create(name);
+    const RecoveryCopy copy = {
+        .id = Uuid::Random(),
+        .scene = kMain,
+        .time = std::chrono::sys_seconds(std::chrono::days(lost.size())),
+        .text = *WriteScene(lost)};
+    ASSERT_EQ(WriteRecoveryCopy(files, copy), OkStatus());
+  }
+  Frames(3);
+  ASSERT_TRUE(ui_.parts().dialogs.is_open());
+  Click("Delete");
+  EXPECT_THAT(*ListRecoveryCopies(files), SizeIs(1));
+  ASSERT_TRUE(ui_.parts().dialogs.is_open());
+  Click("Restore");
+  EXPECT_FALSE(ui_.parts().dialogs.is_open());
+  EXPECT_THAT(Names(), ElementsAre("old"));
+  EXPECT_TRUE(editor_.session()->is_modified());
+}
+
+TEST_F(DialogsTest, AsksForRecoveryOnce) {
+  Run("project.create",
+      {{"directory", Text(directory_.path() / "second")}, {"name", "Second"}});
+  const FileSystem files = editor_.project()->files();
+  ASSERT_EQ(WriteRecoveryCopy(files, {.id = Uuid::Random()}), OkStatus());
+  Frames(3);
+  Click("Later");
+  Frames(3);
+  EXPECT_FALSE(ui_.parts().dialogs.is_open());
+  EXPECT_THAT(*ListRecoveryCopies(files), SizeIs(1));
 }
 
 TEST_F(DialogsTest, OpensDroppedProjects) {

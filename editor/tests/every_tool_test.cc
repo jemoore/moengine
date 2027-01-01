@@ -19,6 +19,7 @@
 #include "moengine/editor/editor.h"
 #include "moengine/editor/log_history.h"
 #include "moengine/editor/mcp_server.h"
+#include "moengine/editor/recovery.h"
 #include "moengine/scene/scene_file.h"
 #include "temp_dir.h"
 #include "test_gpu.h"
@@ -224,7 +225,15 @@ TEST_F(EveryToolTest, WorksAndCanBeUndone) {
   Call("profile.read");
   Call("log.read");
   Call("play.stop");
-  Call("scene.create", {{"path", "scenes/second.scene.json"}});
+
+  // As if another editor had ended unexpectedly.
+  for (const char* const command : {"scene.restore", "scene.delete_copy"}) {
+    const RecoveryCopy lost{.id = Uuid::Random(), .text = Scene()};
+    ASSERT_EQ(WriteRecoveryCopy(editor_.session()->files(), lost), OkStatus());
+    Call(command, {{"copy", lost.id.ToString()}});
+  }
+  Call("scene.create",
+       {{"path", "scenes/second.scene.json"}, {"discard_changes", true}});
 
   // The game for players.
   Call("scene.save");

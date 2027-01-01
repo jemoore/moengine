@@ -75,6 +75,7 @@ Editor::Editor(Options options) : options_(std::move(options)) {
 Status Editor::OpenProject(const std::filesystem::path& directory) {
   MO_ASSIGN_OR_RETURN(std::unique_ptr<Project> project,
                       Project::Open(directory, components_, *options_.logger));
+  if (session_) session_->DropRecoveryCopy();
   // In this order, because each uses the one after it.
   session_.reset();
   play_.reset();
@@ -119,6 +120,23 @@ StatusOr<std::string> Editor::LoadAsset(const AssetId& id) const {
 
 void Editor::Update(std::chrono::nanoseconds real_delta) {
   if (play_) play_->Update(real_delta);
+  SaveRecoveryCopyIfDue();
+}
+
+void Editor::SaveRecoveryCopyIfDue() {
+  const auto now = std::chrono::steady_clock::now();
+  if (!session_ || !session_->is_modified() ||
+      now - last_recovery_copy_ < options_.recovery_interval) {
+    return;
+  }
+  last_recovery_copy_ = now;
+  const Status status = session_->SaveRecoveryCopy();
+  if (!status.ok() && !reported_recovery_) {
+    options_.logger->Warning(
+        "editor", "cannot keep a copy of changes that are not saved: " +
+                      status.ToString());
+  }
+  reported_recovery_ = !status.ok();
 }
 
 void Editor::SendInput(const InputEvent& event) {
@@ -148,7 +166,9 @@ StatusOr<Json> Editor::Run(std::string_view command, const Json& parameters,
     return Status(StatusCode::kFailedPrecondition,
                   "no project is open; use project.create or project.open");
   }
-  return commands_.Run(*session_, command, parameters, author);
+  StatusOr<Json> result = commands_.Run(*session_, command, parameters, author);
+  SaveRecoveryCopyIfDue();
+  return result;
 }
 
 Status Editor::CheckDiscard(bool discard_changes) const {
