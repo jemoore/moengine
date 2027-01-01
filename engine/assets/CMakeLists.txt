@@ -15,6 +15,7 @@ moengine_add_module(
   tests/binary_test.cc
   tests/content_hash_test.cc
   tests/cooked_file_test.cc
+  tests/decoder_fuzz_test.cc
   tests/environment_map_test.cc
   tests/material_test.cc
   tests/mesh_test.cc

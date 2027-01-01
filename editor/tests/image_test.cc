@@ -3,11 +3,16 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-#include <cstdlib>
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <random>
 #include <string>
+#include <string_view>
 #include <vector>
 
+#include "crc32.h"
+#include "fuzz.h"
 #include "image_files.h"
 
 namespace moengine {
@@ -110,12 +115,9 @@ TEST(DecodeImageTest, RefusesHugeImages) {
   EXPECT_EQ(DecodeImage(file).status().code(), StatusCode::kResourceExhausted);
 }
 
-// Set MOENGINE_FUZZ_ITERATIONS for a longer search, best with the asan preset.
 TEST(DecodeImageTest, SurvivesDamagedJpegs) {
-  const char* const value = std::getenv("MOENGINE_FUZZ_ITERATIONS");
-  const int iterations =
-      value ? static_cast<int>(std::strtol(value, nullptr, 10)) : 5'000;
-  std::mt19937 random(1);
+  const int iterations = FuzzIterations(5'000);
+  std::mt19937 random(FuzzSeed(1));
   const std::string original = MakeJpeg(24, 17, 3, Noise(size_t{24} * 17 * 3));
   for (int i = 0; i < iterations; ++i) {
     std::string file = original;
@@ -127,6 +129,47 @@ TEST(DecodeImageTest, SurvivesDamagedJpegs) {
       ASSERT_EQ(image->pixels.size(), size_t{image->width} * image->height * 4);
     }
   }
+}
+
+// PNG files have checksums, which are made right again, or nothing behind them
+// would be tested.
+TEST(DecodeImageTest, SurvivesWrongPngs) {
+  const int iterations = FuzzIterations(5'000);
+  std::mt19937 random(FuzzSeed(2));
+  const std::string original = MakePng(24, 17, 4, Noise(size_t{24} * 17 * 4));
+  const auto number = [](const std::string& file, size_t at) {
+    size_t value = 0;
+    for (size_t i = 0; i < 4; ++i) {
+      value = value << 8 | static_cast<uint8_t>(file[at + i]);
+    }
+    return value;
+  };
+  int accepted = 0;
+  for (int i = 0; i < iterations; ++i) {
+    std::string file = original;
+    // Each chunk has a length, a type, data and a checksum of type and data.
+    for (size_t chunk = 8; chunk < file.size();) {
+      const size_t length = number(file, chunk);
+      const size_t data = chunk + 8;
+      // Mostly the start, where the sizes and the codes are described.
+      for (size_t k = random() % 3; k > 0 && length > 0; --k) {
+        const size_t range = std::min<size_t>(length, 100);
+        file[data + random() % range] = static_cast<char>(random() % 256);
+      }
+      const uint32_t crc =
+          Crc32(std::string_view(file).substr(chunk + 4, length + 4));
+      for (size_t k = 0; k < 4; ++k) {
+        file[data + length + k] = static_cast<char>(crc >> (24 - 8 * k));
+      }
+      chunk = data + length + 4;
+    }
+    const auto image = DecodeImage(file);
+    if (!image.ok()) continue;
+    ++accepted;
+    ASSERT_EQ(image->pixels.size(), size_t{image->width} * image->height * 4);
+  }
+  EXPECT_GT(accepted, 0);
+  EXPECT_LT(accepted, iterations);
 }
 
 }  // namespace

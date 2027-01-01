@@ -7,6 +7,8 @@
 #include <string>
 #include <string_view>
 
+#include "fuzz.h"
+
 namespace moengine {
 namespace {
 
@@ -93,8 +95,9 @@ TEST(DecodeHdrImageTest, NoticesMissingData) {
 
 TEST(DecodeHdrImageTest, SurvivesDamage) {
   const std::string original = Compressed();
-  std::mt19937 random(5);
-  for (int i = 0; i < 20'000; ++i) {
+  const int iterations = FuzzIterations(20'000);
+  std::mt19937 random(FuzzSeed(5));
+  for (int i = 0; i < iterations; ++i) {
     std::string file = original;
     for (size_t k = random() % 3 + 1; k > 0; --k) {
       file[random() % file.size()] = static_cast<char>(random() % 256);

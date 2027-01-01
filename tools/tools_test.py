@@ -7,6 +7,7 @@ import unittest
 
 import check_layers
 import notices
+import soak
 
 
 class CheckLayersTest(unittest.TestCase):
@@ -97,6 +98,28 @@ class LuaUseTest(unittest.TestCase):
         self.assertFalse(
             check_layers.uses_lua_wrongly("a.cc", "#include <evaluator.h>\n")
         )
+
+
+class SoakTest(unittest.TestCase):
+    def test_ignores_the_start_and_small_changes(self):
+        samples = [10.0] * 5 + [100.0, 104.0] * 10
+        self.assertIsNone(soak.growth_problem(samples))
+
+    def test_notices_growth(self):
+        samples = [100.0 + i for i in range(60)]
+        self.assertIn("grew", soak.growth_problem(samples))
+
+    def test_reads_memory(self):
+        self.assertEqual(
+            soak.footprint_mb("a [1]: 64-bit    Footprint: 2 GB (16384"), 2048
+        )
+        self.assertEqual(soak.footprint_mb("Footprint: 512 KB"), 0.5)
+        self.assertEqual(
+            soak.status_mb("Name: a\nVmRSS:\t 2048 kB\nVmSwap:\t 1024 kB\n"), 3
+        )
+
+    def test_needs_enough_samples(self):
+        self.assertIn("too few", soak.growth_problem([1.0] * 14))
 
 
 if __name__ == "__main__":

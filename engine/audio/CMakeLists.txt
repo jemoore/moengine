@@ -19,6 +19,8 @@ moengine_add_module(
   miniaudio)
 
 if(MOENGINE_BUILD_TESTS)
+  target_include_directories(moengine_audio_tests
+                             PRIVATE "${PROJECT_SOURCE_DIR}/engine/core/tests")
   target_compile_definitions(
     moengine_audio_tests
     PRIVATE MOENGINE_CLIPS_DIRECTORY="${CMAKE_CURRENT_SOURCE_DIR}/tests/clips")

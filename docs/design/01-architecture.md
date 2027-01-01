@@ -231,5 +231,5 @@ Only the main thread touches `Scene` and Lua. The renderer sees only the copied 
 Projects, assets and packages may come from strangers.
 
 - All file access goes through a virtual file system rooted at the project. Absolute paths, `..` and symlinks that leave the root are rejected.
-- File parsers check sizes and offsets before allocating, and have fuzz tests (06 §2).
+- File parsers check sizes and offsets before allocating, and have fuzz tests (06 §2). The exception is fonts, see 04 §5.
 - Lua is sandboxed (04 §6). The agent interface has its own limits (05 §6).
