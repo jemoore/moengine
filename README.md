@@ -2,10 +2,14 @@
 
 A 3D game engine for Windows, Linux and macOS (Apple Silicon), written in C++20.
 
-Early development: people and AI agents can build games with graphics, physics,
-sound and Lua scripts in the editor, and export them. See the
-[design](docs/design/README.md) and the
-[implementation plan](docs/design/07-implementation-plan.md).
+People and AI agents build games with graphics, physics, sound and Lua scripts in
+the editor, and export them for all three systems.
+
+- [How to build a game](docs/reference/guide.md), for agents and people
+- [Everything scripts can use](docs/reference/lua.md)
+- [What stays the same in later versions](docs/reference/compatibility.md)
+- [What is new](CHANGELOG.md)
+- [Design](docs/design/README.md)
 
 ## Use it with an agent
 
@@ -13,14 +17,14 @@ sound and Lua scripts in the editor, and export them. See the
 this command, in a directory with a `project.json`:
 
 ```sh
-build/debug/apps/editor/moengine-editor --headless --mcp --project <directory>
+build/release/apps/editor/moengine-editor --headless --mcp --project <directory>
 ```
 
 To work together with an agent, open the editor's window yourself, and let the
 agent start this instead:
 
 ```sh
-build/debug/apps/editor/moengine-editor --mcp-attach
+build/release/apps/editor/moengine-editor --mcp-attach
 ```
 
 [`examples/`](examples/README.md) has two games that were built this way.
@@ -30,7 +34,7 @@ build/debug/apps/editor/moengine-editor --mcp-attach
 Choose "Export game" in the editor's File menu, let an agent do it, or run this:
 
 ```sh
-build/debug/apps/editor/moengine-editor export --project <directory>
+build/release/apps/editor/moengine-editor export --project <directory>
 ```
 
 ## Build and test
@@ -40,7 +44,7 @@ Xcode 16+). On Windows, use a Visual Studio developer prompt. On Linux, also
 install `xorg-dev libwayland-dev libxkbcommon-dev`.
 
 ```sh
-cmake --workflow --preset debug
+cmake --workflow --preset release
 ```
 
 Contributor and agent guidelines are in [AGENTS.md](AGENTS.md).

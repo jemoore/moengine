@@ -3,6 +3,7 @@
 
 import pathlib
 import tempfile
+import types
 import unittest
 
 import check_layers
@@ -122,6 +123,15 @@ class SoakTest(unittest.TestCase):
         self.assertEqual(
             soak.status_mb("Name: a\nVmRSS:\t 2048 kB\nVmSwap:\t 1024 kB\n"), 3
         )
+
+    def test_reports_progress(self):
+        editor = types.SimpleNamespace(name="editor", samples=[300.0, 320.4])
+        game = types.SimpleNamespace(name="game", samples=[])
+        self.assertEqual(
+            soak.progress(2.01, 180, [editor, game]),
+            "2 minutes, 180 rounds, editor 320 MB",
+        )
+        self.assertEqual(soak.progress(1, 90, [game]), "1 minutes, 90 rounds")
 
     def test_needs_enough_samples(self):
         self.assertIn("too few", soak.growth_problem([1.0] * 14))

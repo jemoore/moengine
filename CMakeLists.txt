@@ -6,7 +6,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0" CACHE STRING "")
 
 project(
   moengine
-  VERSION 0.1.0
+  VERSION 1.0.0
   DESCRIPTION "3D game engine"
   LANGUAGES C CXX)
 
