@@ -3,8 +3,9 @@
 
 An agent edits, plays, tests and takes pictures in the editor, in rounds that
 are all the same. At the same time, a game runs in a window, or with
---no-window, as fast as it can without one. Memory has to stay the same once
-everything was used for the first time, and nothing may fail.
+--no-window, as fast as it can without one. Nobody plays it, so its window only
+shows the start of the game, and must stay open. Memory has to stay the same
+once everything was used for the first time, and nothing may fail.
 
 Usage: soak.py [--minutes N] [--preset NAME] [--no-window]
 
@@ -149,6 +150,15 @@ class Agent:
         return self.process.wait(timeout=60)
 
 
+def progress(minutes: float, rounds: int, watches: list[Watch]) -> str:
+    """One line, so that a run does not look as if it hangs."""
+    memory = ", ".join(
+        f"{w.name} {w.samples[-1]:.0f} MB" for w in watches if w.samples
+    )
+    line = f"{minutes:.0f} minutes, {rounds} rounds"
+    return f"{line}, {memory}" if memory else line
+
+
 def work(agent: Agent, scenes: list[str], number: int) -> None:
     """One round. The project is the same afterwards."""
     scene = scenes[number % len(scenes)]
@@ -244,14 +254,26 @@ def main() -> int:
             Watch("editor", agent.process.pid, interval),
             Watch("game", game.pid, interval),
         ]
+        print(f"This takes {args.minutes:g} minutes. An editor without a window works.")
+        if not args.no_window:
+            print("The game in the window only runs. Do not close it.")
+        sys.stdout.flush()
         rounds = 0
-        end = time.monotonic() + args.minutes * 60
+        start = time.monotonic()
+        end = start + args.minutes * 60
+        next_report = start + 60
         try:
             while time.monotonic() < end:
                 work(agent, scenes, rounds)
                 rounds += 1
+                if time.monotonic() >= next_report:
+                    minutes = (time.monotonic() - start) / 60
+                    print(progress(minutes, rounds, watches), flush=True)
+                    next_report += 60
                 if game.poll() is not None:
-                    raise RuntimeError(f"the game has ended: {game.returncode}")
+                    raise RuntimeError(
+                        f"the game was closed or has crashed: {game.returncode}"
+                    )
         except (RuntimeError, OSError, ValueError) as error:
             print(f"Round {rounds}: {error}")
             ok = False
